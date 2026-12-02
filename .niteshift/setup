@@ -23,9 +23,9 @@ for tool in bun bunx node; do
   ln -sfn "$tool_bin/$tool" "$HOME/.local/bin/$tool"
 done
 
-# Keep keys stable for the local database and sessions across setup runs.
-# This gitignored file is used only by the Alchemy dev service.
-if [[ ! -f .env.niteshift ]]; then
+# Generate keys in the task so cache builds never distribute a shared login secret.
+# Keep them stable for the task's local database and sessions across setup runs.
+if [[ "${NITESHIFT_CACHE_BUILD:-}" != 1 && ! -f .env.niteshift ]]; then
   node --input-type=module <<'JS'
 import { randomBytes } from "node:crypto"
 import { writeFileSync } from "node:fs"

@@ -9,3 +9,6 @@ targets:
       - lim xcode build . --configuration Debug --xcode-version 27 --expo-app-dir apps/mobile --ignore '(^|/)\.env($|\.)'
     serviceDependencies: [metro]
     launchUrl: 'dream://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'
+    auth:
+      type: magic-dev-login-url
+      url: 'dream://fixtures/signed-in?to=/'
