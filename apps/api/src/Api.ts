@@ -14,6 +14,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare"
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types"
 import type { ProjectId } from "@dream/domain"
+import { ALCHEMY_DEV } from "alchemy"
 import { RuntimeContext } from "alchemy/RuntimeContext"
 import { Config, Effect, Option } from "effect"
 import type { HttpClientRequest } from "effect/http"
@@ -63,6 +64,15 @@ export default class Api extends Cloudflare.Worker<Api>()(
     const domain = yield* DreamDomain
     const apiHost = Option.getOrElse(yield* ApiHost, () => `dream.${domain}`)
     const operators = yield* Operators
+    const local = yield* ALCHEMY_DEV
+    const port = local ? yield* Config.option(Config.Port("PORT")) : Option.none()
+    const localKeys = local
+      ? yield* Config.all({
+          DREAM_ENCRYPTION_KEY: Config.Redacted("DREAM_LOCAL_ENCRYPTION_KEY"),
+          DREAM_SIGNING_KEY: Config.Redacted("DREAM_LOCAL_SIGNING_KEY"),
+          DEV_LOGIN_SECRET: Config.Redacted("DREAM_LOCAL_DEV_LOGIN_SECRET")
+        })
+      : {}
     // DREAM_ENCRYPTION_KEY and DREAM_SIGNING_KEY are Worker secrets generated once by
     // infra/scripts/ensure-secrets.ts, outside alchemy's state, and never rotated by a deploy.
     return {
@@ -71,6 +81,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
       domain: apiHost,
       routes: [{ pattern: `*.${domain}/*`, zoneName: domain }],
       workersDev: false,
+      ...(Option.isSome(port) ? { dev: { port: port.value, strictPort: true } } : {}),
       // Query strings carry one-time secrets: OAuth codes on the callbacks (the provider picks the format), the live
       // WebSocket ticket, the connect page's ticket. Keep them out of Workers Logs; the rest is as before.
       observability: {
@@ -80,6 +91,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
         redactQueryString: true
       },
       env: {
+        ...localKeys,
         DREAM_API_HOST: apiHost,
         DREAM_AI_GATEWAY_ENABLED: String(yield* AiGatewayEnabled),
         ...(operators.trim() === "" ? {} : { DREAM_OPERATORS: operators })

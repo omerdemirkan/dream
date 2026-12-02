@@ -1,0 +1,32 @@
+services:
+  # Dream is an iPhone app. The browser preview opens the Deck v3 design reference.
+  - name: deck
+    command: caddy run --config .niteshift/files/deck.Caddyfile --adapter caddyfile
+    port: 3000
+
+  # Alchemy dev emulates D1, R2 and Durable Objects at http://localhost:1337.
+  # The API routes by hostname, so keep this service on the sandbox's loopback.
+  - name: api
+    command: |
+      export PATH="/opt/dream-niteshift/node_modules/.bin:$PATH"
+      export PORT=1337
+      exec node infra/node_modules/.bin/alchemy dev infra/alchemy.run.ts --stage dev --no-input --env-file .env.niteshift
+    environment:
+      - name: DREAM_DOMAIN
+        value: localhost
+      - name: DREAM_API_HOST
+        value: localhost
+      - name: DREAM_R2_ENABLED
+        value: 'true'
+
+  - name: metro
+    cwd: apps/mobile
+    command: |
+      export PATH="/opt/dream-niteshift/node_modules/.bin:$PATH"
+      exec ./node_modules/.bin/expo start --dev-client --host localhost --port "$PORT"
+    port: 8081
+    environment:
+      - name: EXPO_NO_DOTENV
+        value: '1'
+      - name: DREAM_BACKEND
+        value: fixtures

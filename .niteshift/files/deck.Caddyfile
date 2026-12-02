@@ -1,0 +1,12 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:{$PORT} {
+	root * mocks
+	file_server {
+		index deck-v3.html
+	}
+}
