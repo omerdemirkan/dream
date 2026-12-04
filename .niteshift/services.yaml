@@ -1,0 +1,31 @@
+services:
+  # Metro for the iPhone app's development build (the `dream` target in mobile.yaml). It runs the fixtures
+  # backend, the in-app fake of the API with the Deck v3 sample world, so nothing here touches the live API or
+  # the founder's projects. For the live API, restart it with DREAM_BACKEND=live.
+  - name: metro
+    command: |
+      . "$NITESHIFT_CHECKOUT_ROOT/dream/.niteshift/files/env.sh"
+      exec node_modules/.bin/expo start --dev-client --host localhost --port "$PORT"
+    cwd: apps/mobile
+    port: 8081
+    environment:
+      - name: DREAM_BACKEND
+        value: fixtures
+      # The public identifiers scripts/build-env.sh builds with, so app.config.ts reads the same here as in
+      # the build (Google Sign-In's native module is in the build only when its client id is set).
+      - name: DREAM_APPLE_TEAM_ID
+        value: ZY6RS9293V
+      - name: DREAM_GOOGLE_IOS_CLIENT_ID
+        value: 83583994168-spbq6nhfhqv23uj17ua11kt9018k62gv.apps.googleusercontent.com
+      - name: CI
+        value: "1"
+  # The UI mocks (mocks/deck-v3.html is the locked design; mocks/screens holds the directions shown to the
+  # founder). Start it to look at one or to show one: `ns services start mocks`, then `ns preview 4173 /deck-v3.html`.
+  - name: mocks
+    # Stopping it is not a failure: leave with 0 on the supervisor's TERM.
+    command: |
+      python3 -m http.server "$PORT" --directory mocks &
+      trap 'kill $!; exit 0' TERM INT
+      wait
+    port: 4173
+    autostart: false
