@@ -111,7 +111,8 @@ const query = async <S extends Schema.Top>(
     `https://api.cloudflare.com/client/v4/accounts/${Account}/d1/database/${database.id}/query`,
     {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      // The credential too: outside Outerloop no proxy adds it, and without it every table reads as unreadable.
+      headers: { ...credentials("api.cloudflare.com"), "content-type": "application/json" },
       body: JSON.stringify({ sql, params })
     }
   )
