@@ -88,6 +88,28 @@ Scripts expect it loaded into the shell: `set -a; . ./.env; set +a`.
 pasted keys) is encrypted with it, and a new key makes them all unreadable. `infra/scripts/ensure-secrets.ts` never
 replaces it.
 
+### In a Niteshift task
+
+The work moved to Niteshift on 2026-12-04, and `.niteshift/` sets a task's sandbox up, so sections 2 and 3 are
+already done there:
+
+- `.niteshift/setup` installs Node 24 and the pinned Bun under `/opt`, runs `bun install`, and writes the root
+  `.env` with the plain settings only (domain, R2, email, account id).
+- The credentials in the table above are Niteshift repository environment variables and are never written to disk.
+  Run anything that needs them through the wrapper, which also loads `.env`:
+
+  ```sh
+  .niteshift/files/with-secrets bun run infra:plan
+  .niteshift/files/with-secrets node packages/sandbox-template/scripts/resource-review.ts
+  ```
+
+  It names any credential nobody has saved yet. `DREAM_OPERATORS` is kept there too (it's the founder's email), so
+  deploy through the wrapper or the operator's view goes away.
+- Git goes through Niteshift's GitHub integration, so the founder's token isn't needed for pushes.
+- `.niteshift/services.yaml` runs Metro on the fixtures backend, and `.niteshift/mobile.yaml` declares the app's
+  development build (`ns mobile build dream`), so Simulator checks run on Niteshift's rented simulators, not a
+  Namespace Mac.
+
 ## 4. Deploying from a new machine
 
 Read "Deploying" in `AGENTS.md`. What's different on a fresh machine:

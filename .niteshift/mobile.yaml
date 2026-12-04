@@ -1,0 +1,21 @@
+targets:
+  # The iPhone app as a Debug development build: it loads its JavaScript from the metro service, so only
+  # native changes (a dependency, app.config.ts, modules/dream-native, targets/widget) need a rebuild.
+  # The --env values are the public identifiers apps/mobile/scripts/build-env.sh builds with.
+  - name: dream
+    bundleId: build.omer.dream
+    platform: ios
+    displayName: Dream
+    buildCommands:
+      - >-
+        lim xcode build . --configuration Debug --expo-app-dir apps/mobile
+        --env DREAM_BACKEND=fixtures
+        --env DREAM_APPLE_TEAM_ID=ZY6RS9293V
+        --env DREAM_GOOGLE_IOS_CLIENT_ID=83583994168-spbq6nhfhqv23uj17ua11kt9018k62gv.apps.googleusercontent.com
+        --env EXPO_UPDATES_WORKFLOW_OVERRIDE=managed
+    serviceDependencies: [metro]
+    launchUrl: dream://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
+    # The fixtures backend's own sign-in link (apps/mobile/README.md, "Fixtures mode"): the sample world, signed in.
+    auth:
+      type: magic-dev-login-url
+      url: "dream://fixtures/signed-in?to=/"

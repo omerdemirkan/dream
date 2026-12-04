@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Dream's dev environment: Node 24 and Bun (the versions the repo pins) beside the sandbox's own, the
+# workspace's dependencies, and the root .env's plain settings. Safe to run again; a warm disk skips the downloads.
+set -euo pipefail
+root="${NITESHIFT_CHECKOUT_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}/dream"
+[[ -d "$root" ]] || root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+# Node 24: dreamd's engine, and what the scripts' type stripping is written against.
+node_version=24.23.0
+node_sha=2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369
+if [[ "$(/opt/node24/bin/node -v 2>/dev/null)" != "v$node_version" ]]; then
+  tmp="$(mktemp -d)"
+  curl -fsSL --retry 3 -o "$tmp/node.tar.xz" "https://nodejs.org/dist/v$node_version/node-v$node_version-linux-x64.tar.xz"
+  echo "$node_sha  $tmp/node.tar.xz" | sha256sum -c - >/dev/null
+  rm -rf /opt/node24 && mkdir -p /opt/node24
+  tar -xJf "$tmp/node.tar.xz" -C /opt/node24 --strip-components=1
+  rm -rf "$tmp"
+fi
+
+# Bun, at the version in package.json's packageManager.
+bun_version="$(sed -n 's/.*"packageManager": "bun@\([^"]*\)".*/\1/p' package.json)"
+if [[ "$(/opt/bun/bin/bun -v 2>/dev/null)" != "$bun_version" ]]; then
+  curl -fsSL --retry 3 https://bun.sh/install | BUN_INSTALL=/opt/bun bash -s "bun-v$bun_version" >/dev/null
+fi
+
+. .niteshift/files/env.sh
+# Shells the agent opens get the same toolchain.
+line=". $root/.niteshift/files/env.sh"
+grep -qxF "$line" ~/.bashrc 2>/dev/null || echo "$line" >> ~/.bashrc
+
+bun install --frozen-lockfile
+
+# The plain settings every deploy needs (docs/HANDOFF.md, section 3); alchemy and the scripts read them here.
+# Credentials aren't written to disk: .niteshift/files/with-secrets adds them to a command's environment.
+cat > .env <<'ENV'
+DREAM_DOMAIN=omer.build
+DREAM_R2_ENABLED=true
+DREAM_EMAIL_ENABLED=true
+CLOUDFLARE_ACCOUNT_ID=2d98de7c4511e98d2f774c4fcc9b9b93
+ENV
