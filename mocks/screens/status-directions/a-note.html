@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dream · Status direction A · The agent's note</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+input{font:inherit;color:inherit;background:none;border:0;outline:0}
+html,body{height:100%}
+body{overflow-x:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;background:#E8E6E1;color:#17171a;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+
+/* ───────── page ───────── */
+.page{min-height:100vh;display:flex;gap:56px;align-items:flex-start;justify-content:center;padding:24px 40px}
+.side{padding-top:12px}
+.side{width:340px;flex:none;display:flex;flex-direction:column;gap:16px}
+.side h1{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8a877f}
+.side h2{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.1;margin-top:6px}
+.side .idea{font-size:14.5px;line-height:1.5;color:#55534d;margin-top:10px}
+.states{display:flex;flex-direction:column;gap:2px;counter-reset:s}
+.st{display:flex;align-items:baseline;gap:12px;padding:6px 12px;border-radius:12px;font-size:14.5px;color:#55534d;counter-increment:s;transition:background .15s,color .15s}
+.st::before{content:counter(s);font-size:12px;font-variant-numeric:tabular-nums;color:#a9a69e;width:12px;flex:none}
+.st small{display:block;font-size:12.5px;color:#9a978f;margin-top:1px}
+.st:hover{background:rgba(0,0,0,.04)}
+.st.on{background:#fff;color:#17171a;box-shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05)}
+.st.on::before{color:#17171a}
+.why{background:#fff;border-radius:16px;padding:14px 18px;font-size:13.5px;line-height:1.55;color:#3c3a35;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.why b{display:block;font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#a9a69e;margin-bottom:6px}
+.keys{font-size:12.5px;color:#9a978f}
+.keys kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:#fff;border:1px solid #d9d6cf;color:#55534d}
+.stage{flex:none;position:sticky;top:24px}
+.phone-scale{transform-origin:top left;position:absolute;left:0;top:0}
+
+@media (max-width:860px){
+  .page{flex-direction:column;gap:28px;padding:16px 12px 40px}
+  .side{width:100%;max-width:460px;order:2}
+  .stage{order:1;position:relative;top:0}
+}
+
+/* ───────── phone ───────── */
+.phone{--bg:#0A0A0C;--s1:#141417;--s2:#1D1D21;--s3:#28282D;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);
+  --t1:#F5F5F7;--t2:rgba(245,245,247,.64);--t3:rgba(245,245,247,.40);
+  --need:#FFB35C;--need-ink:#1B1204;--need-bg:rgba(255,179,92,.12);--need-line:rgba(255,179,92,.34);--cool:#8FB8FF;
+  --sb:54px;--hi:34px;--top:112px;
+  width:393px;height:852px;border-radius:56px;background:var(--bg);color:var(--t1);position:relative;overflow:hidden;
+  font-size:16px;line-height:1.35;user-select:none;-webkit-user-select:none;isolation:isolate;
+  box-shadow:0 0 0 10px #111113,0 0 0 11px #3a3a3e,0 30px 80px rgba(0,0,0,.28)}
+.sb{position:absolute;top:0;left:0;right:0;height:var(--sb);display:flex;justify-content:space-between;align-items:center;padding:14px 34px 0 50px;z-index:30;pointer-events:none;font-weight:600;font-size:16px}
+.island{position:absolute;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000;z-index:31}
+.sbi{display:flex;gap:6px;align-items:center}
+.hi{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.88);z-index:40;pointer-events:none}
+
+.i{display:inline-grid;place-items:center;width:var(--s,20px);height:var(--s,20px);flex:none}
+.i svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.i svg.f{fill:currentColor;stroke:none}
+
+/* header */
+.hd{position:absolute;left:0;right:0;top:0;height:var(--top);padding:calc(var(--sb) + 4px) 20px 0;background:var(--bg);z-index:20;display:flex;align-items:flex-start;gap:12px}
+.ib{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--s1);border:1px solid var(--line);color:var(--t1);flex:none}
+.ib:active{background:var(--s3)}
+.hd .nm{padding-top:1px;min-width:0}
+.hd .nm b{display:block;font-size:19px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+.hd .nm small{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--t3);margin-top:2px}
+.pdot{width:6px;height:6px;border-radius:50%;background:var(--t3)}
+.pdot.live{background:var(--t1);animation:breathe 2.4s ease-in-out infinite}
+.pdot.need{background:var(--need)}
+@keyframes breathe{50%{opacity:.35}}
+
+/* chat */
+.chat{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 20px 120px;scrollbar-width:none;z-index:1}
+.chat::-webkit-scrollbar{display:none}
+.chat .pad{height:var(--chat-top,140px);transition:height .3s}
+.day{font-size:12px;color:var(--t3);text-align:center;margin:22px 0 14px}
+.msg{margin:0 0 16px;font-size:16px;line-height:1.42;letter-spacing:-.005em;transition:background .4s;border-radius:14px}
+.msg.a{color:var(--t1);max-width:330px}
+.msg.a p+p{margin-top:8px}
+.msg.me{display:flex;justify-content:flex-end}
+.msg.me span{max-width:290px;background:var(--s2);border-radius:20px 20px 6px 20px;padding:10px 14px;color:var(--t1)}
+.msg.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,30%{background:rgba(255,255,255,.08);box-shadow:0 0 0 8px rgba(255,255,255,.08)}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
+.msg .meta{font-size:12px;color:var(--t3);margin-top:6px}
+.q{border:1px solid var(--need-line);border-radius:20px;padding:15px 16px 14px;background:radial-gradient(130% 55% at 50% 0%,rgba(255,179,92,.10),transparent 62%),var(--s1);max-width:none}
+.q h4{font-size:18px;font-weight:600;letter-spacing:-.02em;line-height:1.28}
+.q .tl{font-size:14px;color:var(--t2);margin-top:6px;line-height:1.45}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.opt{padding:8px 13px;border-radius:16px;background:var(--s2);border:1px solid var(--line2);font-size:14.5px;color:var(--t1);transition:background .15s,transform .1s}
+.opt:active{transform:scale(.97)}
+.opt:hover{background:var(--s3)}
+.opt.dash{border-style:dashed;background:transparent;color:var(--t2)}
+.q.answered{border-color:var(--line);background:var(--s1)}
+.q.answered .opts{display:none}
+.q .ans{display:none;font-size:13.5px;color:var(--t3);margin-top:8px}
+.q.answered .ans{display:block}
+.thumbs{display:flex;gap:8px;margin-top:10px}
+.typing{display:inline-flex;gap:4px;padding:6px 0}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--t3);animation:ty 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes ty{30%{opacity:1;transform:translateY(-2px)}0%,60%,100%{opacity:.4;transform:none}}
+
+/* composer */
+.dock{position:absolute;left:0;right:0;bottom:0;padding:26px 16px calc(var(--hi) + 4px);background:linear-gradient(to top,var(--bg) 62%,rgba(10,10,12,0));z-index:12}
+.comp{display:flex;align-items:center;gap:8px;height:48px;border-radius:24px;background:var(--s1);border:1px solid var(--line2);padding:0 6px 0 18px}
+.comp input{flex:1;font-size:16px;min-width:0}
+.comp input::placeholder{color:var(--t3)}
+.comp .go{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--t2);transition:background .15s,color .15s}
+.comp.has .go{background:var(--t1);color:#000}
+
+/* ───────── the note ───────── */
+.nwrap{position:absolute;left:12px;right:12px;top:calc(var(--top) - 2px);z-index:15;height:var(--nh,0px);transition:height .42s cubic-bezier(.22,.8,.2,1);overflow:hidden;border-radius:22px}
+.nwrap.none{display:none}
+.nwrap::after{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;border:1px solid var(--line2);transition:border-color .3s}
+.nwrap.ask::after{border-color:var(--need-line)}
+.nwrap.quiet::after{border-color:transparent}
+.note{background:var(--s1);border-radius:22px;transition:background .3s}
+.nwrap.ask .note{background:radial-gradient(130% 40% at 50% 0%,rgba(255,179,92,.09),transparent 62%),var(--s1)}
+.nwrap.quiet:not(.open) .note{background:transparent}
+.nwrap.open .note{max-height:var(--ncap,560px);overflow-y:auto;scrollbar-width:none}
+.note::-webkit-scrollbar{display:none}
+.nline{display:flex;align-items:flex-start;gap:12px;width:100%;padding:13px 16px 13px 18px}
+.nline .tx{flex:1;font-size:16px;line-height:1.38;letter-spacing:-.012em;color:var(--t1);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:font-size .35s,line-height .35s}
+.nline .tx em{font-style:normal;color:var(--need)}
+.nline .chev{color:var(--t3);margin-top:3px;transition:transform .35s}
+.nwrap.open .nline .chev{transform:rotate(180deg)}
+.nwrap.open .nline{padding:18px 18px 4px 20px}
+.nwrap.open .nline .tx{-webkit-line-clamp:unset;display:block;font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.025em}
+.nwrap.quiet:not(.open) .nline{padding:6px 10px 10px;align-items:center}
+.nwrap.quiet:not(.open) .nline .tx{font-size:14px;color:var(--t2);-webkit-line-clamp:1}
+.nwrap.quiet:not(.open) .nline .chev{margin-top:0}
+.nwrap.quiet:not(.open) .nline .chev{--s:15px}
+.nbody{padding:0 20px 18px;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .35s}
+.nwrap.open .nbody{opacity:1;transform:none;transition-delay:.08s}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.72);z-index:14;opacity:0;pointer-events:none;transition:opacity .35s}
+.scrim.on{opacity:1;pointer-events:auto}
+.nfade{position:absolute;left:0;right:0;top:var(--top);height:var(--fade,0px);background:linear-gradient(var(--bg) 70%,rgba(10,10,12,0));z-index:13;pointer-events:none}
+
+/* blocks */
+.b{margin-top:14px}
+.b-p{font-size:15.5px;line-height:1.47;color:var(--t2);letter-spacing:-.005em}
+.b-p.soft{font-size:14px;color:var(--t3)}
+.b-media{display:flex;gap:10px;overflow-x:auto;margin:14px -20px 0;padding:0 20px 2px;scrollbar-width:none}
+.b-media::-webkit-scrollbar{display:none}
+.fig{flex:none;width:112px;text-align:left;display:flex;flex-direction:column;justify-content:flex-start;align-self:flex-start}
+.fig.wide{width:200px}
+.fig.three{width:calc((100% - 20px)/3);min-width:0}
+.b-media.three{overflow:visible;margin:14px 0 0;padding:0}
+.fig figcaption{font-size:12.5px;line-height:1.35;color:var(--t2);margin-top:7px}
+.fig figcaption b{display:block;color:var(--t1);font-weight:600;font-size:13px}
+.fig:active .shot{transform:scale(.98)}
+.shot{position:relative;width:100%;aspect-ratio:9/15;border-radius:14px;overflow:hidden;border:1px solid var(--line);transition:transform .15s}
+.fig.wide .shot{aspect-ratio:16/10}
+.shot .play{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:rgba(255,255,255,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;color:#fff;z-index:2}
+.shot .dur{position:absolute;left:7px;bottom:7px;font-size:10px;font-weight:600;color:#fff;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:8px;z-index:2;font-variant-numeric:tabular-nums}
+.b-plan{list-style:none;margin-top:14px}
+.b-plan li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.4;padding:5px 0;color:var(--t2)}
+.b-plan li .mk{width:18px;height:18px;border-radius:50%;flex:none;margin-top:1px;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.25)}
+.b-plan li.done{color:var(--t3)}
+.b-plan li.done .mk{background:rgba(255,255,255,.18);border-color:transparent;color:var(--t1)}
+.b-plan li.now{color:var(--t1);font-weight:550}
+.b-plan li.now .mk{border-color:var(--t1)}
+.b-plan li.now .mk::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--t1);animation:breathe 2.4s infinite}
+.b-plan li.paused .mk::after{animation:none;opacity:.6}
+.b-plan li small{display:block;font-size:13px;color:var(--need);font-weight:400;margin-top:1px}
+.b-plan .lead{font-size:14px;color:var(--t3);margin-bottom:4px}
+.b-ask{margin-top:16px;border-radius:16px;padding:14px 15px;background:var(--need-bg);border:1px solid var(--need-line)}
+.b-ask.later{background:transparent;border-style:dashed}
+.b-ask h5{font-size:15.5px;font-weight:600;color:var(--need);letter-spacing:-.01em;line-height:1.35}
+.b-ask p{font-size:14px;line-height:1.45;color:var(--t2);margin-top:4px}
+.b-ask .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{padding:8px 13px;border-radius:14px;font-size:14px;font-weight:600;background:var(--need);color:var(--need-ink);transition:transform .1s,opacity .15s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--t1);border:1px solid var(--line2);font-weight:500}
+.btn.w{background:var(--t1);color:#000}
+.b-when{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14.5px;color:var(--t2)}
+.b-when .i{color:var(--t3)}
+.b-link{display:flex;align-items:center;gap:12px;margin-top:16px;width:100%;padding:11px 12px 11px 11px;border-radius:16px;background:var(--s2);border:1px solid var(--line);transition:background .15s}
+.b-link:hover,.b-link:active{background:var(--s3)}
+.b-link .ic{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;color:var(--t2);background:var(--s3)}
+.b-link .tx{flex:1;min-width:0}
+.b-link b{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.b-link small{display:block;font-size:13.5px;line-height:1.4;color:var(--t2);margin-top:2px}
+.b-link .go{color:var(--t3)}
+.b-threads{margin-top:12px}
+.thr{display:flex;gap:12px;align-items:flex-start;width:100%;padding:11px 0;border-top:1px solid var(--line)}
+.thr:first-child{border-top:0}
+.thr .d{width:7px;height:7px;border-radius:50%;background:var(--t1);margin-top:8px;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.09)}
+.thr.wait .d{background:var(--need);box-shadow:0 0 0 3px var(--need-bg)}
+.thr .tx{flex:1}
+.thr b{display:block;font-size:15.5px;font-weight:600;letter-spacing:-.015em}
+.thr.wait b{color:var(--need)}
+.thr p{font-size:14px;line-height:1.42;color:var(--t2);margin-top:2px}
+.thr .go{color:var(--t3);margin-top:3px}
+.thr .opts{margin-top:10px}
+.nfoot{margin-top:18px;font-size:12.5px;color:var(--t3)}
+
+/* fake screens inside media */
+.sc{position:absolute;inset:0;padding:10px 8px;font-size:7px;line-height:1.25}
+.sc.dark{background:linear-gradient(#111317,#0B0C0F);color:#cfd3da}
+.sc.cab{background:#F3EEE3;color:#26382D}
+.sc .h{font-size:8.5px;font-weight:700;display:block;margin-bottom:6px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal i{height:9px;border-radius:2px;background:rgba(38,56,45,.1)}
+.cal i.k{background:#4F8E66}
+.cal i.p{background:#E9B872}
+.req{display:grid;gap:4px}
+.req i{display:block;height:15px;border-radius:4px;background:#fff;border:1px solid rgba(38,56,45,.12)}
+.req i:first-child{border-color:#4F8E66}
+.rot{width:60px;height:60px;border-radius:50%;margin:8px auto 6px;background:conic-gradient(#4F8E66 0 25%,#E9B872 0 50%,#8FB0A0 0 75%,#C99A8B 0)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:46px;margin-top:10px}
+.bars i{flex:1;background:var(--cool);border-radius:2px 2px 0 0;opacity:.85}
+.mail{background:#fff;color:#222;position:absolute;inset:0;padding:10px 10px;font-size:7.5px}
+.mail .ln{height:4px;border-radius:2px;background:#e3e3e3;margin-top:4px}
+.mail .ln.s{width:60%}
+.mail .gone{margin-top:6px;padding:5px;border-radius:4px;background:#fdecea;color:#b3261e}
+.mail .ok{margin-top:6px;padding:5px;border-radius:4px;background:#e6f4ea;color:#1e7a3c}
+
+/* sheet */
+.sheet-scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:50;opacity:0;pointer-events:none;transition:opacity .3s}
+.sheet-scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:51;background:#1B1B1F;border-radius:30px 30px 0 0;padding:10px 20px calc(var(--hi) + 18px);transform:translateY(105%);transition:transform .4s cubic-bezier(.22,.8,.2,1);max-height:88%;overflow-y:auto;scrollbar-width:none}
+.sheet.on{transform:none}
+.sheet .grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 14px}
+.sheet h3{font-size:21px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
+.sheet p{font-size:15px;line-height:1.48;color:var(--t2);margin-top:8px}
+.sheet .x{position:absolute;right:16px;top:16px;width:32px;height:32px;border-radius:50%;background:var(--s3);display:grid;place-items:center;color:var(--t2)}
+.sheet .big{position:relative;margin:16px auto 0;width:200px;aspect-ratio:9/16;border-radius:22px;overflow:hidden;border:1px solid var(--line)}
+.sheet .big.wide{width:100%;aspect-ratio:16/10}
+.sheet .big .sc{font-size:12px;padding:16px 14px}
+.sheet .big .sc .h{font-size:14px;margin-bottom:10px}
+.sheet .big .cal i{height:22px}
+.sheet .big .req i{height:30px}
+.sheet .big .rot{width:120px;height:120px}
+.sheet .big .bars{height:110px}
+.sheet .big .mail{font-size:12px;padding:16px}
+.sheet .big .mail .ln{height:7px}
+.prog{height:3px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:14px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--t1)}
+.ptime{display:flex;justify-content:space-between;font-size:12px;color:var(--t3);margin-top:6px;font-variant-numeric:tabular-nums}
+.sheet .acts{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.sheet .acts .btn{text-align:center;padding:14px;border-radius:16px;font-size:16px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#111;border-radius:16px;padding:14px;font-weight:600;font-size:16px}
+.vault{font-size:13px;color:var(--t3);margin-top:12px;line-height:1.45}
+.browser{margin-top:16px;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.browser .bar{background:var(--s2);font-size:13px;color:var(--t2);padding:9px 12px;text-align:center}
+.browser .pg{background:#F3EEE3;color:#26382D;padding:16px;font-size:13px}
+.browser .pg b{font-size:17px;display:block;margin-bottom:10px}
+.browser .pg .cal i{height:22px}
+.browser .pg .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:10px;text-align:center;margin-bottom:4px;color:#5d6e63}
+.logl{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.6;color:var(--t2);margin-top:14px;background:var(--s1);border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
+.logl span{color:var(--t3)}
+
+.toast{position:absolute;left:16px;right:16px;bottom:calc(var(--hi) + 70px);z-index:60;background:#2C2C31;border-radius:16px;padding:12px 16px;font-size:14.5px;color:var(--t1);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div class="page">
+  <aside class="side">
+    <div>
+      <h1>Status direction A</h1>
+      <h2>The agent's note</h2>
+      <p class="idea">No fixed card. The agent keeps one short note pinned above Chat, written in its own words and built only from the pieces the moment needs. When there is nothing worth pinning, it shrinks to a line or goes away.</p>
+    </div>
+    <nav class="states" id="states" aria-label="States"></nav>
+    <div class="why" id="why"></div>
+    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> switch states. Tap the note to open it.</p>
+  </aside>
+  <div class="stage" id="stage">
+    <div class="phone-scale" id="pscale">
+      <div class="phone" id="phone">
+        <div class="island"></div>
+        <div class="sb"><span>9:41</span><span class="sbi">
+          <svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="#fff"><path d="M8 2.5c2.3 0 4.4.9 6 2.4l1.1-1.2A10 10 0 0 0 8 1 10 10 0 0 0 .9 3.7L2 4.9a8.6 8.6 0 0 1 6-2.4Zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.1-1.2A6.8 6.8 0 0 0 8 4.4a6.8 6.8 0 0 0-4.7 1.7l1.1 1.2c1-.9 2.2-1.4 3.6-1.4Zm0 3.4c.6 0 1.1.2 1.5.6L8 11.5 6.5 9.9c.4-.4.9-.6 1.5-.6Z"/></svg>
+          <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="rgba(255,255,255,.4)"/><rect x="2" y="2" width="18" height="9" rx="2" fill="#fff"/><rect x="24.5" y="4.5" width="1.5" height="4" rx=".7" fill="rgba(255,255,255,.4)"/></svg>
+        </span></div>
+
+        <header class="hd">
+          <button class="ib" id="back" aria-label="Back to projects"><span class="i" style="--s:18px"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span></button>
+          <div class="nm"><b id="title"></b><small id="presence"></small></div>
+        </header>
+
+        <div class="chat" id="chat"></div>
+        <div class="nfade" id="nfade"></div>
+        <div class="scrim" id="scrim"></div>
+        <div class="nwrap" id="nwrap"><div class="note" id="note"></div></div>
+
+        <div class="dock"><div class="comp" id="comp"><input id="input" placeholder="Message"><button class="go" id="send" aria-label="Send"><span class="i" id="sendic"></span></button></div></div>
+
+        <div class="sheet-scrim" id="sscrim"></div>
+        <div class="sheet" id="sheet"></div>
+        <div class="toast" id="toast"></div>
+        <div class="hi"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const I = {
+  chev:'<span class="i chev" style="--s:16px"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>',
+  go:'<span class="i go" style="--s:16px"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>',
+  out:'<span class="i go" style="--s:16px"><svg viewBox="0 0 24 24"><path d="M8 16L16 8M9 8h7v7"/></svg></span>',
+  play:'<span class="i" style="--s:14px"><svg class="f" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>',
+  check:'<span class="i" style="--s:11px"><svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>',
+  clock:'<span class="i" style="--s:17px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>',
+  x:'<span class="i" style="--s:15px"><svg viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M6 6l12 12M18 6L6 18"/></svg></span>',
+  mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg>',
+  up:'<svg viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  doc:'<span class="i" style="--s:20px"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/></svg></span>',
+  log:'<span class="i" style="--s:20px"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg></span>',
+  swap:'<span class="i" style="--s:20px"><svg viewBox="0 0 24 24"><path d="M6 8h12l-3-3M18 16H6l3 3"/></svg></span>',
+};
+
+/* fake screens */
+const SC = {
+  calendar:'<div class="sc cab"><span class="h">July</span><div class="cal">'+Array.from({length:28},(_,i)=>`<i class="${[5,6,12,13].includes(i)?'k':[19,20].includes(i)?'p':''}"></i>`).join('')+'</div></div>',
+  requests:'<div class="sc cab"><span class="h">Requests</span><div class="req"><i></i><i></i><i></i><i></i></div></div>',
+  rotation:'<div class="sc cab"><span class="h">Whose turn</span><div class="rot"></div><div class="req"><i></i></div></div>',
+  health:'<div class="sc dark"><span class="h">Import from Health</span><span style="font-size:20px;font-weight:300;color:#fff;display:block;margin-top:8px">214</span><span style="color:#7c828d">workouts found</span><div class="bars">'+[30,52,41,66,58,74,70,88].map(h=>`<i style="height:${h}%"></i>`).join('')+'</div></div>',
+  parser:'<div class="mail"><b>Morning Brief, 6:12</b><div class="ln"></div><div class="ln s"></div><div class="gone">3 Substack issues came back empty</div><div class="ok">After the fix: all 11 read</div><div class="ln"></div><div class="ln s"></div></div>',
+};
+
+function shot(kind, vid, dur){return `<div class="shot">${SC[kind]}${vid?`<span class="play">${I.play}</span><span class="dur">${dur}</span>`:''}</div>`}
+
+/* ───────── the nine states ───────── */
+const S = [
+{
+  id:'interview', name:'Interview', sub:'Recipe Scaler, just started',
+  title:'Recipe Scaler', presence:['need','Waiting for your answer'], ph:'Answer, or tell it more',
+  why:'There is nothing to pin yet, so nothing is pinned. The agent\'s first question is the newest thing in Chat, and repeating it above itself would only say the same thing twice. The note appears once the agent has something of its own to keep current, usually a plan.',
+  note:null,
+  chat:[
+    ['day','Today, 9:30'],
+    ['me','An app that scales recipes up or down and fixes the units, so a recipe for 4 that calls for 3 eggs turns into something sensible for 10.'],
+    ['a','I like this one. Before I sketch anything, a few questions, so I build your version of it rather than a generic one.'],
+    ['q','q1','Who\'ll use this besides you?','It decides whether it needs accounts and sharing, or can simply live on your phone.',['Just me','Me and my partner','Anyone I send a link to'],'Next, do you mostly cook from websites, or from recipes you\'ve written down?'],
+  ]
+},
+{
+  id:'exploring', name:'Exploring', sub:'Cabin, three prototypes',
+  title:'Cabin', presence:['need','Waiting for your reaction'], ph:'React to the prototypes',
+  why:'The note is mostly pictures because the thing it wants from them is a look. Each prototype is a tile they can open, and the ask says plainly that a gut reaction is enough. No plan is shown: there isn\'t one until they choose.',
+  note:{ask:true, line:'Three rough takes on the booking site are ready. I\'d like your gut reaction.', ago:'12 minutes ago', blocks:[
+    ['p','Before I build the real thing, I made three throwaway versions that each put something different first. They\'re rough on purpose.'],
+    ['media',[
+      ['proto','calendar','Calendar first','The month is the page; tap a weekend to claim it.'],
+      ['proto','requests','Requests first','Relatives ask, and you see a queue.'],
+      ['proto','rotation','Rotation','Each branch of the family takes turns.'],
+    ],'three'],
+    ['ask','Which one feels like your family?','Pick one, or tell me what you like in each. Mixing them is fine.',[['Reply in Chat','reply:m-proto']]],
+  ]},
+  chat:[
+    ['day','Yesterday'],
+    ['me','A booking site for our family cabin so relatives can claim weekends.'],
+    ['a','Got it. I\'ll start by trying a few shapes for this before I commit to one, since the booking rule changes everything else.'],
+    ['day','Today, 8:05'],
+    ['a','m-proto','I built three quick prototypes. Open any of them from the note above and poke around; nothing in them is saved.','thumbs'],
+  ]
+},
+{
+  id:'building', name:'Building', sub:'Lift Log, day 3',
+  title:'Lift Log', presence:['live','Working · 2m'], ph:'Message Lift Log',
+  why:'Here a checklist earns its place, because there really is an order of steps and they\'d ask "how far along is it?" The recording is there because it\'s the last thing worth seeing, with a caption saying what it shows. Nothing asks anything of them, so nothing is amber.',
+  note:{line:'Building the progress charts for squat, bench and deadlift.', ago:'6 minutes ago', blocks:[
+    ['p','Apple Health import works in the simulator: 214 workouts came in from a sample export, and the charts are drawn from those.'],
+    ['media',[['rec','health','Health import','From a sample export, start to finish.','0:24']]],
+    ['plan','The rest goes in this order.',[['done','Prototype'],['done','Health import'],['now','Progress charts'],['','Rest timer, with its own Live Activity'],['','On your phone, through TestFlight']]],
+  ]},
+  chat:[
+    ['day','Monday'],
+    ['a','The prototype is done. The log screen and the weight suggestion work against fake data.'],
+    ['day','Today, 10:12'],
+    ['a','m-import','Apple Health import works in the simulator. 214 workouts came in from a sample export.','rec'],
+    ['me','Nice. Can the charts show an estimated one-rep max too?'],
+    ['a','Yes. I\'ll draw it as a line over your actual sets, and you can switch it off.'],
+  ]
+},
+{
+  id:'building-needs', name:'Building, needs later', sub:'Apple account around Thursday',
+  title:'Lift Log', presence:['live','Working · 2m'], ph:'Message Lift Log',
+  why:'The need is a sentence, not a badge: what it is, roughly when, and that work continues around it. The ask block is dashed because it isn\'t due yet; it lets them hand the account over early or be reminded, and the step it belongs to says so in the plan.',
+  note:{ask:true, line:'Building the progress charts. <em>Around Thursday I\'ll need your Apple Developer account.</em>', ago:'6 minutes ago', blocks:[
+    ['p','Health import works: 214 workouts from a sample export. The charts come next, then the rest timer.'],
+    ['ask','Your Apple Developer account, around Thursday','It\'s how Lift Log gets onto your phone through TestFlight. Nothing waits on it before then; I\'m building the charts and the rest timer in the meantime.',[['Connect it now','sheet:apple'],['Ask me Thursday','toast:I\'ll ask again on Thursday morning.','ghost']],'later'],
+    ['plan','The rest goes in this order.',[['done','Prototype'],['done','Health import'],['now','Progress charts'],['','Rest timer, with its own Live Activity'],['','On your phone, through TestFlight','Needs your Apple Developer account']]],
+  ]},
+  chat:[
+    ['day','Today, 10:12'],
+    ['a','m-import','Apple Health import works in the simulator. 214 workouts came in from a sample export.','rec'],
+    ['me','Nice. Can the charts show an estimated one-rep max too?'],
+    ['a','Yes. I\'ll draw it as a line over your actual sets, and you can switch it off.'],
+    ['a','One thing for later in the week: to put Lift Log on your phone I\'ll need your Apple Developer account, probably around Thursday. I\'ll keep building until then.'],
+  ]
+},
+{
+  id:'paused', name:'Paused', sub:'Usage resets at 3:40 PM',
+  title:'Lift Log', presence:['','Paused until 3:40 PM'], ph:'Message Lift Log',
+  why:'The note says why it stopped, when it resumes, and where it left off, so they don\'t have to worry or do anything. The single link exists because there is a real choice they might want: moving to their other plan instead of waiting, with the reason right under it.',
+  note:{line:'Paused until 3:40 PM, when your ChatGPT usage resets. I\'ll pick up on my own.', ago:'40 minutes ago', blocks:[
+    ['p','I stopped partway through the progress charts. Squat is drawn; bench and deadlift come next, then the rest timer.'],
+    ['when','Back at 3:40 PM, in about an hour and ten minutes.'],
+    ['link','swap','Move this project to your Claude plan','Only if you\'d rather not wait. I\'d write a handoff first so nothing is lost.','sheet:plan'],
+  ]},
+  chat:[
+    ['day','Today, 1:40 PM'],
+    ['a','Squat\'s chart is done. It reads your Health data and marks every session where you added weight.'],
+    ['me','Looks great.'],
+    ['a','m-pause','I\'ve used this week\'s ChatGPT allowance, so I\'m pausing here. It resets at 3:40 PM and I\'ll carry on with bench and deadlift then.'],
+  ]
+},
+{
+  id:'live-quiet', name:'Live, quiet', sub:'Morning Brief, nothing needed',
+  title:'Morning Brief', presence:['','Done for now · runs daily at 7:00'], ph:'Message Morning Brief',
+  why:'When all is well the note shrinks to one quiet line with no surface, about the height of a caption: what happened and when it happens next. Opened, it offers today\'s digest with the reason it\'s there. No progress, no "in progress", because nothing is.',
+  note:{quiet:true, line:'Sent today\'s digest at 7:00. Next one tomorrow.', ago:'at 7:01 this morning', blocks:[
+    ['p','11 newsletters, about a 4 minute read. Nothing broke overnight and nothing needs you.'],
+    ['link','doc','Today\'s digest','Worth a glance if a summary read oddly. Tell me and I\'ll tune it.','sheet:digest'],
+    ['when','Next run tomorrow at 7:00.'],
+  ]},
+  chat:[
+    ['day','Monday'],
+    ['me','Can you put the long reads at the end?'],
+    ['a','Done. From tomorrow, anything over three minutes goes in its own section at the bottom.'],
+    ['day','Today, 7:00'],
+    ['a','m-digest','Sent today\'s digest: 11 newsletters, a 4 minute read. Long reads are at the end, as you asked.'],
+  ]
+},
+{
+  id:'live-fixed', name:'Live, fixed overnight', sub:'Substack changed its layout',
+  title:'Morning Brief', presence:['','Done for now · runs daily at 7:00'], ph:'Message Morning Brief',
+  why:'Something happened that they should know about, so the note grows from its quiet line into a short account: what broke, what it did, and that the digest was on time. It ends by saying outright that nothing is asked of them. The log link is optional reading, and it says so.',
+  note:{line:'Substack changed its layout overnight. I fixed the parser before the 7:00 digest.', ago:'at 6:58', blocks:[
+    ['p','An alert woke me at 6:12: three Substack newsletters came back empty. Their page layout had changed, so I updated the parser, reran the night\'s batch, and the digest went out on time with all 11.'],
+    ['media',[['shot','parser','Before and after','What the parser saw at 6:12, and after the fix.']],'wide'],
+    ['p','Nothing is asked of you. I\'m telling you because it\'s the first time something has broken.','soft'],
+    ['link','log','What happened, in the log','Only if you\'re curious how I keep an eye on it.','sheet:log'],
+  ]},
+  chat:[
+    ['day','Yesterday, 7:00'],
+    ['a','Sent the digest: 10 newsletters, a 3 minute read.'],
+    ['day','Today, 6:58'],
+    ['a','m-fix','Substack changed its page layout overnight, and three newsletters came back empty at 6:12. I\'ve updated the parser and reran them.'],
+    ['a','Sent today\'s digest at 7:00: 11 newsletters, a 4 minute read.'],
+  ]
+},
+{
+  id:'shipped-tweak', name:'Shipped, small change', sub:'Cabin, months later',
+  title:'Cabin', presence:['live','Working · just now'], ph:'Message Cabin',
+  why:'Months after launch, the old milestones would be a wall of ticks, so they\'re gone. The note is about this one request, and the link to the live site says why it\'s there: it still shows Sunday until the change is published.',
+  note:{line:'Making the calendar start on Monday, as you asked.', ago:'just now', blocks:[
+    ['p','A small change: the grid, the week labels, and the weekend highlight. I\'ll check it on a phone-sized screen, then publish. A few minutes.'],
+    ['link','app','cabin.omer.build','It still starts on Sunday until I publish. I\'ll say so here when it has switched.','sheet:cabin'],
+  ]},
+  chat:[
+    ['day','March'],
+    ['a','Cabin is live at cabin.omer.build. I sent the link to the five relatives you listed.'],
+    ['day','Last week'],
+    ['a','Three weekends were claimed this month, all through the calendar. No clashes so far.'],
+    ['day','Today, 11:20'],
+    ['me','m-ask','Can you make the calendar start on Monday? My aunt keeps booking the wrong weekend.'],
+    ['a','Sure, doing it now. It should be live in a few minutes.'],
+  ]
+},
+{
+  id:'workstreams', name:'Several at once', sub:'Lift Log, three workstreams',
+  title:'Lift Log', presence:['live','Working on two things'], ph:'Message Lift Log',
+  why:'With several things going on, the note becomes a short list of what\'s moving, one sentence each, because that is the honest shape of the moment. The one that waits on them asks its question right there and can be answered in place; the others open their place in Chat.',
+  note:{ask:true, line:'Two things are moving. <em>The rest timer waits on one question.</em>', ago:'3 minutes ago', blocks:[
+    ['threads',[
+      ['','Progress charts','Squat and bench are drawn; deadlift is next.','m-charts'],
+      ['','Android version','The log screen runs on Android; the Health import comes next, through Health Connect.','m-android'],
+      ['wait','Rest timer','Which sound should end a rest? Everything else in it is ready.',null,['A soft chime','A short click','Just vibrate']],
+    ]],
+  ]},
+  chat:[
+    ['day','Today, 9:00'],
+    ['me','Could you also start on an Android version? My training partner has a Pixel.'],
+    ['a','m-android','Yes. I\'ll build it alongside the charts, starting with the log screen.'],
+    ['a','m-charts','Squat and bench charts are drawn. Deadlift next.'],
+    ['a','m-timer','The rest timer is ready except for one thing: which sound should end a rest?'],
+  ]
+},
+];
+
+/* ───────── rendering ───────── */
+const $ = id => document.getElementById(id);
+const phone = $('phone'), chat = $('chat'), nwrap = $('nwrap'), note = $('note');
+let cur = 0, open = false, state = null;
+const esc = s => s;
+
+function renderBlock(b){
+  const t = b[0];
+  if (t==='p') return `<p class="b b-p ${b[2]||''}">${b[1]}</p>`;
+  if (t==='media') return `<div class="b-media ${b[2]||''}">${b[1].map(([k,sc,title,cap,dur])=>
+    `<button class="fig ${b[2]||''}" data-act="${k}:${sc}" aria-label="Open ${title}">${shot(sc,k==='rec',dur)}<figcaption><b>${title}</b>${cap}</figcaption></button>`).join('')}</div>`;
+  if (t==='plan') return `<ul class="b-plan">${b[1]?`<li class="lead" style="padding:0 0 4px">${b[1]}</li>`:''}${b[2].map(([s,tx,need])=>
+    `<li class="${s}${state.id==='paused'&&s==='now'?' paused':''}"><span class="mk">${s==='done'?I.check:''}</span><span>${tx}${need?`<small>${need}</small>`:''}</span></li>`).join('')}</ul>`;
+  if (t==='ask') return `<div class="b-ask ${b[4]||''}"><h5>${b[1]}</h5><p>${b[2]}</p><div class="row">${b[3].map(([l,a,c])=>`<button class="btn ${c||''}" data-act="${a}">${l}</button>`).join('')}</div></div>`;
+  if (t==='when') return `<div class="b-when">${I.clock}<span>${b[1]}</span></div>`;
+  if (t==='link'){
+    const ic = b[1]==='app' ? `<span class="ic" style="background:linear-gradient(#4F8E66,#28553A);color:#F6F0E2;font-weight:700;font-size:17px">C</span>` : `<span class="ic">${I[b[1]]}</span>`;
+    return `<button class="b-link" data-act="${b[4]}">${ic}<span class="tx"><b>${b[2]}</b><small>${b[3]}</small></span>${b[1]==='app'?I.out:I.go}</button>`;
+  }
+  if (t==='threads') return `<div class="b-threads">${b[1].map(([c,title,line,msg,opts])=>
+    opts ? `<div class="thr ${c}" id="thr-timer"><span class="d"></span><span class="tx"><b>${title}</b><p>${line}</p><div class="opts">${opts.map(o=>`<button class="opt" data-act="sound:${o}">${o}</button>`).join('')}<button class="opt dash" data-act="reply:m-timer">Something else</button></div></span></div>`
+         : `<button class="thr ${c}" data-act="jump:${msg}"><span class="d"></span><span class="tx"><b>${title}</b><p>${line}</p></span>${I.go}</button>`).join('')}</div>`;
+  return '';
+}
+
+function renderNote(){
+  const n = state.note;
+  nwrap.className = 'nwrap' + (n?'':' none') + (n&&n.ask?' ask':'') + (n&&n.quiet?' quiet':'');
+  if (!n){ note.innerHTML=''; return; }
+  note.innerHTML = `<button class="nline" id="nline" aria-expanded="false"><span class="tx">${n.line}</span>${I.chev}</button>
+    <div class="nbody">${n.blocks.map(renderBlock).join('')}<p class="nfoot">I wrote this ${n.ago}, and I keep it current.</p></div>`;
+  $('nline').onclick = toggle;
+}
+
+function chatMsg(m){
+  const [k] = m;
+  if (k==='day') return `<div class="day">${m[1]}</div>`;
+  if (k==='me'){ const [_,a,b] = m; const id=b?a:null, tx=b||a; return `<div class="msg me"${id?` id="${id}"`:''}><span>${tx}</span></div>`; }
+  if (k==='a'){
+    let id=null, tx, extra;
+    if (m.length>=3 && /^m-/.test(m[1])){ id=m[1]; tx=m[2]; extra=m[3]; } else { tx=m[1]; }
+    let ex='';
+    if (extra==='thumbs') ex = `<div class="thumbs">${['calendar','requests','rotation'].map(s=>`<button class="fig" style="width:80px" data-act="proto:${s}">${shot(s)}</button>`).join('')}</div>`;
+    if (extra==='rec') ex = `<div class="thumbs"><button class="fig" style="width:96px" data-act="rec:health">${shot('health',true,'0:24')}</button></div>`;
+    return `<div class="msg a"${id?` id="${id}"`:''}><p>${tx}</p>${ex}</div>`;
+  }
+  if (k==='q'){ const [_,id,h,tl,opts,next] = m;
+    return `<div class="msg q" id="${id}" data-next="${next}"><h4>${h}</h4><p class="tl">${tl}</p><div class="opts">${opts.map(o=>`<button class="opt" data-act="answer:${id}:${o}">${o}</button>`).join('')}<button class="opt dash" data-act="reply:${id}">Something else</button></div><p class="ans"></p></div>`;
+  }
+  return '';
+}
+
+function renderChat(){ chat.innerHTML = `<div class="pad"></div>` + state.chat.map(chatMsg).join('') + `<div id="tail"></div>`; }
+
+function layout(){
+  // collapsed height of the note, and room for Chat under it
+  const top = 112;
+  let h = 0;
+  if (state.note){
+    const wasOpen = nwrap.classList.contains('open');
+    nwrap.classList.remove('open');
+    h = $('nline').offsetHeight;
+    if (wasOpen) nwrap.classList.add('open');
+  }
+  nwrap.dataset.ch = h;
+  if (!open) nwrap.style.setProperty('--nh', h+'px');
+  chat.style.setProperty('--chat-top', (top + (h? h+14 : 4))+'px');
+  $('nfade').style.setProperty('--fade', (h? h+12 : 0)+'px');
+  nwrap.style.setProperty('--ncap', (852 - top - 120)+'px');
+}
+
+function toggle(force){
+  if (!state.note) return;
+  open = typeof force==='boolean' ? force : !open;
+  const nl = $('nline');
+  if (open){
+    nwrap.classList.add('open');
+    const target = Math.min(note.scrollHeight, 852-112-120);
+    nwrap.style.setProperty('--nh', target+'px');
+  } else {
+    nwrap.classList.remove('open');
+    nwrap.style.setProperty('--nh', nl.offsetHeight+'px');
+    note.scrollTop = 0;
+  }
+  nl.setAttribute('aria-expanded', open);
+  $('scrim').classList.toggle('on', open);
+}
+
+function setState(i, push=true){
+  cur = (i + S.length) % S.length;
+  state = JSON.parse(JSON.stringify(S[cur]));
+  open = false; closeSheet();
+  $('title').textContent = state.title;
+  $('presence').innerHTML = `<span class="pdot ${state.presence[0]}"></span>${state.presence[1]}`;
+  $('input').value=''; $('input').placeholder = state.ph; syncComp();
+  $('scrim').classList.remove('on');
+  nwrap.style.transition='none';
+  renderNote(); renderChat(); layout();
+  requestAnimationFrame(()=>{ nwrap.style.transition=''; chat.scrollTop = chat.scrollHeight; });
+  document.querySelectorAll('.st').forEach((el,k)=>el.classList.toggle('on',k===cur));
+  $('why').innerHTML = `<b>Why it looks like this</b>${S[cur].why}`;
+  if (push) history.replaceState(null,'','#state='+state.id);
+}
+
+/* ───────── interactions ───────── */
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),2200); }
+
+function jump(id){
+  toggle(false);
+  const el = document.getElementById(id); if(!el) return;
+  setTimeout(()=>{
+    const top = el.offsetTop - parseFloat(getComputedStyle(chat).getPropertyValue('--chat-top')) - 10;
+    chat.scrollTo({top, behavior:'smooth'});
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }, 220);
+}
+
+function appendMe(text){
+  $('tail').insertAdjacentHTML('beforebegin', `<div class="msg me"><span>${text.replace(/</g,'&lt;')}</span></div>`);
+  chat.scrollTo({top:chat.scrollHeight, behavior:'smooth'});
+}
+function appendAgent(text, delay=900){
+  $('tail').insertAdjacentHTML('beforebegin', `<div class="msg a" id="typing"><span class="typing"><i></i><i></i><i></i></span></div>`);
+  chat.scrollTo({top:chat.scrollHeight, behavior:'smooth'});
+  const sid = state.id;
+  setTimeout(()=>{ const t=$('typing'); if(!t||state.id!==sid) return; t.removeAttribute('id'); t.innerHTML=`<p>${text}</p>`; chat.scrollTo({top:chat.scrollHeight, behavior:'smooth'}); }, delay);
+}
+
+const sheet = $('sheet');
+function openSheet(html){ sheet.innerHTML = `<div class="grab"></div><button class="x" data-act="close" aria-label="Close">${I.x}</button>${html}`; sheet.classList.add('on'); $('sscrim').classList.add('on'); sheet.scrollTop=0; }
+function closeSheet(){ sheet.classList.remove('on'); $('sscrim').classList.remove('on'); clearInterval(openSheet._p); }
+
+const PROTO = {calendar:['Calendar first','The month is the page. Relatives tap a free weekend to claim it, and claimed weekends show whose they are.'],
+  requests:['Requests first','Relatives send a request for a weekend; you see them as a queue and say yes or no.'],
+  rotation:['Rotation','Each branch of the family gets the cabin in turn, and can swap a weekend with another branch.']};
+
+function sheetFor(kind){
+  if (kind==='apple') return `<h3>Connect your Apple Developer account</h3><p>I'll use it to make a TestFlight build of Lift Log, so it shows up on your phone. Nothing waits on it until around Thursday.</p><div class="acts"><button class="gbtn" data-act="toast:Connected. I\'ll use it on Thursday.">Sign in with Apple</button></div><p class="vault">The key stays in Dream's vault. The agent's computer only gets temporary access while it makes a build.</p>`;
+  if (kind==='plan') return `<h3>Move Lift Log to your Claude plan</h3><p>I'd write a handoff with where everything stands, then carry on with Claude right away instead of waiting until 3:40 PM. You can move it back later.</p><div class="acts"><button class="btn w" data-act="toast:Writing the handoff now.">Move to Claude</button><button class="btn ghost" data-act="close">Keep waiting</button></div>`;
+  if (kind==='digest') return `<h3>Morning Brief, today</h3><p>11 newsletters, a 4 minute read. Sent at 7:00 to your inbox.</p><div class="browser"><div class="bar">Your inbox</div><div class="pg" style="background:#fff;color:#222"><b>Three things worth your morning</b><p style="color:#555;margin:0;font-size:13px;line-height:1.5">Stratechery on the chip export rules. Money Stuff on a very strange bond. Platformer on what changed at Substack.</p><p style="color:#999;margin-top:12px;font-size:12px">Long reads, at the end: 3</p></div></div>`;
+  if (kind==='log') return `<h3>What happened overnight</h3><p>From the project's log. An alert I set up watches for newsletters that come back empty.</p><div class="logl"><span>6:12</span> Alert: 3 Substack issues parsed to nothing<br><span>6:14</span> Substack's article markup changed<br><span>6:31</span> Parser updated and tested on 40 past issues<br><span>6:36</span> Night's batch rerun, 11 of 11 read<br><span>7:00</span> Digest sent</div>`;
+  if (kind==='cabin') return `<h3>cabin.omer.build</h3><p>This is the live site your relatives use. It still starts the week on Sunday until I publish.</p><div class="browser"><div class="bar">cabin.omer.build</div><div class="pg"><b>Claim a weekend</b><div class="wk"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="cal">${Array.from({length:28},(_,i)=>`<i class="${[6,7,13,14].includes(i)?'k':''}"></i>`).join('')}</div></div></div>`;
+  return '';
+}
+
+function act(a, el){
+  const [k, ...r] = a.split(':'); const v = r.join(':');
+  if (k==='close') return closeSheet();
+  if (k==='toast'){ closeSheet(); return toast(v); }
+  if (k==='sheet') return openSheet(sheetFor(v));
+  if (k==='jump') return jump(v);
+  if (k==='reply'){ jump(v); setTimeout(()=>$('input').focus(),450); return; }
+  if (k==='proto'){ const [t,d]=PROTO[v]; return openSheet(`<h3>${t}</h3><p>${d}</p><div class="big">${SC[v]}</div><div class="acts"><button class="btn w" data-act="pick:${t}">This one</button><button class="btn ghost" data-act="say:About ${t}: ">Say something about it</button></div>`); }
+  if (k==='pick'){ closeSheet(); toggle(false); appendMe(`${v}, I think.`); appendAgent(`${v} it is. I'll start the real build around it and keep the best of the other two where they fit.`);
+    nwrap.classList.remove('ask');
+    note.querySelector('.nline .tx').textContent = `Going with ${v}. I'm sketching the real plan around it.`;
+    note.querySelector('.nbody').innerHTML = `<p class="b b-p">You picked ${v}. I'll write up the plan in the next hour or so and pin it here, since that's when there will be steps worth showing.</p><p class="nfoot">I wrote this just now, and I keep it current.</p>`;
+    $('presence').innerHTML = '<span class="pdot live"></span>Working · just now';
+    setTimeout(()=>{ nwrap.style.setProperty('--nh', $('nline').offsetHeight+'px'); }, 30);
+    return; }
+  if (k==='say'){ closeSheet(); toggle(false); $('input').value=v; syncComp(); $('input').focus(); return; }
+  if (k==='rec'||k==='shot'){
+    const vid = k==='rec';
+    openSheet(`<h3>${vid?'Health import, in the simulator':'The parser, before and after'}</h3><p>${vid?'A sample export of 214 workouts, read in one pass. Recorded this morning.':'At 6:12 three Substack issues read as empty. After the fix, all 11 came through.'}</p><div class="big ${vid?'':'wide'}">${SC[v]}</div>${vid?'<div class="prog"><i id="pbar"></i></div><div class="ptime"><span id="pt">0:00</span><span>0:24</span></div>':''}`);
+    if (vid){ let s=0; clearInterval(openSheet._p); openSheet._p=setInterval(()=>{ s=Math.min(24,s+1); const b=$('pbar'); if(!b) return clearInterval(openSheet._p); b.style.width=(s/24*100)+'%'; $('pt').textContent='0:'+String(s).padStart(2,'0'); if(s>=24) clearInterval(openSheet._p); },250); }
+    return;
+  }
+  if (k==='answer'){
+    const [qid, ...ans] = r; const text = ans.join(':'); const q = $(qid);
+    q.classList.add('answered'); q.querySelector('.ans').textContent = 'You answered: ' + text;
+    appendMe(text); appendAgent('That helps. '+q.dataset.next); return;
+  }
+  if (k==='sound'){
+    const t = $('thr-timer'); t.classList.remove('wait');
+    t.querySelector('b').style.color=''; t.querySelector('p').textContent = `${v} it is. I'll wire it in after the charts.`; t.querySelector('.opts').remove();
+    nwrap.classList.remove('ask');
+    note.querySelector('.nline .tx').innerHTML = 'Charts, the Android version and the rest timer are all moving.';
+    toggle(true);
+    appendMe(v); appendAgent(`${v}. I'll use it for the end of every rest, and keep it quiet when your phone is on silent.`);
+    $('presence').innerHTML = '<span class="pdot live"></span>Working on three things';
+    return;
+  }
+}
+
+phone.addEventListener('click', e=>{
+  const el = e.target.closest('[data-act]'); if(!el) return;
+  e.stopPropagation(); act(el.dataset.act, el);
+});
+$('scrim').onclick = ()=>toggle(false);
+$('sscrim').onclick = closeSheet;
+$('back').onclick = ()=>toast('Home isn\'t part of this prototype.');
+
+function syncComp(){ const has = $('input').value.trim().length>0; $('comp').classList.toggle('has',has); $('sendic').innerHTML = has?I.up:I.mic; $('sendic').style.setProperty('--s', has?'18px':'20px'); }
+$('input').addEventListener('input', syncComp);
+$('input').addEventListener('focus', ()=>toggle(false));
+function send(){ const v=$('input').value.trim(); if(!v){ toast('Talking to the agent isn\'t part of this prototype.'); return; } appendMe(v); $('input').value=''; syncComp(); appendAgent('Got it. I\'ll fold that in.'); }
+$('send').onclick = send;
+$('input').addEventListener('keydown', e=>{ if(e.key==='Enter') send(); e.stopPropagation(); });
+
+/* switcher, keys, hash */
+$('states').innerHTML = S.map((s,i)=>`<button class="st" data-i="${i}"><span>${s.name}<small>${s.sub}</small></span></button>`).join('');
+$('states').addEventListener('click', e=>{ const b=e.target.closest('.st'); if(b) setState(+b.dataset.i); });
+document.addEventListener('keydown', e=>{
+  if (e.target.tagName==='INPUT') return;
+  if (e.key==='ArrowRight'){ setState(cur+1); e.preventDefault(); }
+  if (e.key==='ArrowLeft'){ setState(cur-1); e.preventDefault(); }
+  if (e.key==='Escape'){ closeSheet(); toggle(false); }
+});
+function fromHash(){ const m=/state=([\w-]+)/.exec(location.hash); const i=m?S.findIndex(s=>s.id===m[1]):-1; setState(i<0?0:i, i<0); }
+window.addEventListener('hashchange', fromHash);
+
+/* scale the frame to fit */
+function fit(){
+  const vw = document.documentElement.clientWidth;
+  const narrow = window.innerWidth <= 860;
+  const W = 393+22, H = 852+22;
+  const availW = narrow ? vw-24 : Math.max(300, vw - 340 - 56 - 80);
+  const availH = narrow ? Infinity : window.innerHeight - 48;
+  const s = Math.min(1, availW/W, availH/H);
+  const st = $('stage'); st.style.width = (W*s)+'px'; st.style.height = (H*s)+'px';
+  $('pscale').style.transform = `translate(${11*s}px,${11*s}px) scale(${s})`;
+}
+window.addEventListener('resize', fit);
+fit(); fromHash();
+</script>
+</body>
+</html>
