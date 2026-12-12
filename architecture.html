@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>How Dream fits together</title>
+<style>
+:root {
+  --bg: #f4f1e9;
+  --paper: #fbf9f4;
+  --ink: #1d1c1a;
+  --ink2: #57534b;
+  --ink3: #8d887c;
+  --rule: #ddd7c9;
+  --you: #b4620a;
+  --dream: #2b59ad;
+  --box: #6a49bf;
+  --ext: #77736a;
+  --serif: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0c10;
+    --paper: #111318;
+    --ink: #eceae4;
+    --ink2: #b3b0a7;
+    --ink3: #7d7a72;
+    --rule: #272a32;
+    --you: #ffb35c;
+    --dream: #8fb8ff;
+    --box: #b9a3ff;
+    --ext: #9b988f;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 var(--sans); }
+.page { max-width: 1060px; margin: 0 auto; padding: 80px 28px 96px; }
+code { font: 0.88em var(--mono); }
+
+header h1 { font: 500 clamp(40px, 6.4vw, 68px)/1.02 var(--serif); letter-spacing: -0.02em; margin: 0 0 22px; }
+.lede { font-size: 20px; line-height: 1.5; max-width: 34em; color: var(--ink2); margin: 0; }
+.key { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 40px 0 0; padding: 0; list-style: none; font-size: 14.5px; color: var(--ink2); }
+.key li { display: flex; align-items: center; gap: 9px; }
+.key i { width: 18px; height: 18px; border-radius: 6px; border: 1.6px solid currentColor; background: color-mix(in srgb, currentColor 12%, transparent); flex: none; }
+.key .zz { border-style: dashed; background: none; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 22px 0 0; padding: 18px 0 0; list-style: none; border-top: 1px solid var(--rule); font-size: 14.5px; counter-reset: toc; }
+.toc li { counter-increment: toc; }
+.toc a { color: var(--ink2); text-decoration: none; }
+.toc a::before { content: counter(toc) "  "; font: 600 12px var(--mono); color: var(--ink3); white-space: pre; }
+.toc a:hover { color: var(--ink); }
+
+section { margin-top: 112px; scroll-margin-top: 24px; }
+.num { font: 600 12px var(--mono); letter-spacing: 0.1em; color: var(--ink3); margin: 0; }
+h2 { font: 500 clamp(28px, 3.6vw, 36px)/1.1 var(--serif); letter-spacing: -0.012em; margin: 8px 0 12px; }
+.intro { max-width: 35em; color: var(--ink2); margin: 0 0 30px; }
+figure { margin: 0; }
+.fig { background: var(--paper); border: 1px solid var(--rule); border-radius: 22px; padding: 18px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; height: auto; min-width: 740px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px 40px; margin-top: 26px; }
+.notes p { margin: 0; font-size: 15.5px; line-height: 1.55; color: var(--ink2); padding-top: 14px; border-top: 1px solid var(--rule); }
+.notes.one { grid-template-columns: minmax(0, 46em); }
+
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.home { background: var(--paper); border: 1px solid var(--rule); border-radius: 22px; padding: 24px 24px 22px; }
+.home svg { display: block; width: 76px; height: 76px; margin-bottom: 14px; }
+.home h3 { font: 600 18px/1.25 var(--sans); margin: 0 0 6px; }
+.home p { margin: 0 0 16px; font-size: 15px; color: var(--ink2); }
+.home ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.home li { font-size: 14.5px; padding: 8px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); }
+.home li span { color: var(--ink); }
+.home .state { margin: 16px 0 0; font-size: 13.5px; color: var(--ink3); }
+
+footer { margin-top: 120px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 13.5px; color: var(--ink3); }
+
+/* The drawings share one vocabulary: amber is the person's side, blue is Dream's control plane,
+   violet is a project's sandbox, grey is someone else's service, and a dashed outline is asleep. */
+.c-you { color: var(--you); }
+.c-dream { color: var(--dream); }
+.c-box { color: var(--box); }
+.c-ext { color: var(--ext); }
+.c-ink { color: var(--ink2); }
+svg text { font-family: var(--sans); fill: var(--ink); }
+svg .n { font-size: 15px; font-weight: 600; }
+svg .n2 { font-size: 13.5px; font-weight: 600; }
+svg .d { font-size: 12.5px; fill: var(--ink2); }
+svg .k { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; fill: var(--ink3); }
+svg .mono { font-family: var(--mono); font-size: 12px; }
+svg .tc { fill: currentColor; }
+svg .mid { text-anchor: middle; }
+svg .end { text-anchor: end; }
+.ln { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ln.thin { stroke-width: 1.2; }
+.ln.dot { stroke-dasharray: 0.1 5.5; stroke-width: 2; }
+.ln.dash { stroke-dasharray: 5 5; }
+.mk { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.node { fill: currentColor; fill-opacity: 0.09; stroke: currentColor; stroke-width: 1.6; }
+.node.strong { fill-opacity: 0.16; stroke-width: 2; }
+.zone { fill: currentColor; fill-opacity: 0.04; stroke: currentColor; stroke-opacity: 0.3; stroke-width: 1; }
+.asleep { fill: currentColor; fill-opacity: 0.03; stroke: currentColor; stroke-width: 1.4; stroke-dasharray: 5 5; }
+.solid { fill: currentColor; }
+.soft { fill: currentColor; opacity: 0.2; }
+.dim { opacity: 0.5; }
+.bg { fill: var(--paper); }
+
+@media (max-width: 760px) {
+  .page { padding: 48px 18px 72px; }
+  body { font-size: 16px; }
+  .lede { font-size: 18px; }
+  section { margin-top: 84px; }
+  .trio { grid-template-columns: 1fr; }
+  .toc { flex-direction: column; }
+  figure:has(> .fig)::before { content: "Swipe sideways to see the whole drawing."; display: block; font-size: 13px; color: var(--ink3); margin: -10px 0 10px; }
+  .key { gap: 8px 20px; }
+  .fig { padding: 12px; border-radius: 18px; margin: 0 -6px; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ah-ink" class="c-ink" viewBox="0 0 12 12" refX="9.4" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mk" d="M3 2.2 9.4 6 3 9.8"/></marker>
+    <marker id="ah-you" class="c-you" viewBox="0 0 12 12" refX="9.4" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mk" d="M3 2.2 9.4 6 3 9.8"/></marker>
+    <marker id="ah-dream" class="c-dream" viewBox="0 0 12 12" refX="9.4" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mk" d="M3 2.2 9.4 6 3 9.8"/></marker>
+    <marker id="ah-box" class="c-box" viewBox="0 0 12 12" refX="9.4" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mk" d="M3 2.2 9.4 6 3 9.8"/></marker>
+    <marker id="ah-ext" class="c-ext" viewBox="0 0 12 12" refX="9.4" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mk" d="M3 2.2 9.4 6 3 9.8"/></marker>
+
+    <!-- A project's Durable Object: a circle that keeps a clock. -->
+    <g id="g-do"><circle r="22" class="node"/><path class="ln" d="M0-11V0l8 5"/></g>
+    <g id="g-do-strong"><circle r="22" class="node strong"/><path class="ln" d="M0-11V0l8 5"/></g>
+    <!-- Asleep. -->
+    <g id="g-moon"><path class="solid" transform="translate(-8.5 -8.5) scale(.7)" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></g>
+    <!-- A credential: hollow is a placeholder, solid is the real one. -->
+    <g id="g-key-o"><circle cx="-8" r="5.5" class="ln"/><path class="ln" d="M-2.5 0H13M8 0v4.5M13 0v3.5"/></g>
+    <g id="g-key"><circle cx="-8" r="5.5" class="ln solid"/><path class="ln" d="M-2.5 0H13M8 0v4.5M13 0v3.5" style="stroke-width:2.2"/></g>
+    <!-- The phone, large and small. -->
+    <g id="g-phone">
+      <rect width="90" height="180" rx="19" class="node"/>
+      <rect x="33" y="9" width="24" height="6" rx="3" class="solid" opacity=".45"/>
+      <rect x="11" y="28" width="68" height="42" rx="9" class="solid" opacity=".2"/>
+      <path class="ln" opacity=".65" style="stroke-width:2.4" d="M20 43h30M20 56h44"/>
+      <rect x="11" y="82" width="46" height="16" rx="8" class="solid" opacity=".15"/>
+      <rect x="33" y="105" width="46" height="16" rx="8" class="solid" opacity=".42"/>
+      <rect x="11" y="128" width="54" height="16" rx="8" class="solid" opacity=".15"/>
+      <rect x="11" y="155" width="68" height="13" rx="6.5" class="ln thin" opacity=".55"/>
+    </g>
+    <g id="g-phone-s">
+      <rect x="-17" y="-30" width="34" height="60" rx="8" class="node"/>
+      <rect x="-5" y="-25" width="10" height="3" rx="1.5" class="solid" opacity=".45"/>
+      <rect x="-11" y="-14" width="16" height="7" rx="3.5" class="solid" opacity=".18"/>
+      <rect x="-5" y="-3" width="16" height="7" rx="3.5" class="solid" opacity=".42"/>
+      <rect x="-11" y="8" width="18" height="7" rx="3.5" class="solid" opacity=".18"/>
+    </g>
+    <!-- Someone's browser. -->
+    <g id="g-browser">
+      <rect width="78" height="48" rx="9" class="node"/>
+      <path class="ln thin" d="M0 14h78"/>
+      <circle cx="10" cy="7.5" r="1.7" class="solid"/><circle cx="17" cy="7.5" r="1.7" class="solid"/><circle cx="24" cy="7.5" r="1.7" class="solid"/>
+      <path class="ln" opacity=".5" style="stroke-width:2.4" d="M11 26h36M11 36h24"/>
+    </g>
+    <!-- A database. -->
+    <g id="g-db"><path class="node" d="M-34-13a34 8.5 0 0 0 68 0a34 8.5 0 0 0-68 0v26a34 8.5 0 0 0 68 0v-26"/></g>
+    <!-- The Worker checking a caller. -->
+    <g id="g-check"><rect x="-9" y="-9" width="18" height="18" rx="5.5" class="bg"/><rect x="-9" y="-9" width="18" height="18" rx="5.5" class="node strong"/><path class="ln" d="M-4 .4-1 3.4 4.2-3"/></g>
+  </defs>
+</svg>
+
+<div class="page">
+
+<header>
+  <h1>How Dream fits together</h1>
+  <p class="lede">Dream is three places: the phone in someone's pocket, a small control plane that is always on, and a cloud computer for each project that sleeps whenever it has nothing to do. These seven drawings go from the whole to the parts.</p>
+  <ul class="key" aria-label="How to read the drawings">
+    <li class="c-you"><i></i><span>The person's side</span></li>
+    <li class="c-dream"><i></i><span>Dream's control plane</span></li>
+    <li class="c-box"><i></i><span>A project's sandbox</span></li>
+    <li class="c-ext"><i></i><span>Someone else's service</span></li>
+    <li class="c-box"><i class="zz"></i><span>Asleep</span></li>
+  </ul>
+  <ol class="toc">
+    <li><a href="#whole">The whole system</a></li>
+    <li><a href="#project">One project is three things</a></li>
+    <li><a href="#loop">A message goes round</a></li>
+    <li><a href="#sandbox">Inside the sandbox</a></li>
+    <li><a href="#sleep">Asleep by default</a></li>
+    <li><a href="#secrets">Secrets stay outside</a></li>
+    <li><a href="#contracts">One set of contracts, three clocks</a></li>
+  </ol>
+</header>
+
+<!-- 1 ─────────────────────────────────────────────────────────────────────── -->
+<section id="whole">
+  <p class="num">01</p>
+  <h2>The whole system</h2>
+  <p class="intro">One project is followed here from the phone to its sandbox. The two above it are asleep, which is how most projects spend most of their time.</p>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 34 960 506" role="img" aria-labelledby="f1t f1d">
+        <title id="f1t">The whole system</title>
+        <desc id="f1d">The iPhone app talks to one Worker on Cloudflare. Behind the Worker each project has a Durable Object, and each Durable Object has a sandbox on E2B. The agent in the sandbox calls back to the Worker, calls Claude or ChatGPT, and serves the app it built to visitors who arrive through the Worker.</desc>
+
+        <!-- the two zones -->
+        <rect class="zone c-dream" x="200" y="50" width="372" height="474" rx="26"/>
+        <text class="k" x="346" y="82">Dream's control plane</text>
+        <text class="d" x="346" y="100">on Cloudflare, always on</text>
+        <rect class="zone c-box" x="602" y="50" width="210" height="474" rx="26"/>
+        <text class="k" x="624" y="82">Sandboxes</text>
+        <text class="d" x="624" y="100">on E2B, one per project</text>
+
+        <!-- the Worker -->
+        <rect class="node c-dream" x="222" y="72" width="100" height="340" rx="16"/>
+        <text class="n mid" x="272" y="104">Worker</text>
+        <text class="d mid" x="272" y="122">the front door</text>
+
+        <!-- two sleeping projects -->
+        <g class="dim">
+          <path class="ln thin c-dream" d="M322 160H426"/>
+          <use href="#g-do" x="450" y="160" class="c-dream"/>
+          <path class="ln thin dash c-dream" d="M474 160H620"/>
+          <rect class="asleep c-box" x="624" y="135" width="166" height="50" rx="13"/>
+          <use href="#g-moon" x="648" y="160" class="c-box"/>
+          <text class="d" x="666" y="164">asleep</text>
+
+          <path class="ln thin c-dream" d="M322 236H426"/>
+          <use href="#g-do" x="450" y="236" class="c-dream"/>
+          <path class="ln thin dash c-dream" d="M474 236H620"/>
+          <rect class="asleep c-box" x="624" y="211" width="166" height="50" rx="13"/>
+          <use href="#g-moon" x="648" y="236" class="c-box"/>
+          <text class="d" x="666" y="240">asleep</text>
+        </g>
+
+        <!-- the project we follow -->
+        <use href="#g-phone" x="30" y="252" class="c-you"/>
+        <text class="n mid" x="75" y="454">The iPhone app</text>
+
+        <path class="ln c-you" d="M124 336H216" marker-end="url(#ah-you)"/>
+        <text class="d mid" x="170" y="328">requests</text>
+        <path class="ln c-you" d="M128 366H216" marker-start="url(#ah-you)" marker-end="url(#ah-you)"/>
+        <text class="d mid" x="170" y="384">a live view</text>
+
+        <path class="ln c-dream" d="M328 352H422" marker-start="url(#ah-dream)" marker-end="url(#ah-dream)"/>
+        <use href="#g-do-strong" x="450" y="352" class="c-dream"/>
+        <text class="n2 mid" x="450" y="396">Durable Object</text>
+        <text class="d mid" x="450" y="412">one per project</text>
+
+        <path class="ln c-dream" d="M478 352H616" marker-end="url(#ah-dream)"/>
+        <text class="d mid" x="546" y="344">events</text>
+        <text class="d mid" x="546" y="372">that wake it</text>
+
+        <rect class="node strong c-box" x="624" y="300" width="166" height="104" rx="16"/>
+        <text class="n" x="642" y="330">Sandbox</text>
+        <text class="d" x="642" y="350">the agent, its code,</text>
+        <text class="d" x="642" y="366">the app it built</text>
+
+        <!-- the agent's way back -->
+        <path class="ln c-box" d="M620 316C594 316 598 292 570 292H376C348 292 352 322 328 322" marker-end="url(#ah-box)"/>
+        <text class="d mid" x="472" y="284">the agent's <tspan class="mono">dream</tspan> commands</text>
+
+        <!-- the model -->
+        <path class="ln c-box" d="M796 352H834" marker-start="url(#ah-box)" marker-end="url(#ah-box)"/>
+        <rect class="ln thin c-ext" x="840" y="326" width="106" height="52" rx="26"/>
+        <text class="n2 mid" x="893" y="348">Claude or</text>
+        <text class="n2 mid" x="893" y="365">ChatGPT</text>
+        <text class="d mid" x="893" y="398">on the person's</text>
+        <text class="d mid" x="893" y="414">own plan</text>
+
+        <!-- push -->
+        <rect class="ln thin c-ext" x="24" y="150" width="102" height="34" rx="17"/>
+        <text class="n2 mid" x="75" y="172">Apple push</text>
+        <path class="ln dot c-dream" d="M199 167H134" marker-end="url(#ah-dream)"/>
+        <path class="ln dot c-dream" d="M75 186V244" marker-end="url(#ah-dream)"/>
+
+        <!-- visitors -->
+        <use href="#g-browser" x="36" y="478" class="c-ext"/>
+        <text class="d" x="124" y="524">anyone with the app's link</text>
+        <path class="ln c-ext" d="M118 498H156C196 498 182 394 216 394" marker-end="url(#ah-ext)"/>
+        <path class="ln c-ext" d="M328 394C360 394 348 448 380 448H676C700 448 707 436 707 412" marker-end="url(#ah-ext)"/>
+        <text class="d mid" x="540" y="440">visits to the app it built</text>
+
+        <!-- the shared database -->
+        <path class="ln thin c-dream" d="M272 412V440"/>
+        <use href="#g-db" x="272" y="462" class="c-dream"/>
+        <text class="n2" x="318" y="480">Shared database</text>
+        <text class="d" x="318" y="497">people, the project list, credentials</text>
+      </svg>
+    </div>
+    <div class="notes">
+      <p>The phone talks to a single Worker. It sends requests there, and while a project is open it also holds a live connection that the Worker hands through to that project's Durable Object.</p>
+      <p>Each project has a Durable Object: a small program with its own database that is always reachable. It keeps the project's chat, status and schedule, and it is what wakes the sandbox.</p>
+      <p>The agent lives in the sandbox and reaches Dream only through the <code>dream</code> command. People visiting the app it built come in through the same Worker and are passed on to the sandbox.</p>
+    </div>
+  </figure>
+</section>
+
+<!-- 2 ─────────────────────────────────────────────────────────────────────── -->
+<section id="project">
+  <p class="num">02</p>
+  <h2>One project is three things</h2>
+  <p class="intro">Every project is the same trio. Knowing which of the three holds something answers most questions about how Dream behaves.</p>
+  <div class="trio">
+    <div class="home c-dream">
+      <svg viewBox="-38 -38 76 76" aria-hidden="true"><use href="#g-db" class="c-dream"/></svg>
+      <h3>A row in the shared database</h3>
+      <p>Enough for Home to list every project without waking any of them.</p>
+      <ul>
+        <li><span>Its title, phase and headline</span></li>
+        <li><span>Who owns it</span></li>
+        <li><span>Its public address</span></li>
+      </ul>
+      <p class="state">Always there. Everything that spans projects lives beside it: people, their connections, their encrypted credentials.</p>
+    </div>
+    <div class="home c-dream">
+      <svg viewBox="-38 -38 76 76" aria-hidden="true"><use href="#g-do-strong" class="c-dream" transform="scale(1.35)"/></svg>
+      <h3>Its Durable Object</h3>
+      <p>The project's memory and its clock. Whatever happens to a project happens here, one thing at a time.</p>
+      <ul>
+        <li><span>Chat, questions and access requests</span></li>
+        <li><span>The Status card</span></li>
+        <li><span>The wakes the agent scheduled</span></li>
+        <li><span>An inbox of events for the agent</span></li>
+        <li><span>One alarm, set for whatever is due next</span></li>
+      </ul>
+      <p class="state">Always reachable, and put away by Cloudflare when nothing is happening.</p>
+    </div>
+    <div class="home c-box">
+      <svg viewBox="-38 -38 76 76" aria-hidden="true"><rect class="node strong" x="-30" y="-26" width="60" height="52" rx="13"/><path class="ln" opacity=".6" style="stroke-width:2.4" d="M-17-9h20M-17 2h30M-17 13h14"/></svg>
+      <h3>Its sandbox</h3>
+      <p>The agent's own computer. It holds the work, and sleeps when there is none to do.</p>
+      <ul>
+        <li><span>The code and its files</span></li>
+        <li><span>The running app</span></li>
+        <li><span>The agent's conversation so far</span></li>
+        <li><span>dreamd, which runs the agent</span></li>
+      </ul>
+      <p class="state">Asleep unless something woke it.</p>
+    </div>
+  </div>
+  <div class="notes one">
+    <p>The Durable Object for each project is the decision the rest leans on. Because one small owner handles a project's messages, schedule and sandbox in order, nothing about a project can race with itself, a busy project never slows another, and there is always something awake to answer for a machine that is asleep.</p>
+  </div>
+</section>
+
+<!-- 3 ─────────────────────────────────────────────────────────────────────── -->
+<section id="loop">
+  <p class="num">03</p>
+  <h2>A message goes round</h2>
+  <p class="intro">This loop is the product. Read it from top to bottom; the sandbox is awake only for the stretch drawn solid.</p>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 12 960 664" role="img" aria-labelledby="f3t f3d">
+        <title id="f3t">A message goes round</title>
+        <desc id="f3d">A message goes from the phone, past the Worker, to the project's Durable Object, which stores it and delivers an event that wakes the sandbox. The agent works and replies with dream commands, which the Durable Object shows on the phone, live or as a push. Then the sandbox sleeps again.</desc>
+
+        <!-- heads -->
+        <use href="#g-phone-s" x="150" y="56" class="c-you"/>
+        <text class="n mid" x="150" y="112">Your phone</text>
+        <use href="#g-do-strong" x="480" y="56" class="c-dream"/>
+        <text class="n mid" x="480" y="112">The project's Durable Object</text>
+        <rect class="node strong c-box" x="768" y="32" width="64" height="48" rx="13"/>
+        <text class="n mid" x="800" y="112">Its sandbox</text>
+
+        <!-- lifelines -->
+        <path class="ln thin c-you" opacity=".55" d="M150 130V664"/>
+        <path class="ln c-dream" style="stroke-width:2" d="M480 130V664"/>
+        <path class="ln dash c-box" d="M800 130V262"/>
+        <rect class="node strong c-box" x="791" y="262" width="18" height="322" rx="9"/>
+        <path class="ln dash c-box" d="M800 584V664"/>
+        <use href="#g-moon" x="826" y="186" class="c-box"/>
+        <text class="d" x="840" y="190">asleep</text>
+        <use href="#g-moon" x="826" y="634" class="c-box"/>
+        <text class="d" x="840" y="638">asleep again</text>
+
+        <!-- 1: the message -->
+        <path class="ln c-you" d="M156 178H472" marker-end="url(#ah-you)"/>
+        <use href="#g-check" x="440" y="178" class="c-dream"/>
+        <text class="n2 mid" x="296" y="168">You send a message</text>
+        <text class="d" x="498" y="182">It keeps the message and puts</text>
+        <text class="d" x="498" y="198">an event in the agent's inbox.</text>
+
+        <!-- 2: delivery -->
+        <path class="ln c-dream" d="M488 262H784" marker-end="url(#ah-dream)"/>
+        <text class="n2 mid" x="638" y="252">Its alarm delivers the event</text>
+        <text class="d mid" x="638" y="280">The request itself wakes the sandbox.</text>
+
+        <!-- the turn -->
+        <text class="d end" x="778" y="330">dreamd writes the event down, then starts a turn.</text>
+        <text class="d end" x="778" y="346">The agent works, for minutes or for hours.</text>
+
+        <!-- 3: the agent speaks -->
+        <path class="ln c-box" d="M784 412H490" marker-end="url(#ah-box)"/>
+        <use href="#g-check" x="520" y="412" class="c-dream"/>
+        <text class="n2 mid" x="652" y="402">The agent writes to you</text>
+        <text class="d mid" x="652" y="432">through the <tspan class="mono">dream</tspan> command,</text>
+        <text class="d mid" x="652" y="448">the only way it speaks</text>
+
+        <!-- 4: back to the phone -->
+        <path class="ln c-dream" d="M472 466H160" marker-end="url(#ah-dream)"/>
+        <text class="n2 mid" x="316" y="456">It appears on your screen</text>
+        <text class="d mid" x="316" y="484">live, when the project is open</text>
+        <path class="ln dot c-dream" d="M472 526H160" marker-end="url(#ah-dream)"/>
+        <rect class="bg" x="264" y="510" width="104" height="32" rx="16"/>
+        <rect class="ln thin c-ext" x="264" y="510" width="104" height="32" rx="16"/>
+        <text class="n2 mid" x="316" y="531">Apple push</text>
+        <text class="d mid" x="316" y="560">when it needs you, or asks for one</text>
+
+        <!-- 5: the turn ends -->
+        <path class="ln c-box" d="M784 548H490" marker-end="url(#ah-box)"/>
+        <use href="#g-check" x="520" y="548" class="c-dream"/>
+        <text class="d mid" x="652" y="538">The turn ends, with what it used.</text>
+        <text class="d end" x="778" y="606">Ninety seconds later the sandbox sleeps.</text>
+
+        <!-- what the tick means -->
+        <use href="#g-check" x="192" y="646" class="c-dream"/>
+        <text class="d" x="210" y="650">The Worker checks who is calling.</text>
+      </svg>
+    </div>
+    <div class="notes">
+      <p>Every call into Dream passes the Worker first, which checks the caller: your session from the phone, the project's own token from the sandbox. The Durable Object trusts what the Worker lets through.</p>
+      <p>Delivery is patient. An event stays in the inbox until dreamd confirms it has written it down, so a sandbox that is slow to wake loses nothing. A message that arrives during a turn is passed into the turn already running.</p>
+      <p>The agent's own working session never reaches the phone. Only what it sends with <code>dream</code> does, and a push goes out only for a question, a request for access, or a message it marks as worth one.</p>
+    </div>
+  </figure>
+</section>
+
+<!-- 4 ─────────────────────────────────────────────────────────────────────── -->
+<section id="sandbox">
+  <p class="num">04</p>
+  <h2>Inside the sandbox</h2>
+  <p class="intro">A sandbox is an ordinary Linux machine that belongs to one project. Dream's part of it is one small daemon, dreamd.</p>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 960 530" role="img" aria-labelledby="f4t f4d">
+        <title id="f4t">Inside the sandbox</title>
+        <desc id="f4d">Events from the Durable Object arrive at dreamd, which starts a turn of the agent. The agent writes code, runs the app, and calls the dream command, which goes through dreamd to the Worker. Visitors reach the app through the Worker, and everything the sandbox sends out passes E2B's egress.</desc>
+
+        <rect class="zone c-box" x="170" y="36" width="620" height="408" rx="28" style="stroke-opacity:.7;stroke-width:1.6"/>
+        <text class="k" x="198" y="70">A sandbox</text>
+
+        <!-- in: events -->
+        <use href="#g-do-strong" x="78" y="152" class="c-dream"/>
+        <text class="d mid" x="78" y="198">Durable Object</text>
+        <path class="ln c-dream" d="M106 152H226" marker-end="url(#ah-dream)"/>
+        <text class="d mid" x="138" y="142">events</text>
+        <rect class="solid c-box" x="165" y="139" width="10" height="26" rx="5"/>
+
+        <!-- dreamd -->
+        <rect class="node strong c-box" x="232" y="104" width="156" height="212" rx="18"/>
+        <text class="n" x="252" y="136">dreamd</text>
+        <text class="d" x="252" y="155">Dream's daemon</text>
+        <rect class="node c-box" x="252" y="176" width="116" height="15" rx="5"/>
+        <rect class="node c-box" x="252" y="196" width="116" height="15" rx="5"/>
+        <rect class="node c-box" x="252" y="216" width="116" height="15" rx="5" opacity=".5"/>
+        <text class="d" x="252" y="252">an inbox, kept on disk</text>
+        <text class="d" x="252" y="290">one turn at a time</text>
+
+        <!-- the agent -->
+        <path class="ln c-box" d="M394 152H462" marker-end="url(#ah-box)"/>
+        <text class="d mid" x="428" y="142">a turn</text>
+        <rect class="node c-box" x="468" y="104" width="284" height="96" rx="18"/>
+        <text class="n" x="488" y="136">The agent</text>
+        <text class="d" x="488" y="156">Claude Code or Codex, with every</text>
+        <text class="d" x="488" y="172">permission on a machine of its own</text>
+
+        <!-- what the agent has -->
+        <path class="ln c-box" d="M512 204V250" marker-end="url(#ah-box)"/>
+        <path class="ln c-box" d="M610 204V250" marker-end="url(#ah-box)"/>
+        <path class="ln c-box" d="M708 204V250" marker-end="url(#ah-box)"/>
+        <rect class="node c-box" x="468" y="256" width="88" height="46" rx="12"/>
+        <text class="mono mid" x="512" y="283" style="font-size:13px;font-weight:600">dream</text>
+        <rect class="node c-box" x="566" y="256" width="88" height="46" rx="12"/>
+        <text class="n2 mid" x="610" y="284">the code</text>
+        <rect class="node c-box" x="664" y="256" width="88" height="46" rx="12"/>
+        <text class="n2 mid" x="708" y="284">the app</text>
+
+        <!-- dream → dreamd → Worker -->
+        <path class="ln c-box" d="M512 306V346C512 366 500 372 482 372H334C316 372 310 364 310 346V322" marker-end="url(#ah-box)"/>
+        <text class="d mid" x="412" y="392">a local socket,</text>
+        <text class="d mid" x="412" y="408">no credential</text>
+        <path class="ln c-box" d="M226 262H108" marker-end="url(#ah-box)"/>
+        <rect class="solid c-box" x="165" y="249" width="10" height="26" rx="5"/>
+        <rect class="node c-dream" x="44" y="238" width="62" height="48" rx="13"/>
+        <text class="n2 mid" x="75" y="267">Worker</text>
+        <text class="d mid" x="75" y="306">with the project's</text>
+        <text class="d mid" x="75" y="322">token</text>
+
+        <!-- in: visitors -->
+        <use href="#g-browser" x="669" y="470" class="c-ext"/>
+        <path class="ln c-ext" d="M708 466V308" marker-end="url(#ah-ext)"/>
+        <rect class="solid c-box" x="695" y="439" width="26" height="10" rx="5"/>
+        <text class="d" x="722" y="386">visitors, passed on</text>
+        <text class="d" x="722" y="402">by the Worker</text>
+
+        <!-- out: egress -->
+        <path class="ln c-box" d="M756 152H842" marker-end="url(#ah-box)"/>
+        <rect class="solid c-box" x="785" y="139" width="10" height="26" rx="5"/>
+        <rect class="ln thin c-ext" x="848" y="134" width="98" height="36" rx="18"/>
+        <text class="n2 mid" x="897" y="157">the internet</text>
+        <use href="#g-key" x="868" y="198" class="c-ext"/>
+        <text class="d mid" x="876" y="226">credentials join</text>
+        <text class="d mid" x="876" y="242">on the way out</text>
+      </svg>
+    </div>
+    <div class="notes">
+      <p>dreamd is the only thing in the sandbox that talks to Dream. It takes events from the project's Durable Object, runs the agent one turn at a time, and reports back when a turn ends.</p>
+      <p>The agent is Claude Code or Codex, whichever plan the project runs on. The <code>dream</code> command it uses holds no credential of its own; dreamd passes each call on with the project's token.</p>
+      <p>The machine has three openings and Dream holds each of them. Events come in only from the Durable Object, visitors come in only through the Worker, and everything going out passes E2B's egress.</p>
+    </div>
+  </figure>
+</section>
+
+<!-- 5 ─────────────────────────────────────────────────────────────────────── -->
+<section id="sleep">
+  <p class="num">05</p>
+  <h2>Asleep by default</h2>
+  <p class="intro">Machine time is the bulk of Dream's E2B bill, so a sandbox is awake only while something needs it. E2B freezes it with its processes and memory intact, and brings it back in under a second.</p>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 88 960 216" role="img" aria-labelledby="f5t f5d">
+        <title id="f5t">A sandbox over time</title>
+        <desc id="f5d">A sandbox's time drawn as a line. It is asleep except for four stretches: a turn after the person writes, a few seconds for a scheduled check, a while when someone opens its app, and another turn at a wake the agent set for itself.</desc>
+
+        <!-- asleep -->
+        <path class="ln dash c-box" d="M36 216H110M352 216H420M436 216H620M702 216H806"/>
+        <use href="#g-moon" x="73" y="198" class="c-box"/>
+        <use href="#g-moon" x="386" y="198" class="c-box"/>
+        <use href="#g-moon" x="528" y="198" class="c-box"/>
+        <use href="#g-moon" x="754" y="198" class="c-box"/>
+
+        <!-- a turn -->
+        <rect class="node strong c-box" x="110" y="168" width="212" height="48" rx="10"/>
+        <rect class="node c-box" x="322" y="184" width="30" height="32" rx="8" style="fill-opacity:.04;stroke-dasharray:3 3"/>
+        <text class="n2" x="126" y="197">a turn</text>
+        <path class="ln thin c-you" d="M110 164V128"/>
+        <circle class="solid c-you" cx="110" cy="124" r="4.5"/>
+        <text class="n2" x="124" y="121">You write, or answer</text>
+        <text class="d" x="124" y="138">a question it asked</text>
+        <text class="d" x="110" y="240">minutes to hours</text>
+        <text class="d mid" x="337" y="240">90 s</text>
+
+        <!-- a scheduled check -->
+        <rect class="node strong c-box" x="420" y="168" width="16" height="48" rx="7"/>
+        <path class="ln thin c-dream" d="M428 164V128"/>
+        <circle class="solid c-dream" cx="428" cy="124" r="4.5"/>
+        <text class="n2" x="442" y="121">A check it scheduled</text>
+        <text class="d" x="442" y="138">runs without the agent</text>
+        <text class="d mid" x="428" y="240">seconds</text>
+
+        <!-- a visit -->
+        <rect class="node strong c-box" x="620" y="168" width="82" height="48" rx="10"/>
+        <path class="ln thin c-ext" d="M620 164V128"/>
+        <circle class="solid c-ext" cx="620" cy="124" r="4.5"/>
+        <text class="n2" x="634" y="121">Someone opens</text>
+        <text class="d" x="634" y="138">the app it built</text>
+        <text class="d mid" x="661" y="240">until about 90 s</text>
+        <text class="d mid" x="661" y="256">after their last request</text>
+
+        <!-- a wake it set -->
+        <path class="node strong c-box" d="M932 168H816a10 10 0 0 0-10 10v28a10 10 0 0 0 10 10h116" style="stroke-linecap:round"/>
+        <path class="ln thin c-dream" d="M806 164V128"/>
+        <circle class="solid c-dream" cx="806" cy="124" r="4.5"/>
+        <text class="n2" x="820" y="121">A wake the agent</text>
+        <text class="d" x="820" y="138">set for itself</text>
+        <text class="n2" x="822" y="197">a turn</text>
+
+        <text class="k end" x="930" y="292">time</text>
+        <path class="ln thin c-ink" d="M36 288H880" marker-end="url(#ah-ink)" opacity=".5"/>
+      </svg>
+    </div>
+    <div class="notes">
+      <p>Only a few things wake a sandbox: the person writing or answering, a wake the agent scheduled, a visit to its app, or an outside event Dream has been listening for on its behalf. Apart from a rare notice that something is failing, Dream never prods the agent to keep going.</p>
+      <p>Every wake is on a timer. A sandbox gets five minutes when it wakes, is kept up for as long as a turn runs, and gets 90 seconds once the turn ends. dreamd asks for sleep sooner when the work it woke for is done.</p>
+      <p>The Durable Object is what makes this safe. It is always reachable, so messages, schedules and the app's address go on working while the machine behind them is frozen.</p>
+    </div>
+  </figure>
+</section>
+
+<!-- 6 ─────────────────────────────────────────────────────────────────────── -->
+<section id="secrets">
+  <p class="num">06</p>
+  <h2>Secrets stay outside</h2>
+  <p class="intro">The agent can run any code it likes, so Dream gives it nothing worth stealing.</p>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 26 960 350" role="img" aria-labelledby="f6t f6d">
+        <title id="f6t">Secrets stay outside</title>
+        <desc id="f6d">The agent in the sandbox sends a request carrying a placeholder. E2B's egress, outside the sandbox, replaces it with the real credential for that host, following rules Dream's control plane wrote after decrypting the credential from its database.</desc>
+
+        <!-- the sandbox -->
+        <rect class="zone c-box" x="36" y="170" width="300" height="186" rx="26" style="stroke-opacity:.7;stroke-width:1.6"/>
+        <text class="k" x="62" y="202">A sandbox</text>
+        <rect class="node c-box" x="62" y="228" width="132" height="60" rx="16"/>
+        <text class="n mid" x="128" y="263">The agent</text>
+        <use href="#g-key-o" x="262" y="236" class="c-box"/>
+        <text class="d mid" x="264" y="218">a placeholder</text>
+        <text class="d" x="62" y="318">All it ever holds is a stand-in, such as</text>
+        <text class="mono" x="62" y="336">dream-placeholder</text>
+
+        <!-- the request -->
+        <path class="ln c-box" d="M200 258H386" marker-end="url(#ah-box)"/>
+        <rect class="solid c-box" x="331" y="245" width="10" height="26" rx="5"/>
+
+        <!-- the gate -->
+        <rect class="bg" x="392" y="222" width="104" height="72" rx="18"/>
+        <rect class="node c-ext" x="392" y="222" width="104" height="72" rx="18" style="stroke-width:2"/>
+        <text class="n mid" x="444" y="254">Egress</text>
+        <text class="d mid" x="444" y="273">run by E2B</text>
+
+        <!-- onward -->
+        <use href="#g-key" x="568" y="236" class="c-dream"/>
+        <text class="d mid" x="572" y="218">the real one</text>
+        <path class="ln c-ext" d="M502 258H640C668 258 668 214 696 214" marker-end="url(#ah-ext)"/>
+        <path class="ln c-ext" d="M640 258H696" marker-end="url(#ah-ext)"/>
+        <path class="ln c-ext" d="M640 258C668 258 668 302 696 302" marker-end="url(#ah-ext)"/>
+        <rect class="ln thin c-ext" x="702" y="198" width="222" height="32" rx="16"/>
+        <text class="mono mid" x="813" y="218">api.anthropic.com</text>
+        <rect class="ln thin c-ext" x="702" y="242" width="222" height="32" rx="16"/>
+        <text class="mono mid" x="813" y="262">www.googleapis.com</text>
+        <rect class="ln thin c-ext" x="702" y="286" width="222" height="32" rx="16"/>
+        <text class="d mid" x="813" y="306">any host they gave a key for</text>
+
+        <!-- where the real one comes from -->
+        <rect class="node c-dream" x="384" y="46" width="120" height="60" rx="16"/>
+        <text class="n mid" x="444" y="73">Control plane</text>
+        <text class="d mid" x="444" y="91">decrypts it</text>
+        <use href="#g-db" x="614" y="76" class="c-dream"/>
+        <text class="n2" x="662" y="72">Shared database</text>
+        <text class="d" x="662" y="90">every credential, encrypted</text>
+        <path class="ln c-dream" d="M576 76H512" marker-end="url(#ah-dream)"/>
+        <path class="ln c-dream" d="M444 110V214" marker-end="url(#ah-dream)"/>
+        <text class="d" x="458" y="150">a rule for each host:</text>
+        <text class="d" x="458" y="166">“set this header”</text>
+      </svg>
+    </div>
+    <div class="notes">
+      <p>Inside the sandbox every credential is a placeholder. The real value is put on a request after it has left, by E2B's egress, and only for the host it belongs to.</p>
+      <p>Dream keeps the real credentials encrypted in its database and decrypts them only inside its control plane, which writes the rules. When a token is refreshed or a connection is removed the rules change, and nothing in the sandbox has to.</p>
+      <p>A few keys can't travel in a header, a bot token that goes in a URL for instance. As a last resort Dream writes such a key into that one project's sandbox as a file, and says so on its card.</p>
+    </div>
+  </figure>
+</section>
+
+<!-- 7 ─────────────────────────────────────────────────────────────────────── -->
+<section id="contracts">
+  <p class="num">07</p>
+  <h2>One set of contracts, three clocks</h2>
+  <p class="intro">The app, the control plane and the sandbox are built separately and meet only at shared contracts. They also change at different speeds, so at any moment new and old are talking to each other.</p>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 6 960 384" role="img" aria-labelledby="f7t f7d">
+        <title id="f7t">One set of contracts, three clocks</title>
+        <desc id="f7d">The contracts in packages/domain are read by the Worker, the sandboxes and the phones. After a change ships, the Worker is new at once, sandboxes move to the new build one by one between turns, and phones move as each is next opened, with some still on the old build.</desc>
+
+        <!-- the contracts -->
+        <path class="node c-ink" d="M52 138h104l28 28v112a12 12 0 0 1-12 12H52a12 12 0 0 1-12-12V150a12 12 0 0 1 12-12z"/>
+        <path class="ln thin c-ink" d="M156 138v28h28"/>
+        <path class="ln c-ink" opacity=".45" style="stroke-width:2.4" d="M60 196h84M60 214h104M60 232h66M60 250h92"/>
+        <text class="n2 mid" x="112" y="316">The contracts</text>
+        <text class="mono mid" x="112" y="334">packages/domain</text>
+        <path class="ln thin c-ink" opacity=".6" d="M192 196C232 196 222 92 262 92M192 214H262M192 232C232 232 222 336 262 336"/>
+
+        <!-- heads -->
+        <rect class="node c-dream" x="270" y="72" width="34" height="40" rx="9"/>
+        <text class="n" x="318" y="89">The Worker</text>
+        <text class="d" x="318" y="107">replaced at once</text>
+        <rect class="node strong c-box" x="268" y="196" width="38" height="36" rx="10"/>
+        <text class="n" x="318" y="211">Sandboxes</text>
+        <text class="d" x="318" y="229">each between turns</text>
+        <use href="#g-phone-s" x="287" y="336" class="c-you" transform="translate(287 336) scale(.72) translate(-287 -336)"/>
+        <text class="n" x="318" y="333">Phones</text>
+        <text class="d" x="318" y="351">each when next opened</text>
+
+        <!-- a change ships -->
+        <path class="ln thin dash c-ink" opacity=".7" d="M560 40V376"/>
+        <text class="n2 mid" x="560" y="28">A change ships</text>
+        <path class="ln thin dash c-ink" opacity=".7" d="M772 40V376"/>
+        <text class="n2 mid" x="772" y="28">Some time later</text>
+
+        <!-- the Worker's clock -->
+        <path class="ln c-ink" opacity=".4" d="M470 92H560"/>
+        <path class="ln c-dream" style="stroke-width:5" d="M560 92H924"/>
+        <circle class="solid c-dream" cx="560" cy="92" r="5.5"/>
+
+        <!-- sandboxes -->
+        <path class="ln c-ink" opacity=".4" d="M470 198H598M470 214H672M470 230H826"/>
+        <path class="ln c-box" style="stroke-width:5" d="M598 198H924M672 214H924M826 230H924"/>
+        <circle class="solid c-box" cx="598" cy="198" r="5.5"/><circle class="solid c-box" cx="672" cy="214" r="5.5"/><circle class="solid c-box" cx="826" cy="230" r="5.5"/>
+
+        <!-- phones -->
+        <path class="ln c-ink" opacity=".4" d="M470 320H640M470 336H740M470 352H924"/>
+        <path class="ln c-you" style="stroke-width:5" d="M640 320H924M740 336H924"/>
+        <circle class="solid c-you" cx="640" cy="320" r="5.5"/><circle class="solid c-you" cx="740" cy="336" r="5.5"/>
+        <text class="d end" x="924" y="374">a build behind</text>
+
+        <!-- key -->
+        <path class="ln c-ink" opacity=".4" d="M318 28H344"/>
+        <text class="d" x="352" y="32">the old build</text>
+        <path class="ln c-ink" style="stroke-width:5" d="M318 48H344"/>
+        <text class="d" x="352" y="52">the new one</text>
+      </svg>
+    </div>
+    <div class="notes">
+      <p>Every shape that crosses a boundary is defined once, in <code>packages/domain</code>, and imported by all three. When a call changes there, whatever no longer matches stops compiling.</p>
+      <p>A deploy replaces the Worker at once. A sandbox keeps the build it has until it is between turns. A phone picks up new JavaScript when it is next opened, and native changes wait for a TestFlight build.</p>
+      <p>So contract changes are additive: new optional fields, new calls, new cases. The phone skips what it doesn't recognise instead of failing, and the Worker keeps answering what older builds still ask.</p>
+    </div>
+  </figure>
+</section>
+
+<footer>
+  <p>Drawn from the code on <code>main</code> at <code>40c2d7e</code>, 12 December 2026. This page is revised as questions about it arrive.</p>
+</footer>
+
+</div>
+</body>
+</html>
