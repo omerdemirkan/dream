@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0C">
+<title>Dream · Status direction B · A shape for each kind of moment</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,sans-serif;background:#E8E6E1;color:#17171a;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+input{font:inherit;color:inherit;background:none;border:0;outline:0}
+
+/* ───────── page ───────── */
+.page{display:flex;gap:56px;align-items:flex-start;justify-content:center;padding:28px 40px 40px;min-height:100vh}
+.stage{flex:none;position:sticky;top:20px}
+.panel{width:420px;flex:none;padding-top:8px}
+.k{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#8a877f}
+.panel h1{font-size:34px;line-height:1.05;letter-spacing:-.035em;font-weight:700;margin-top:10px}
+.lede{font-size:14.5px;line-height:1.5;color:#55534d;margin-top:12px}
+.states{margin-top:22px;display:grid;gap:2px}
+.st{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border-radius:12px;font-size:14px;color:#3b3a36;transition:background .15s}
+.st:hover{background:rgba(0,0,0,.05)}
+.st.on{background:#17171a;color:#fff}
+.st .n{width:16px;font-size:12px;font-weight:600;color:#9a978f;font-variant-numeric:tabular-nums}
+.st.on .n{color:rgba(255,255,255,.5)}
+.st .nm{flex:1;min-width:0}
+.st .nm b{font-weight:600}
+.st .sh{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.06);color:#55534d;white-space:nowrap}
+.st.on .sh{background:rgba(255,255,255,.14);color:#fff}
+.note{margin-top:18px;padding:18px 20px;border-radius:18px;background:#F3F1EC;border:1px solid rgba(0,0,0,.07)}
+.note .k{color:#17171a}
+.note h2{font-size:19px;letter-spacing:-.02em;font-weight:650;margin-top:6px}
+.note p{font-size:14.5px;line-height:1.52;color:#45443f;margin-top:8px}
+.note p.n2{font-size:13.5px;color:#6b6962}
+.note.swap{animation:nfade .35s ease}
+@keyframes nfade{from{opacity:.2;transform:translateY(4px)}}
+.hint{font-size:12.5px;color:#8a877f;margin-top:14px;line-height:1.5}
+kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:#fff;border:1px solid rgba(0,0,0,.12)}
+.shapes{margin-top:20px;display:grid;gap:7px;font-size:13px;line-height:1.42;color:#55534d}
+.shapes b{color:#17171a;font-weight:600}
+
+@media (max-width:960px){
+  .page{flex-direction:column;align-items:center;gap:24px;padding:16px 12px 40px}
+  .stage{position:static}
+  .panel{width:100%;max-width:520px;padding-top:0}
+  .panel h1{font-size:28px}
+}
+
+/* ───────── device ───────── */
+.devwrap{position:relative}
+.dev{position:absolute;left:0;top:0;width:413px;height:872px;padding:10px;border-radius:60px;background:#060607;box-shadow:inset 0 0 0 1.5px #2b2b30,0 40px 70px -28px rgba(30,24,12,.45),0 10px 24px -8px rgba(30,24,12,.2);transform-origin:0 0}
+.scr{--bg:#0A0A0C;--s1:#141417;--s2:#1D1D21;--s3:#28282D;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);
+  --t1:#F5F5F7;--t2:rgba(245,245,247,.64);--t3:rgba(245,245,247,.40);
+  --need:#FFB35C;--need-ink:#1B1204;--need-bg:rgba(255,179,92,.12);--need-line:rgba(255,179,92,.34);
+  --cool:#8FB8FF;--cool-bg:rgba(143,184,255,.10);--cool-line:rgba(143,184,255,.28);
+  --ease:cubic-bezier(.22,.8,.2,1);
+  position:relative;width:393px;height:852px;border-radius:50px;overflow:hidden;background:var(--bg);color:var(--t1);font-size:16px;line-height:1.35;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;isolation:isolate}
+.isl{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;border-radius:20px;background:#000;z-index:60;pointer-events:none}
+.sb{flex:none;height:54px;display:flex;justify-content:space-between;align-items:center;padding:14px 32px 0 48px;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
+.sbi{display:flex;gap:6px;align-items:center}
+.hi{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.88);z-index:50;pointer-events:none}
+
+.i{display:inline-grid;place-items:center;width:var(--s,20px);height:var(--s,20px);flex:none}
+.i svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.i svg.f{fill:currentColor;stroke:none}
+
+/* header */
+.hdr{flex:none;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px 0 14px;position:relative;z-index:12;background:var(--bg)}
+.ib{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--s1);border:1px solid var(--line);color:var(--t1);flex:none}
+.ib:active{background:var(--s3)}
+.ttl{min-width:0;flex:1}
+.ttl b{display:block;font-size:19px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+.pres{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--t3);margin-top:2px}
+.pres .dot{width:7px;height:7px;border-radius:50%;background:var(--t3);flex:none}
+.pres .dot.working{background:var(--t1);animation:breathe 2.4s ease-in-out infinite}
+.pres .dot.need{background:var(--need);box-shadow:0 0 0 3px var(--need-bg)}
+.pres .dot.paused{background:transparent;box-shadow:inset 0 0 0 1.5px var(--t3)}
+.pres.need{color:var(--need)}
+.hdr .swapin{animation:fadeUp .35s var(--ease)}
+@keyframes breathe{50%{opacity:.35}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}}
+@keyframes fadeIn{from{opacity:0}}
+
+/* ───────── the sticky element ───────── */
+.slot{flex:none;position:relative;margin:2px 12px 0;z-index:11;transition:height .42s var(--ease),margin .42s var(--ease)}
+.card{position:absolute;left:0;right:0;top:0;border-radius:24px;background:var(--s1);border:1px solid var(--line2);overflow:hidden;transition:height .42s var(--ease),border-color .4s,background-color .4s,border-radius .4s,box-shadow .4s;cursor:pointer;scrollbar-width:none}
+.card::-webkit-scrollbar{display:none}
+.card.need{border-color:var(--need-line);background:radial-gradient(130% 70px at 50% 0%,rgba(255,179,92,.11),transparent),var(--s1)}
+.card.cool{border-color:var(--cool-line);background:radial-gradient(130% 80px at 50% 0%,rgba(143,184,255,.09),transparent),var(--s1)}
+.card.none{background:transparent;border-color:transparent;border-radius:0;cursor:default}
+.card.open{box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.card.scrolly{overflow-y:auto}
+.card .ch,.card .more{transition:opacity .16s}
+.card.out .ch,.card.out .more{opacity:0}
+.card.in .ch{animation:fadeUp .38s var(--ease) both}
+.ch{position:relative;padding:14px 16px 14px}
+.chev{position:absolute;top:15px;right:14px;color:var(--t3);transition:transform .35s var(--ease)}
+.card.open .chev{transform:rotate(180deg)}
+.more{padding:2px 16px 16px;opacity:0;transition:opacity .25s}
+.card.open .more{opacity:1;transition:opacity .3s .08s}
+.hair{height:1px;background:var(--line);margin:0 8px}
+.lede-s{font-size:16px;line-height:1.36;font-weight:600;letter-spacing:-.02em;padding-right:24px;text-wrap:pretty}
+.sub{font-size:14px;line-height:1.42;color:var(--t2);margin-top:4px;text-wrap:pretty}
+.lab{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--t3)}
+.sep{height:1px;background:var(--line);margin:14px 0}
+.tap{transition:opacity .15s,transform .12s}
+.tap:active{opacity:.6}
+
+/* choice */
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.opt{display:block;text-align:left}
+.tb{position:relative;width:100%;aspect-ratio:300/220;border-radius:12px;overflow:hidden;background:#F3EEE3;box-shadow:0 0 0 1px rgba(255,255,255,.06);transition:box-shadow .25s,opacity .25s,transform .15s}
+.tb>.pv{position:absolute;left:0;top:0;transform:scale(var(--sc,.33));transform-origin:0 0}
+.opt span{display:block;font-size:12.5px;color:var(--t2);margin-top:7px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt:active .tb{transform:scale(.97)}
+.opt.picked .tb{box-shadow:0 0 0 2px var(--t1)}
+.opt.picked span{color:var(--t1);font-weight:600}
+.opt.dim{opacity:.38}
+.orow{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line);width:100%;text-align:left}
+.orow:first-child{border-top:0}
+.orow .tb{width:86px;flex:none}
+.orow .tx{flex:1;min-width:0}
+.orow b{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.orow small{display:block;font-size:13.5px;line-height:1.38;color:var(--t2);margin-top:2px}
+.pill{flex:none;height:32px;padding:0 13px;border-radius:16px;background:var(--t1);color:#000;font-size:13.5px;font-weight:600;display:grid;place-items:center}
+.pill.ghost{background:var(--s2);color:var(--t1);border:1px solid var(--line2)}
+.pill:active{transform:scale(.96)}
+.dash{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-top:4px;padding:11px 0 0;border-top:1px solid var(--line)}
+.dash .dt{width:86px;flex:none;aspect-ratio:300/220;border-radius:12px;border:1.5px dashed var(--line2);display:grid;place-items:center;color:var(--t3);font-size:12px}
+.dash b{display:block;font-size:15px;font-weight:600;color:var(--t2)}
+.dash small{display:block;font-size:13.5px;color:var(--t3);margin-top:2px;line-height:1.38}
+.dash.box{border:1.5px dashed var(--line2);border-radius:16px;padding:12px 14px;margin-top:8px}
+.dash.box .tx b{font-size:15px}
+.chev.b{top:auto;bottom:16px}
+.card.open .chev.b{transform:rotate(180deg)}
+.foot{font-size:13px;line-height:1.42;color:var(--t3);margin-top:12px}
+
+/* plan */
+.strip{display:flex;align-items:center;gap:12px;margin-top:12px}
+.segs{flex:1;display:flex;gap:4px}
+.segs i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.13);overflow:hidden;position:relative}
+.segs i.d{background:var(--t1)}
+.segs i.c::after{content:"";position:absolute;left:0;top:0;bottom:0;width:45%;background:var(--t1);animation:breathe 2.4s ease-in-out infinite}
+.strip span{font-size:13px;color:var(--t3);white-space:nowrap}
+.needl{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;line-height:1.4;color:var(--need);width:100%;text-align:left}
+.needl .dot{width:7px;height:7px;border-radius:50%;background:var(--need);box-shadow:0 0 0 3px var(--need-bg);margin-top:6px;flex:none}
+.needl .tx{flex:1}
+.needl .i{color:var(--need);opacity:.7;margin-top:1px}
+.needl.ok{color:var(--t2)}
+.steps{position:relative;margin-top:2px}
+.step{position:relative;display:block;width:100%;text-align:left;padding:0 0 18px 36px}
+.step:last-child{padding-bottom:2px}
+.step::before{content:"";position:absolute;left:9px;top:24px;bottom:2px;width:2px;border-radius:1px;background:rgba(255,255,255,.45)}
+.step:last-child::before{display:none}
+.step.up::before{background:repeating-linear-gradient(to bottom,rgba(255,255,255,.2) 0 4px,transparent 4px 9px)}
+.step.now::before{background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.14))}
+.node{position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center}
+.step.done .node{background:var(--t1);color:#000}
+.step.now .node{border:2px solid var(--t1);animation:pulse 2.2s ease-out infinite}
+.step.now .node::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--t1)}
+.step.up .node{border:1.5px dashed rgba(255,255,255,.3)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.3)}100%{box-shadow:0 0 0 10px rgba(255,255,255,0)}}
+.step h4{font-size:15.5px;font-weight:600;letter-spacing:-.015em;line-height:24px;display:flex;align-items:center;gap:8px}
+.step.done h4{color:var(--t2);font-weight:550}
+.step.now h4{font-size:17px}
+.step h4 em{font-style:normal;font-size:12.5px;color:var(--t3);font-weight:400;letter-spacing:0}
+.step h4 .go{margin-left:auto;color:var(--t3)}
+.step p{font-size:13.5px;line-height:1.4;color:var(--t2);margin-top:1px}
+.step .nd{display:inline-flex;align-items:center;gap:7px;margin-top:6px;font-size:13px;color:var(--need)}
+.step .nd i{width:6px;height:6px;border-radius:50%;background:var(--need)}
+.medr{display:flex;gap:10px;align-items:center;margin-top:8px;padding:6px;border-radius:12px;background:var(--s2);border:1px solid var(--line);width:100%;text-align:left}
+.medr .vt{width:56px;height:40px;border-radius:8px;background:linear-gradient(160deg,#2a2e38,#14161b);display:grid;place-items:center;color:#fff;flex:none}
+.medr span{font-size:13px;color:var(--t2);line-height:1.35}
+
+/* wait */
+.waith{display:flex;gap:14px;align-items:center;padding-right:22px}
+.dial{width:46px;height:46px;flex:none;position:relative}
+.dial svg{width:46px;height:46px;transform:rotate(-90deg)}
+.dial b{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:650;color:var(--t2);font-variant-numeric:tabular-nums}
+.big{font-size:21px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+.wrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line)}
+.wrow .tx{flex:1;min-width:0}
+.wrow b{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.wrow small{display:block;font-size:13.5px;color:var(--t2);margin-top:2px;line-height:1.38}
+.wrow .i{color:var(--t3)}
+.shot{display:block;width:100%;margin-top:12px;border-radius:14px;overflow:hidden;position:relative;aspect-ratio:300/168;background:#101216;border:1px solid var(--line)}
+.shot .pv{position:absolute;left:0;top:calc(var(--sc,1) * -34px);transform:scale(var(--sc,1));transform-origin:0 0}
+
+/* heartbeat */
+.fix{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding-right:4px}
+.fix .fi{width:30px;height:30px;border-radius:50%;background:var(--cool-bg);color:var(--cool);display:grid;place-items:center;flex:none;margin-top:1px}
+.fix .lab{color:var(--cool)}
+.fix p{font-size:15px;line-height:1.4;font-weight:600;letter-spacing:-.015em;margin-top:3px;text-wrap:pretty}
+.obj{display:flex;gap:13px;align-items:center;width:100%;text-align:left;padding:10px;margin:0 -2px;border-radius:18px;background:var(--s2);border:1px solid var(--line)}
+.obj:active{background:var(--s3)}
+.obj .ic{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(#FFC680,#F0814A)}
+.obj .ss{width:66px;height:48px;border-radius:9px;overflow:hidden;position:relative;flex:none;background:#F3EEE3}
+.obj .ss .pv{position:absolute;left:0;top:0;transform:scale(.22);transform-origin:0 0}
+.obj .tx{flex:1;min-width:0}
+.obj b{display:block;font-size:16px;font-weight:650;letter-spacing:-.02em}
+.obj small{display:block;font-size:13.5px;line-height:1.36;color:var(--t2);margin-top:2px}
+.obj .go{width:30px;height:30px;border-radius:50%;background:var(--t1);color:#000;display:grid;place-items:center;flex:none}
+.withfix .obj{margin-top:12px}
+.beat{display:flex;align-items:center;gap:12px;margin-top:12px;padding:0 24px 0 2px}
+.ticks{display:flex;gap:3px;align-items:flex-end;height:16px;flex:none}
+.ticks i{width:4px;height:12px;border-radius:2px;background:rgba(255,255,255,.28)}
+.ticks i.today{background:var(--t1);height:16px}
+.ticks i.fixd{background:var(--cool);height:16px;box-shadow:0 0 0 3px var(--cool-bg)}
+.beat span{font-size:13px;line-height:1.35;color:var(--t3)}
+.chg{display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;margin-top:12px;padding:0 24px 0 2px}
+.chg .dot{width:7px;height:7px;border-radius:50%;background:var(--t1);margin-top:6px;flex:none;animation:breathe 2.4s ease-in-out infinite}
+.chg p{font-size:14.5px;line-height:1.4;flex:1}
+.chg p em{font-style:normal;color:var(--t2)}
+.chg.doneit .dot{animation:none;background:var(--t2)}
+.runs{display:grid;gap:0;margin-top:2px}
+.run{display:flex;gap:12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.38}
+.run:first-child{border-top:0}
+.run b{width:76px;flex:none;font-weight:600;font-size:13.5px;color:var(--t2)}
+.run span{color:var(--t2);flex:1}
+.run.now span{color:var(--t1)}
+.run .cl{color:var(--cool)}
+.bars{display:flex;gap:4px;align-items:flex-end;height:40px;margin-top:10px}
+.bars i{flex:1;border-radius:3px;background:rgba(255,255,255,.22)}
+.bars i:last-child{background:var(--t1)}
+
+/* several */
+.wrows{padding-right:22px}
+.wr{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line);transition:opacity .25s}
+.wr:first-child{border-top:0;padding-top:2px}
+.wr .dot{width:8px;height:8px;border-radius:50%;background:var(--t1);box-shadow:0 0 0 3px rgba(255,255,255,.1);margin-top:7px;flex:none}
+.wr .tx{flex:1;min-width:0}
+.wr b{display:block;font-size:15.5px;font-weight:600;letter-spacing:-.02em;line-height:21px}
+.wr small{display:block;font-size:14px;line-height:1.38;color:var(--t2);margin-top:1px}
+.wr.wait b,.wr.wait small{color:var(--need)}
+.wr.wait .dot{background:var(--need);box-shadow:0 0 0 3px var(--need-bg)}
+.wr.dim{opacity:.4}
+.wr .x2{display:none;font-size:13.5px;color:var(--t3);margin-top:4px;line-height:1.38}
+.card.open .wr .x2{display:block}
+.dash.row{border-top:1px solid var(--line);padding:11px 0 0;margin-top:0}
+.dash.row .dt{width:8px;height:8px;aspect-ratio:auto;border-radius:50%;border:1.5px dashed var(--t3);align-self:flex-start;margin-top:7px}
+
+/* chat */
+.chatw{flex:1;min-height:0;position:relative}
+.chat{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:14px 20px 130px;scrollbar-width:none;display:flex;flex-direction:column;gap:14px}
+.chat::-webkit-scrollbar{display:none}
+.chat.swap{animation:fadeIn .4s ease}
+.chatw::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(var(--bg),rgba(10,10,12,0));z-index:2;pointer-events:none}
+.dv{align-self:center;font-size:12.5px;font-weight:500;color:var(--t3);margin-top:8px}
+.dv:first-child{margin-top:auto}
+.sys{align-self:center;text-align:center;font-size:13px;line-height:1.4;color:var(--t3);max-width:280px;padding:4px 0}
+.ma{font-size:16px;line-height:1.5;letter-spacing:-.01em;max-width:96%;border-radius:14px;transition:box-shadow .3s}
+.mu-w{align-self:flex-end;max-width:84%}
+.mu{background:var(--s2);padding:10px 15px;border-radius:20px 20px 6px 20px;font-size:16px;line-height:1.42;letter-spacing:-.01em;border:1px solid var(--line)}
+.wst{display:inline-block;font-size:12px;color:var(--t3);margin-bottom:4px}
+.mu-w .wst{display:block;text-align:right}
+.hl{animation:hl 2.2s ease-out both}
+@keyframes hl{0%{box-shadow:0 0 0 0 rgba(255,255,255,0)}12%{box-shadow:0 0 0 6px rgba(255,255,255,.16)}70%{box-shadow:0 0 0 6px rgba(255,255,255,.08)}100%{box-shadow:0 0 0 6px rgba(255,255,255,0)}}
+.q.hl{animation-name:hlq}
+@keyframes hlq{0%{box-shadow:0 0 0 0 rgba(255,179,92,0)}12%{box-shadow:0 0 0 3px rgba(255,179,92,.8),0 0 40px rgba(255,179,92,.25)}70%{box-shadow:0 0 0 3px rgba(255,179,92,.45)}100%{box-shadow:0 0 0 3px rgba(255,179,92,0)}}
+.vid{display:flex;gap:12px;align-items:center;margin-top:10px;padding:8px;border-radius:16px;background:var(--s1);border:1px solid var(--line);width:100%;max-width:300px;text-align:left}
+.vid .vt{width:76px;height:54px;border-radius:10px;background:linear-gradient(160deg,#2a2e38,#14161b);display:grid;place-items:center;flex:none}
+.vid .vt .pl{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.92);color:#000;display:grid;place-items:center}
+.vid small{display:block;font-size:13px;color:var(--t2);line-height:1.38}
+.vid b{display:block;font-size:12px;color:var(--t3);margin-top:2px;font-weight:500}
+.mshot{display:block;margin-top:10px;width:240px;aspect-ratio:300/168;border-radius:14px;overflow:hidden;position:relative;background:#101216;border:1px solid var(--line)}
+.mshot .pv{position:absolute;left:0;top:-27px;transform:scale(.8);transform-origin:0 0}
+.mact{margin-top:10px;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 15px;border-radius:19px;background:var(--s2);border:1px solid var(--line2);font-size:14.5px;font-weight:600}
+.mact:active{transform:scale(.97)}
+.mact.ok{color:var(--t2);border-style:dashed;pointer-events:none}
+.q{padding:14px;border-radius:22px;background:radial-gradient(130% 60% at 50% 0%,rgba(255,179,92,.10),transparent 62%),var(--s1);border:1px solid var(--need-line)}
+.q .mh{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--need);margin-bottom:8px}
+.q h4{font-size:19px;line-height:1.22;font-weight:650;letter-spacing:-.025em}
+.q p{font-size:14px;line-height:1.42;color:var(--t2);margin-top:6px}
+.choices{display:grid;gap:8px;margin-top:12px}
+.choice{height:44px;padding:0 15px;border-radius:15px;background:var(--s2);border:1px solid var(--line);font-size:15.5px;font-weight:550;display:flex;align-items:center;justify-content:space-between}
+.choice:active{transform:scale(.985);background:var(--s3)}
+.choice.else{border-style:dashed;border-color:var(--line2);color:var(--t3);font-weight:450}
+.qd{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:20px;background:var(--s1);border:1px solid var(--line)}
+.qd .rk{width:22px;height:22px;border-radius:50%;background:var(--t1);color:#000;display:grid;place-items:center;flex:none;margin-top:1px}
+.qd small{display:block;font-size:14px;color:var(--t2);line-height:1.38}
+.qd b{display:block;font-size:15px;font-weight:600;margin-top:3px}
+.hidden{display:none!important}
+
+/* composer */
+.dock{position:absolute;left:0;right:0;bottom:0;padding:30px 14px 30px;background:linear-gradient(to top,var(--bg) 62%,rgba(10,10,12,0));z-index:8}
+.scope{display:flex;align-items:center;gap:8px;margin:0 6px 10px;font-size:13px;color:var(--t2);animation:fadeUp .3s var(--ease)}
+.scope b{color:var(--t1);font-weight:600}
+.scope button{margin-left:auto;font-weight:600;color:var(--t1);padding:4px 10px;border-radius:12px;background:var(--s2);border:1px solid var(--line)}
+.compose{display:flex;align-items:center;gap:10px;height:54px;padding:0 7px 0 18px;border-radius:27px;background:var(--s1);border:1px solid var(--line2);box-shadow:0 10px 34px rgba(0,0,0,.55)}
+.compose input{flex:1;min-width:0;font-size:16px;user-select:text;-webkit-user-select:text}
+.compose input::placeholder{color:var(--t3)}
+.compose .mc{width:40px;height:40px;border-radius:50%;background:var(--s3);color:var(--t1);display:grid;place-items:center;flex:none}
+.compose .snd{display:none;background:var(--t1);color:#000}
+.compose.has .snd{display:grid}
+.compose.has .mic{display:none}
+
+.scrim{position:absolute;left:0;right:0;bottom:0;top:110px;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .35s;z-index:10}
+.scrim.on{opacity:1;pointer-events:auto}
+
+/* sheet + toast */
+.shs{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
+.shs.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;scrollbar-width:none;background:#1B1B1F;border-radius:30px 30px 0 0;border-top:1px solid var(--line2);padding:10px 20px 40px;transform:translateY(105%);transition:transform .42s var(--ease);z-index:41}
+.sheet.on{transform:none}
+.sheet .grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 16px}
+.sheet h3{font-size:22px;font-weight:700;letter-spacing:-.03em;line-height:1.18;text-wrap:balance}
+.sheet p{font-size:15px;line-height:1.48;color:var(--t2);margin-top:8px}
+.sheet .pvbox{margin-top:16px;border-radius:18px;overflow:hidden;position:relative;background:#F3EEE3}
+.sheet .pvbox>.pv{transform-origin:0 0}
+.btn{height:50px;border-radius:25px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:16px;background:var(--t1);color:#000;width:100%;margin-top:16px}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:var(--s2);color:var(--t1);border:1px solid var(--line);margin-top:10px}
+.fine{font-size:13px!important;color:var(--t3)!important;margin-top:12px!important}
+.toast{position:absolute;left:16px;right:16px;bottom:104px;z-index:45;background:#2C2C31;border:1px solid var(--line2);border-radius:16px;padding:12px 16px;font-size:14.5px;line-height:1.4;box-shadow:0 12px 30px rgba(0,0,0,.5);opacity:0;transform:translateY(10px);pointer-events:none;transition:all .28s var(--ease)}
+.toast.on{opacity:1;transform:none}
+
+/* player */
+.player{margin-top:16px;border-radius:20px;overflow:hidden;background:#000;position:relative;aspect-ratio:9/10}
+.player .scrn{position:absolute;inset:16px 60px;border-radius:22px;background:#0f1013;border:1px solid #26262c;padding:20px 14px;color:#f5f5f7}
+.player .scrn h5{font-size:16px;font-weight:700;letter-spacing:-.02em}
+.player .scrn .cnt{font-size:40px;font-weight:700;letter-spacing:-.04em;margin-top:14px;font-variant-numeric:tabular-nums}
+.player .scrn .cs{font-size:11px;color:rgba(255,255,255,.5)}
+.player .scrn ul{list-style:none;margin-top:14px;display:grid;gap:6px}
+.player .scrn li{font-size:11px;padding:7px 9px;border-radius:8px;background:#1b1c21;display:flex;justify-content:space-between;opacity:0;transform:translateY(4px);transition:all .3s}
+.player .scrn li.on{opacity:1;transform:none}
+.pctl{display:flex;align-items:center;gap:12px;margin-top:12px}
+.pctl .pp{width:40px;height:40px;border-radius:50%;background:var(--t1);color:#000;display:grid;place-items:center;flex:none}
+.pctl .tr{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}
+.pctl .tr i{display:block;height:100%;width:0;background:var(--t1)}
+.pctl .ptm{font-size:13px;color:var(--t2);font-variant-numeric:tabular-nums;width:74px;text-align:right}
+
+/* previews (light, 300 x 220 native) */
+.pv{width:300px;height:220px;font-family:inherit;color:#2a2620;background:#F3EEE3;padding:14px 14px 10px;text-align:left;line-height:1.2}
+.pv-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.pv-h b{font-size:16px;font-weight:700;letter-spacing:-.02em}
+.pv-h span{font-size:11px;color:#8b8478}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal i{font-style:normal;font-size:8.5px;color:#8b8478;text-align:center;padding-bottom:2px;font-weight:600}
+.cal u{text-decoration:none;height:27px;border-radius:5px;background:#fff;font-size:9px;padding:3px 4px;color:#5b554b}
+.cal u.e{background:transparent}
+.cal u.wk{background:#E8E1D2}
+.cal u.c1{background:#4F8E66;color:#fff}.cal u.c2{background:#2C68E6;color:#fff}.cal u.c3{background:#E2508D;color:#fff}
+.reqs{display:grid;gap:6px}
+.req{background:#fff;border-radius:9px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:11px}
+.req b{font-size:12px;font-weight:650}
+.req small{display:block;color:#8b8478;font-size:10px;margin-top:2px}
+.req em{font-style:normal;font-size:10px;padding:3px 7px;border-radius:9px;background:#E8E1D2;color:#5b554b}
+.req em.ok{background:#4F8E66;color:#fff}
+.req em.cl{background:#FFE2C2;color:#8a4a12}
+.rot{display:grid;gap:5px}
+.rot div{display:flex;align-items:center;gap:8px;background:#fff;border-radius:9px;padding:7px 9px;font-size:11px}
+.rot s{text-decoration:none;width:9px;height:9px;border-radius:50%;flex:none}
+.rot b{font-weight:650;width:74px}
+.rot span{color:#8b8478}
+.pv.dark{background:#101216;color:#f5f5f7}
+.pv.mail{background:#fff;color:#1c1c1e;padding:16px}
+.mail .from{display:flex;gap:9px;align-items:center}
+.mail .av{width:26px;height:26px;border-radius:50%;background:linear-gradient(#FFC680,#F0814A)}
+.mail .from b{font-size:12px;display:block}
+.mail .from small{font-size:10px;color:#8e8e93}
+.mail h6{font-size:17px;letter-spacing:-.02em;margin-top:12px;font-weight:700}
+.mail p{font-size:10.5px;line-height:1.45;color:#3a3a3c;margin-top:6px}
+.mail .it{margin-top:8px;padding-top:8px;border-top:1px solid #eee;font-size:10.5px;line-height:1.4;color:#3a3a3c}
+.mail .it b{color:#1c1c1e}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="stage"><div class="devwrap" id="devwrap"><div class="dev" id="dev">
+    <div class="scr" id="scr">
+      <div class="isl"></div>
+      <div class="sb"><span id="clock">9:41</span><span class="sbi"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.5" stroke="rgba(255,255,255,.4)" fill="none"/><rect x="2" y="2" width="16" height="8" rx="2" fill="#fff"/><rect x="23" y="4" width="1.6" height="4" rx=".8" fill="rgba(255,255,255,.4)"/></svg></span></div>
+      <div class="hdr">
+        <button class="ib" data-act="back" aria-label="Back to Home"><span class="i" style="--s:18px"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span></button>
+        <div class="ttl" id="ttl"></div>
+      </div>
+      <div class="slot" id="slot"><div class="card" id="card" role="region" aria-label="Project status"></div></div>
+      <div class="chatw"><div class="chat" id="chat"></div></div>
+      <div class="scrim" id="scrim"></div>
+      <div class="dock"><div id="scopebar"></div>
+        <div class="compose" id="compose"><input id="cin" placeholder="Message Dream" autocomplete="off"><button class="mc mic" data-act="mic" aria-label="Dictate"><span class="i" style="--s:19px"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></span></button><button class="mc snd" data-act="send" aria-label="Send"><span class="i" style="--s:19px"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></button></div>
+      </div>
+      <div class="toast" id="toast"></div>
+      <div class="shs" id="shs"></div>
+      <div class="sheet" id="sheet"></div>
+      <div class="hi"></div>
+    </div>
+  </div></div></div>
+
+  <aside class="panel">
+    <div class="k">Status directions · B</div>
+    <h1>A shape for each kind of moment</h1>
+    <p class="lede">The card stops being one roadmap template filled with different text. Dream picks from a small family of shapes, each designed for one kind of moment, and the project moves from shape to shape as it goes. Only building is drawn as a progression, and the app is linked only where the app is the point.</p>
+    <div class="states" id="states"></div>
+    <div class="note" id="note"></div>
+    <p class="hint"><kbd>←</kbd> <kbd>→</kbd> step through the states. Tap the card to open it; everything that looks tappable does something. Each state links as <code>#state=&lt;id&gt;</code>.</p>
+    <div class="shapes" id="shapes"></div>
+  </aside>
+</div>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const ICO = {
+  chev:'<path d="M6 9l6 6 6-6"/>', go:'<path d="M9 6l6 6-6 6"/>', out:'<path d="M7 17L17 7M9 7h8v8"/>',
+  play:'<path d="M8 5.5v13l11-6.5z"/>', check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  wrench:'<path d="M14.7 6.3a4 4 0 00-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 005.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>',
+  swap:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>', gauge:'<path d="M4 16a8 8 0 1116 0"/><path d="M12 16l4-5"/>'
+};
+const ico = (k, s=18, f) => `<span class="i" style="--s:${s}px"><svg viewBox="0 0 24 24"${k==='play'?' class="f"':''}>${ICO[k]}</svg></span>`;
+const chev = `<span class="chev">${ico('chev',14)}</span>`;
+
+/* ───────── previews ───────── */
+function cabinCal(mon){
+  const hd = mon ? ['M','T','W','T','F','S','S'] : ['S','M','T','W','T','F','S'];
+  const lead = mon ? 1 : 2; // June 1 2027 is a Tuesday
+  const claim = {5:'c1',6:'c1',12:'c2',13:'c2',26:'c3',27:'c3'};
+  let cells = '';
+  for (let i=0;i<lead;i++) cells += '<u class="e"></u>';
+  for (let d=1; d<=30; d++){ const wd=(d+1)%7; const wk = wd===5||wd===6; /* d=5 Sat */ const isWk = [5,6,12,13,19,20,26,27].includes(d); cells += `<u class="${claim[d]||(isWk?'wk':'')}">${d}</u>`; }
+  return `<div class="pv"><div class="pv-h"><b>Cabin</b><span>June 2027</span></div><div class="cal">${hd.map(h=>`<i>${h}</i>`).join('')}${cells}</div></div>`;
+}
+const cabinReq = () => `<div class="pv"><div class="pv-h"><b>Requests</b><span>June</span></div><div class="reqs">
+  <div class="req"><div><b>Rena</b><small>June 5 and 6</small></div><em class="ok">Booked</em></div>
+  <div class="req"><div><b>Dev</b><small>June 19 and 20</small></div><em class="cl">Clashes with Ana</em></div>
+  <div class="req"><div><b>Ana</b><small>June 19 and 20</small></div><em class="cl">Clashes with Dev</em></div>
+  <div class="req"><div><b>Okafors</b><small>June 26 and 27</small></div><em>Waiting</em></div></div></div>`;
+const cabinRot = () => `<div class="pv"><div class="pv-h"><b>2027 rotation</b><span>by branch</span></div><div class="rot">
+  <div><s style="background:#4F8E66"></s><b>Rena's</b><span>June 5, July 3, Aug 7</span></div>
+  <div><s style="background:#2C68E6"></s><b>Okafors</b><span>June 12, July 10, Aug 14</span></div>
+  <div><s style="background:#E2508D"></s><b>Dev's</b><span>June 19, July 17, Aug 21</span></div>
+  <div><s style="background:#F0814A"></s><b>Ana's</b><span>June 26, July 24, Aug 28</span></div>
+  <div><s style="background:#8b8478"></s><b>Open</b><span>Holidays, by request</span></div></div></div>`;
+const liftChart = () => `<div class="pv dark"><svg width="300" height="220" viewBox="0 0 300 220">
+  <text x="14" y="52" fill="#f5f5f7" font-size="15" font-weight="700">Squat</text><text x="14" y="68" fill="rgba(255,255,255,.5)" font-size="10">Estimated one-rep max, last 12 weeks</text>
+  <g stroke="rgba(255,255,255,.08)"><line x1="14" x2="286" y1="100" y2="100"/><line x1="14" x2="286" y1="140" y2="140"/><line x1="14" x2="286" y1="180" y2="180"/></g>
+  <polyline fill="none" stroke="#f5f5f7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="16,176 40,170 64,172 88,160 112,156 136,150 160,146 184,138 208,134 232,124 256,120 282,108"/>
+  <polyline fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-dasharray="3 4" points="16,190 60,186 104,182 148,176 192,170 236,166 282,158"/>
+  <circle cx="282" cy="108" r="4.5" fill="#f5f5f7"/><text x="282" y="96" fill="#f5f5f7" font-size="10" text-anchor="end">142.5 kg</text></svg></div>`;
+const digest = fixed => `<div class="pv mail"><div class="from"><div class="av"></div><div><b>Morning Brief</b><small>to you · 7:00 AM</small></div></div>
+  <h6>Thursday, December 10</h6><p>Eleven newsletters, a four minute read. Sponsored sections left out.</p>
+  <div class="it"><b>Stratechery.</b> Why the app stores' new fee rules mostly help the largest developers.</div>
+  <div class="it"><b>Money Stuff.</b> A fund that only buys bonds named after birds, and why it works.${fixed?' <span style="color:#2C68E6">Read with the updated Substack parser.</span>':''}</div></div>`;
+const PREV = {cal:()=>cabinCal(false), req:cabinReq, rot:cabinRot};
+
+/* ───────── states ───────── */
+const SHAPES = {
+  none:{name:'Nothing pinned', one:'Talking it through. No status exists yet, so nothing pretends to; a hairline holds the place.'},
+  choice:{name:'The choice', one:'Choosing. The options themselves, as previews you open and pick in place.'},
+  plan:{name:'The plan', one:'Building. The only real progression, so the only shape with steps. Needs pin to the step they block.'},
+  wait:{name:'The wait', one:'Nothing moving. Until when, why, and whether there is anything to do about it.'},
+  beat:{name:'The heartbeat', one:'Live. The thing itself as the way in, the last and next run, and any fix as the headline.'},
+  several:{name:'The list', one:'Several things at once. A row each, with its own sentence; the one waiting on you on top.'}
+};
+const ORDER = ['interview','exploring','building','building-needs','paused','live-quiet','live-fixed','shipped-tweak','workstreams'];
+const ui = {}; ORDER.forEach(k => ui[k] = {extra:[]});
+
+const liftChatBase = [
+  {t:'dv',x:'Monday'},
+  {t:'a',id:'m-proto',x:'The prototype runs in the simulator: log a set and it shows up in your history. Next I\'m connecting Apple Health.'},
+  {t:'dv',x:'Yesterday'},
+  {t:'a',id:'m-health',x:'Apple Health import works in the simulator. It read 214 workouts from a sample export.',vid:true},
+  {t:'u',x:'Can you also flag a deload week if I miss two sessions in a row?'},
+  {t:'a',x:'Yes. It belongs with the progress charts, since that\'s where your history is read, so I\'ll add it there.'},
+  {t:'dv',x:'Today 9:12 AM'},
+  {t:'a',id:'m-charts',x:'Starting on the progress charts: squat, bench and deadlift, each with its estimated one-rep max over time.'}
+];
+const liftSteps = [
+  {t:'Prototype',s:'done',when:'Monday',msg:'m-proto'},
+  {t:'Health import',s:'done',when:'Yesterday',msg:'m-health',media:true},
+  {t:'Progress charts',s:'now',when:'since 9:12',p:'Each lift\'s estimated one-rep max over time, and the deload flag you asked for.'},
+  {t:'Rest timer',s:'up',p:'With its own Live Activity, so it counts down on your lock screen.'},
+  {t:'On your phone',s:'up',p:'A TestFlight build you install like any other app.'}
+];
+const briefChat = [
+  {t:'dv',x:'Monday'},
+  {t:'a',x:'Morning Brief is live. Overnight it reads what arrived in your Newsletters label, and at 7:00 it emails you the digest.'},
+  {t:'u',x:'Skip the sponsored ones.'},
+  {t:'a',x:'Done. Sponsored sections are left out from tomorrow\'s digest on.'},
+  {t:'dv',x:'Wednesday'},
+  {t:'a',x:'Two of your newsletters moved to a new sender address. I updated the filter, so they still make it into the digest.'}
+];
+
+const S = {
+  interview:{label:'Recipe Scaler, just started',title:'Recipe Scaler',clock:'2:06',pres:{d:'need',x:'Asked you a question'},shape:'none',
+    chat:[
+      {t:'dv',x:'Today 2:04 PM'},
+      {t:'u',x:'A recipe scaler. I paste a recipe, say how many people, and it rescales everything, including the awkward parts like eggs and pan sizes.'},
+      {t:'a',x:'Good one. The awkward parts are where the real work is. Before I build anything I\'d like to understand how you\'ll use it, so I\'ll ask a few things, one at a time.'},
+      {t:'q',id:'q-who',h:'Who\'ll use this besides you?',p:'If other people cook from it, it has to work on their phones without an account. That changes how I build it, so I\'d rather ask than guess.',choices:['Just me','Me and my family','Anyone I send it to'],
+        then:'That helps. Next question: do you mostly scale up for guests, or down for one or two people?'}
+    ],
+    say:'Mostly my sister and me. She cooks for eight.',
+    note:['There is no plan, nothing built and nothing to track, so a card here could only repeat the question or fake a status. The space goes to Chat, where the question already is. The header\'s presence line is the only status, and a hairline holds the place where a shape will appear once there is something to show.',
+      'Why not repeat the question up top? Because then the same question would sit in two places a few centimetres apart.']},
+
+  exploring:{label:'Cabin, three prototypes',title:'Cabin',clock:'4:18',pres:{d:'need',x:'Waiting on your pick'},shape:'choice',
+    chat:[
+      {t:'dv',x:'Yesterday'},
+      {t:'u',x:'A booking site for our family cabin so relatives can claim weekends.'},
+      {t:'a',x:'The open question is who is in charge of the calendar. Rather than ask it in the abstract, I made three quick versions, each answering it differently.'},
+      {t:'dv',x:'Today 4:02 PM'},
+      {t:'a',id:'m-ready',x:'They\'re ready, pinned above this chat. They\'re rough on purpose, and a reaction like "the calendar, but with requests for holidays" is as useful to me as a pick.'}
+    ],
+    say:'The calendar, but holidays should go by request.',
+    note:['What is being asked for is a reaction to three prototypes, so the pinned element is the three prototypes themselves, opened and picked right there. It is amber because it waits on them. Once they pick, it stops being a choice and the project moves to the plan.',
+      'This replaces a "Needs you: pick or react" line pointing at a message that pointed at the prototypes.']},
+
+  building:{label:'Lift Log, building day 3',title:'Lift Log',clock:'11:20',pres:{d:'working',x:'Working · 2m'},shape:'plan',chat:liftChatBase,
+    say:'Can the charts show kilos and pounds?',
+    note:['Building is the one stretch of a project that really is a sequence, so a list of steps is honest here: what\'s done, what it\'s on now, and what comes after. Done steps open the message where they were reported, so the plan and Chat point at each other instead of repeating each other.',
+      'Collapsed, the strip says what comes next rather than "3 of 5", which is a number nobody asked for.']},
+
+  'building-needs':{label:'Lift Log, a need ahead',title:'Lift Log',clock:'11:20',pres:{d:'working',x:'Working · 2m'},shape:'plan',need:true,
+    chat:liftChatBase.concat([{t:'a',id:'m-need',x:'One thing ahead: putting Lift Log on your phone needs your Apple Developer account. I\'ll ask around Thursday and keep building the rest until then, or you can connect it now.',act:'connect'}]),
+    say:'I\'ll connect it tonight.',
+    note:['Still the plan, with the need pinned to the step it blocks. Work hasn\'t stopped, so this is not a waiting shape: the amber line says what, roughly when, and that building goes on. Tapping it goes to the message where the agent explained, which is also where it can be connected early.',
+      'The card is not amber all over, because nothing is asked of them today.']},
+
+  paused:{label:'Lift Log, paused for usage',title:'Lift Log',clock:'2:52',pres:{d:'paused',x:'Paused until 3:40 PM'},shape:'wait',
+    chat:[
+      {t:'dv',x:'Today 11:40 AM'},
+      {t:'a',x:'Squat and bench charts are drawn. Here\'s squat on your sample data.',shot:true},
+      {t:'u',x:'Looks good. Can the line be a bit thicker?'},
+      {t:'a',x:'Done, and it reads better at a glance. Deadlift is next.'},
+      {t:'sys',x:'Paused at 2:31 PM. Your ChatGPT usage resets at 3:40 PM, and Lift Log picks up then.'}
+    ],
+    say:'No rush, 3:40 is fine.',
+    note:['Nothing is moving, so a plan with a half-lit step would suggest progress that isn\'t happening. The wait answers the three questions a pause raises: until when, why, and whether they need to do anything. The one real choice, moving to their other plan, sits behind a tap.',
+      'The same shape would hold a project waiting on them with nothing else to do; today none of the nine states is that.']},
+
+  'live-quiet':{label:'Morning Brief, live',title:'Morning Brief',clock:'8:10',pres:{d:'idle',x:'Done for now'},shape:'beat',app:'digest',chat:briefChat,
+    say:'Could it also include The Economist\'s briefing?',
+    note:['A live worker doesn\'t progress, it repeats, so the element is a heartbeat: the last run, how it went, and the next one. The link is not an extra row. The digest is the thing Morning Brief makes, so it is the main object, and opening it is the obvious way in.',
+      'Nothing here is amber or in progress, because nothing is.']},
+
+  'live-fixed':{label:'Morning Brief, fixed itself',title:'Morning Brief',clock:'7:24',pres:{d:'idle',x:'Done for now'},shape:'beat',app:'digest',fixed:true,
+    chat:briefChat.concat([{t:'dv',x:'Today 6:40 AM'},{t:'a',id:'m-fix',x:'Substack changed its page layout overnight, and my parser stopped finding the article text. An alert woke me at 6:12. I updated the parser and checked it against last week\'s issues, and today\'s digest went out on time. There\'s nothing you need to do.'}]),
+    say:'Thanks. Does that happen often?',
+    note:['Still the heartbeat, led by the fix. When it repairs something on its own, that becomes the headline, in blue rather than amber because nothing is asked of them. The digest sits right under it as proof the fix worked, and today\'s mark on the heartbeat is the repaired one.',
+      'Tomorrow the fix drops back into the run history and the quiet heartbeat returns.']},
+
+  'shipped-tweak':{label:'Cabin, live, a small change',title:'Cabin',clock:'6:41',pres:{d:'working',x:'Working · 1m'},shape:'beat',app:'site',
+    chat:[
+      {t:'dv',x:'September 14'},
+      {t:'a',x:'Cabin is live at cabin.omer.build, and I sent the link to the family group.'},
+      {t:'dv',x:'Last week'},
+      {t:'a',x:'Rena and Dev both wanted the July 4th weekend. The rotation gave it to the Okafors, and Dev got a note offering the next free weekend.'},
+      {t:'dv',x:'Today 6:39 PM'},
+      {t:'u',id:'m-ask',x:'Can you make the calendar start on Monday? Everyone keeps misreading the weekends.'},
+      {t:'a',x:'Sure. It\'s a small change. I\'ll check the month view and the claim flow, then put it live in a few minutes.'}
+    ],
+    say:'And show the weekends a bit darker.',
+    note:['Every milestone was done months ago, so a roadmap here would be a museum. The site is the main object, which explains why it\'s linked, and the small change they just asked for rides on it as one line that disappears once it\'s live. The old plan is still a tap away, as history.',
+      'A bigger request (say, a waiting list) would bring the plan shape back for as long as it is being built.']},
+
+  workstreams:{label:'Lift Log, three at once',title:'Lift Log',clock:'3:15',pres:{d:'working',x:'Working · 4m'},shape:'several',
+    chat:[
+      {t:'dv',x:'Today 1:05 PM'},
+      {t:'u',ws:'android',x:'Could you start an Android version too? My brother wants it.'},
+      {t:'a',ws:'android',x:'Yes. I\'ll run it alongside the charts. It shares the Health logic, so most of the work is a new interface on top.'},
+      {t:'a',ws:'charts',x:'Squat and bench charts are drawn. Deadlift is next, then the deload flag you asked for.',shot:true},
+      {t:'q',ws:'timer',id:'q-sound',h:'Which sound should end a rest?',p:'It plays over your music in the gym, so I\'d rather you choose than guess. Everything else on the timer is done.',choices:['A soft chime','Only a vibration','The phone\'s timer sound'],
+        then:'Got it. Adding it now, then the timer\'s Live Activity.'}
+    ],
+    say:'Use the same chime on Android.',
+    note:['Three things are moving at different speeds and one is stuck on them, so a single roadmap would have to misdescribe two of them. Each gets a row with its own sentence. The stuck one is amber and on top, and tapping it goes to the question in Chat; tapping another row narrows Chat to that line of work.',
+      'Lift Log\'s plan is still there, folded into the progress charts row; it comes back as the shape when one thing is left.']}
+};
+const WS = {
+  charts:{t:'Progress charts',x:'Drawing the deadlift chart. Squat and bench are done.',x2:'Then the deload flag you asked for.'},
+  android:{t:'Android version',x:'Setting up the project and bringing over the Health import.',x2:'It shares the Health logic with the iPhone app, so most of the work is the interface.'},
+  timer:{t:'Rest timer',x:'Which sound should end a rest? It\'s waiting on your answer.',x2:'Everything but the sound is done.'}
+};
+
+/* ───────── shapes ───────── */
+const R = {};
+R.none = () => ({cls:'none', head:'<div class="hair"></div>', more:''});
+
+R.choice = (st, u) => {
+  const opts = [['cal','Calendar first','The month is the home screen. Tap a free weekend to claim it.'],['req','Requests first','Everyone asks for weekends, and clashes get settled in one place.'],['rot','Rotation','Each family branch gets weekends in turn, set a year ahead.']];
+  const p = u.picked;
+  const lead = p ? `Going with ${opts.find(o=>o[0]===p)[1]}. The real build starts from it next.` : 'Three rough versions to react to. Open one, then pick it or say what you\'d change.';
+  const head = `<p class="lede-s">${lead}</p><div class="opts">${opts.map(o=>`<button class="opt ${p? (p===o[0]?'picked':'dim'):''}" data-act="prev" data-k="${o[0]}"><div class="tb">${PREV[o[0]]()}</div><span>${o[1]}</span></button>`).join('')}</div>`;
+  const more = `<div class="sep" style="margin-top:2px"></div>${opts.map(o=>`<div class="orow"><button class="tx tap" data-act="prev" data-k="${o[0]}"><b>${o[1]}</b><small>${o[2]}</small></button>${p===o[0]?`<span class="pill ghost">Picked</span>`:`<button class="pill" data-act="pick" data-k="${o[0]}">Pick</button>`}</div>`).join('')}
+    <button class="dash box" data-act="own"><span class="tx"><b>A direction of your own</b><small>Describe it, and a fourth version gets mocked up next to these.</small></span></button>
+    <p class="foot">They are throwaway. Whichever you pick gets built properly from scratch.</p>`;
+  return {cls: p ? '' : 'need', head, more};
+};
+
+R.plan = (st, u) => {
+  const segs = liftSteps.map(s=>`<i class="${s.s==='done'?'d':s.s==='now'?'c':''}"></i>`).join('');
+  let need = '';
+  if (st.need) need = u.connected
+    ? `<div class="needl ok">${ico('check',16)}<span class="tx">Your Apple Developer account is connected, so nothing stands between it and your phone.</span></div>`
+    : `<button class="needl" data-act="jump" data-id="m-need"><span class="dot"></span><span class="tx">Around Thursday it will need your Apple Developer account. It keeps building until then.</span>${ico('go',16)}</button>`;
+  const head = `<p class="lede-s">Building progress charts for squat, bench and deadlift.</p><div class="strip"><div class="segs">${segs}</div><span>Then the rest timer</span></div>${need}`;
+  const steps = liftSteps.map(s=>{
+    const tag = s.msg ? 'button' : 'div';
+    const nd = st.need && s.t==='On your phone' && !u.connected ? `<span class="nd"><i></i>Needs your Apple Developer account, around Thursday</span>` : '';
+    return `<${tag} class="step ${s.s}" ${s.msg?`data-act="jump" data-id="${s.msg}"`:''}><span class="node">${s.s==='done'?ico('check',12):''}</span><h4>${s.t}${s.when?`<em>${s.when}</em>`:''}${s.msg?`<span class="go">${ico('go',14)}</span>`:''}</h4>${s.p?`<p>${s.p}</p>`:''}${s.media?`<span class="medr" data-act="rec"><span class="vt">${ico('play',16)}</span><span>214 workouts read from a sample export. A 24 second recording.</span></span>`:''}${nd}</${tag}>`;
+  }).join('');
+  return {cls:'', head, more:`<div class="sep" style="margin-top:0"></div><div class="steps">${steps}</div><p class="foot">Day 3 of building. The plan changes when you ask for something; the deload flag joined the charts yesterday.</p>`};
+};
+
+R.wait = (st, u) => {
+  const C = 2*Math.PI*19, left = 48/69;
+  const head = `<div class="waith"><div class="dial"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3"/><circle cx="23" cy="23" r="19" fill="none" stroke="#F5F5F7" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C*left} ${C}"/></svg><b>48m</b></div><div><div class="big">Back at 3:40 PM</div><p class="sub" style="margin-top:3px">Your ChatGPT usage resets then, and it picks up on its own.</p></div></div>`;
+  const more = `<div class="sep" style="margin-top:0"></div><p class="sub" style="margin-top:0;color:var(--t1);font-size:15px">It stopped partway through the progress charts. Squat and bench are drawn, and deadlift is next.</p>
+    <button class="shot tap" data-act="chart"><div class="pv-host">${liftChart()}</div></button>
+    <div style="margin-top:12px"><button class="wrow" data-act="switch"><span class="tx"><b>Move Lift Log to your Claude plan</b><small>It has 62% of this week left, so the work could go on now.</small></span>${ico('go',16)}</button>
+    <button class="wrow" data-act="usage"><span class="tx"><b>See this week\'s usage</b><small>Lift Log used most of it, on the Health import.</small></span>${ico('go',16)}</button></div>`;
+  return {cls:'', head, more};
+};
+
+R.beat = (st, u) => {
+  if (st.app === 'site') {
+    const done = u.tweakDone;
+    const head = `<button class="obj" data-act="site"><span class="ss">${cabinCal(!!done)}</span><span class="tx"><b>cabin.omer.build</b><small>Relatives claimed three weekends this month.</small></span><span class="go">${ico('out',15)}</span></button>
+      ${done
+        ? `<div class="chg doneit"><span class="dot"></span><p>The calendar starts on Monday now. <em>It went live at 6:44.</em></p></div>`
+        : `<button class="chg" data-act="jump" data-id="m-ask"><span class="dot"></span><p>Making the calendar start on Monday, as you asked. <em>It goes live in a few minutes.</em></p></button>`}`;
+    const heights = [3,5,2,4,6,3,2,7,4,3,5,8,6,9];
+    const more = `<div class="sep"></div><p class="sub" style="margin-top:0;color:var(--t1)">Relatives visited 41 times in the last two weeks, most on Sunday evenings.</p><div class="bars">${heights.map(h=>`<i style="height:${h*4+4}px"></i>`).join('')}</div>
+      <div class="runs" style="margin-top:12px"><div class="run"><b>Yesterday</b><span>Rena claimed June 5 and 6.</span></div><div class="run"><b>Last week</b><span>The July 4th clash went to the Okafors by rotation.</span></div><div class="run"><b>October</b><span>Weekend swaps, which you asked for.</span></div></div>
+      <button class="wrow" data-act="oldplan" style="margin-top:4px"><span class="tx"><b>The original plan</b><small>Five milestones, all done by September 14.</small></span>${ico('go',16)}</button>`;
+    return {cls:'', head, more, chevB:true};
+  }
+  const fixed = st.fixed;
+  const ticks = Array.from({length:14},(_,i)=>`<i class="${i===13?(fixed?'fixd':'today'):''}"></i>`).join('');
+  const fix = fixed ? `<button class="fix" data-act="jump" data-id="m-fix"><span class="fi">${ico('wrench',17)}</span><span><span class="lab">Fixed on its own this morning</span><p>Substack changed its layout overnight. An alert woke it at 6:12, and the parser was fixed before 7.</p></span></button>` : '';
+  const head = `<div class="${fixed?'withfix':''}">${fix}<button class="obj" data-act="digest"><span class="ic">${ico('mail',22)}</span><span class="tx"><b>Today\'s digest</b><small>${fixed?'Sent at 7:00, on time. Eleven newsletters, a four minute read.':'Sent at 7:00. Eleven newsletters, a four minute read.'}</small></span><span class="go">${ico('out',15)}</span></button>
+    <div class="beat"><span class="ticks">${ticks}</span><span>${fixed?'On time every morning for two weeks, today included. Next one tomorrow at 7:00.':'On time every morning for two weeks. Next one tomorrow at 7:00.'}</span></div></div>`;
+  const runs = fixed
+    ? `<div class="run now"><b>6:12</b><span class="cl">An alert: two Substack newsletters came through empty.</span></div><div class="run now"><b>6:31</b><span>Parser updated for the new layout and checked against last week\'s issues.</span></div><div class="run now"><b>6:58</b><span>A test run read all four Substack newsletters.</span></div><div class="run now"><b>7:00</b><span>Digest sent on time.</span></div>`
+    : `<div class="run now"><b>Today</b><span>Sent at 7:00. Eleven newsletters, four minutes.</span></div><div class="run"><b>Wednesday</b><span>Sent at 7:00. Nine newsletters, after the sender filter was updated.</span></div><div class="run"><b>Tuesday</b><span>Sent at 7:00. Twelve newsletters, five minutes.</span></div><div class="run"><b>Monday</b><span>The first digest, sent at 7:00.</span></div>`;
+  const more = `<div class="sep"></div>${fixed?'<p class="lab" style="margin-bottom:4px">This morning</p>':''}<div class="runs">${runs}</div>
+    <p class="foot">${fixed?'Nothing is asked of you. ':''}An alert wakes it if a newsletter comes through empty or the digest hasn\'t gone out by 7:05.</p>`;
+  return {cls: fixed ? 'cool' : '', head, more, chevB:true};
+};
+
+R.several = (st, u) => {
+  const order = u.sound ? ['charts','android','timer'] : ['timer','charts','android'];
+  const row = k => {
+    const w = WS[k], wait = k==='timer' && !u.sound;
+    const x = k==='timer' && u.sound ? `Adding ${u.sound.toLowerCase().replace("the phone's",'the phone\'s')}, then its Live Activity.` : w.x;
+    return `<button class="wr ${wait?'wait':''} ${u.scope && u.scope!==k?'dim':''}" data-act="${wait?'jump':'scope'}" data-id="q-sound" data-ws="${k}"><span class="dot"></span><span class="tx"><b>${w.t}</b><small>${x}</small><span class="x2">${k==='timer'&&u.sound?'Then the timer is done.':w.x2}</span></span></button>`;
+  };
+  const head = `<div class="wrows">${order.map(row).join('')}</div>`;
+  const more = `<button class="dash box" data-act="own2"><span class="tx"><b>Something else to work on</b><small>Describe it, and it runs alongside these as its own line.</small></span></button>`;
+  return {cls: u.sound ? '' : 'need', head, more};
+};
+
+/* ───────── chat ───────── */
+function renderMsg(m, u){
+  const ws = m.ws ? `<span class="wst">${WS[m.ws].t}</span>` : '';
+  const sc = u.scope && m.ws && m.ws!==u.scope ? ' hidden' : '';
+  if (m.t==='dv') return `<div class="dv${u.scope?' hidden':''}">${m.x}</div>`;
+  if (m.t==='sys') return `<div class="sys">${m.x}</div>`;
+  if (m.t==='u') return `<div class="mu-w${sc}" ${m.id?`id="${m.id}"`:''}>${ws}<div class="mu ${m.id?'ma':''}" style="${m.id?'max-width:none':''}">${m.x}</div></div>`;
+  if (m.t==='q') {
+    const ans = u.answers && u.answers[m.id];
+    if (ans) return `<div class="${sc}" id="${m.id}">${ws}<div class="qd"><span class="rk">${ico('check',12)}</span><span><small>${m.h}</small><b>${ans}</b></span></div></div>`;
+    return `<div class="${sc}">${ws}<div class="q" id="${m.id}"><div class="mh">Question</div><h4>${m.h}</h4><p>${m.p}</p><div class="choices">${m.choices.map(c=>`<button class="choice" data-act="answer" data-q="${m.id}" data-v="${c}">${c}</button>`).join('')}<button class="choice else" data-act="else">Something else, in your words</button></div></div></div>`;
+  }
+  const media = m.vid ? `<button class="vid" data-act="rec"><span class="vt"><span class="pl">${ico('play',13)}</span></span><span><small>Importing a sample Health export in the simulator.</small><b>0:24</b></span></button>`
+    : m.shot ? `<button class="mshot" data-act="chart">${liftChart()}</button>` : '';
+  const act = m.act==='connect' ? (u.connected ? `<button class="mact ok">${ico('check',15)}Connected</button>` : `<button class="mact" data-act="connect">Connect it now</button>`) : '';
+  return `<div class="${sc}">${ws}<div class="ma" ${m.id?`id="${m.id}"`:''}>${m.x}${media?`<div>${media}</div>`:''}${act}</div></div>`;
+}
+function paintChat(swap){
+  const st = S[cur], u = ui[cur];
+  let msgs = st.chat.slice();
+  msgs.forEach(m=>{ if(m.t==='q' && u.answers && u.answers[m.id]){} });
+  const out = [];
+  msgs.forEach(m=>{ out.push(m); if(m.t==='q' && u.answers && u.answers[m.id]) { out.push({t:'a',ws:m.ws,x:m.then}); } });
+  if (cur==='exploring' && u.picked) out.push({t:'u',x:`${{cal:'Calendar first',req:'Requests first',rot:'Rotation'}[u.picked]}.`},{t:'a',x:`Good. I\'ll plan the real build around ${{cal:'the calendar',req:'requests',rot:'the rotation'}[u.picked]} and post the plan here shortly.`});
+  if (cur==='building-needs' && u.connected) out.push({t:'a',x:'Thanks, the account is connected. The TestFlight step can go ahead as soon as the rest timer is done.'});
+  u.extra.forEach(m=>out.push(m));
+  const chat = $('#chat');
+  chat.innerHTML = out.map(m=>renderMsg(m,u)).join('');
+  if (swap){ chat.classList.remove('swap'); void chat.offsetWidth; chat.classList.add('swap'); }
+  requestAnimationFrame(()=>{ chat.scrollTop = chat.scrollHeight; });
+  const sb = $('#scopebar');
+  sb.innerHTML = u.scope ? `<div class="scope">Showing only <b>${WS[u.scope].t}</b><button data-act="unscope">Show all</button></div>` : '';
+  $('#cin').placeholder = u.scope ? `Message about ${WS[u.scope].t.toLowerCase()}` : 'Message Dream';
+}
+
+/* ───────── card mechanics ───────── */
+const card = $('#card'), slot = $('#slot');
+let cur = null, open = false;
+function fitThumbs(){ card.querySelectorAll('.tb, .shot').forEach(tb=>{ const pv = tb.querySelector('.pv'); if(pv) pv.style.setProperty('--sc', tb.clientWidth/300); }); }
+function heights(){ const ch = card.querySelector('.ch'), more = card.querySelector('.more'); const b = S[cur].shape==='none'?0:2; return {c: ch.offsetHeight + b, e: ch.offsetHeight + (more?more.offsetHeight:0) + b}; }
+function maxH(){ return $('#scr').clientHeight - slot.offsetTop - 30; }
+function apply(r){
+  card.className = 'card ' + r.cls;
+  card.innerHTML = `<div class="ch">${r.head}${r.more?(r.chevB?chev.replace('class="chev"','class="chev b"'):chev):''}</div>${r.more?`<div class="more">${r.more}</div>`:''}`;
+  card.dataset.more = r.more ? '1' : '';
+  card.setAttribute('aria-expanded','false');
+  fitThumbs();
+}
+function setOpen(v){
+  if (!card.dataset.more) v = false;
+  open = v;
+  card.classList.toggle('open', v); card.classList.remove('scrolly');
+  const h = heights();
+  card.setAttribute('aria-expanded', String(v));
+  const target = v ? Math.min(h.e, maxH()) : h.c;
+  card.style.height = target + 'px';
+  if (!v) card.scrollTop = 0;
+  if (v && h.e > maxH()) setTimeout(()=>{ if(open) card.classList.add('scrolly'); }, 420);
+  $('#scrim').classList.toggle('on', v);
+  $('#scrim').style.top = (slot.offsetTop + slot.offsetHeight) + 'px';
+}
+function paintCard(mode){
+  const st = S[cur], r = R[st.shape](st, ui[cur]);
+  const fromH = card.offsetHeight;
+  const go = () => {
+    apply(r);
+    card.style.transition = 'none'; card.style.height = fromH + 'px'; void card.offsetHeight; card.style.transition = '';
+    const h = heights();
+    slot.style.height = h.c + 'px';
+    slot.style.marginBottom = st.shape==='none' ? '0px' : '8px';
+    if (mode==='morph'){ card.classList.add('in'); setTimeout(()=>card.classList.remove('in'), 420); }
+    open = false; card.style.height = h.c + 'px'; $('#scrim').classList.remove('on');
+  };
+  if (mode==='morph' && cur && card.innerHTML){ card.classList.add('out'); setTimeout(go, 170); }
+  else go();
+}
+/* in-place update: keep open/closed, animate height */
+function refresh(){
+  const wasOpen = open, st = S[cur];
+  const fromH = card.offsetHeight;
+  apply(R[st.shape](st, ui[cur]));
+  card.style.transition='none'; card.style.height = fromH+'px';
+  const h = heights(); slot.style.height = h.c + 'px';
+  if (wasOpen) card.classList.add('open');
+  void card.offsetHeight; card.style.transition='';
+  setOpen(wasOpen);
+}
+function paintHeader(){
+  const st = S[cur];
+  const p = cur==='exploring' && ui[cur].picked ? {d:'working',x:'Working · now'} : st.pres;
+  $('#ttl').innerHTML = `<div class="swapin"><b>${st.title}</b><div class="pres ${p.d==='need'?'need':''}"><span class="dot ${p.d}"></span>${p.x}</div></div>`;
+  $('#clock').textContent = st.clock;
+}
+
+/* ───────── panel ───────── */
+function paintPanel(){
+  $('#states').innerHTML = ORDER.map((k,i)=>`<button class="st ${k===cur?'on':''}" data-st="${k}"><span class="n">${i+1}</span><span class="nm"><b>${k}</b> · ${S[k].label}</span><span class="sh">${SHAPES[S[k].shape].name}</span></button>`).join('');
+  const st = S[cur];
+  const n = $('#note');
+  n.innerHTML = `<div class="k">Shape in use</div><h2>${SHAPES[st.shape].name}</h2><p>${st.note[0]}</p><p class="n2">${st.note[1]}</p>`;
+  n.classList.remove('swap'); void n.offsetWidth; n.classList.add('swap');
+}
+$('#shapes').innerHTML = '<div class="k" style="margin-bottom:4px">The family</div>' + Object.values(SHAPES).map(s=>`<div><b>${s.name}.</b> ${s.one}</div>`).join('');
+
+function go(id, push=true){
+  if (!S[id] || id===cur) return;
+  const first = cur === null;
+  closeSheet(true);
+  if (open) { setOpen(false); }
+  cur = id;
+  paintHeader(); paintPanel();
+  paintCard(first ? 'instant' : 'morph');
+  paintChat(!first);
+  if (push) history.replaceState(null, '', '#state=' + id);
+}
+
+/* ───────── sheet / toast ───────── */
+let toastT;
+function toast(x){ const t=$('#toast'); t.textContent=x; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2400); }
+let playT;
+function sheet(html, after){
+  const sh = $('#sheet'); sh.innerHTML = `<div class="grab"></div>${html}`;
+  sh.querySelectorAll('.pvbox').forEach(b=>{ const pv=b.querySelector('.pv'); const s=(b.clientWidth||353)/300; pv.style.transform=`scale(${s})`; b.style.height=(220*s)+'px'; });
+  $('#shs').classList.add('on'); sh.classList.add('on'); sh.scrollTop=0;
+  requestAnimationFrame(()=>sh.querySelectorAll('.pvbox').forEach(b=>{ const pv=b.querySelector('.pv'); const s=b.clientWidth/300; pv.style.transform=`scale(${s})`; b.style.height=(220*s)+'px'; }));
+  if (after) after(sh);
+}
+function closeSheet(instant){ $('#shs').classList.remove('on'); $('#sheet').classList.remove('on'); clearInterval(playT); }
+
+function jump(id){
+  const doIt = () => {
+    const el = document.getElementById(id); if (!el) return;
+    const chat = $('#chat');
+    const top = el.getBoundingClientRect().top - chat.getBoundingClientRect().top + chat.scrollTop - 40;
+    chat.scrollTo({top, behavior:'smooth'});
+    const tgt = el.classList.contains('q') ? el : (el.querySelector('.ma, .mu, .qd') || el);
+    tgt.classList.remove('hl'); void tgt.offsetWidth; tgt.classList.add('hl');
+  };
+  if (open){ setOpen(false); setTimeout(doIt, 300); } else doIt();
+}
+
+function recSheet(){
+  sheet(`<h3>Apple Health import</h3><p>Recorded in the simulator yesterday, on a sample export.</p>
+    <div class="player"><div class="scrn"><h5>Import from Health</h5><div class="cnt" id="rc">0</div><div class="cs">workouts read</div><ul>${['Squat 5 × 5, 120 kg','Bench 3 × 8, 82.5 kg','Deadlift 1 × 5, 160 kg','Squat 5 × 5, 117.5 kg','Overhead press 3 × 8, 50 kg'].map(x=>`<li>${x}<span>✓</span></li>`).join('')}</ul></div></div>
+    <div class="pctl"><button class="pp" id="pp">${ico('play',16)}</button><div class="tr"><i id="pt"></i></div><span class="ptm" id="ptime">0:00 / 0:24</span></div>`, sh => {
+      let t = 0, playing = false;
+      const step = () => { t = Math.min(24, t + .25); const f=t/24; sh.querySelector('#pt').style.width=(f*100)+'%'; sh.querySelector('#ptime').textContent=`0:${String(Math.floor(t)).padStart(2,'0')} / 0:24`; sh.querySelector('#rc').textContent=Math.round(214*Math.min(1,f*1.25)); sh.querySelectorAll('li').forEach((li,i)=>li.classList.toggle('on', f > i*.16+.05)); if(t>=24){ clearInterval(playT); playing=false; sh.querySelector('#pp').innerHTML=ico('play',16); t=0; } };
+      const toggle = () => { playing = !playing; clearInterval(playT); if(playing){ playT=setInterval(step,62); sh.querySelector('#pp').innerHTML='<span class="i" style="--s:14px"><svg viewBox="0 0 24 24" class="f"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span>'; } else sh.querySelector('#pp').innerHTML=ico('play',16); };
+      sh.querySelector('#pp').onclick = toggle; toggle();
+    });
+}
+
+/* ───────── events ───────── */
+const ACT = {
+  back: () => toast('Home is outside this prototype. Use the states on the right to move between projects.'),
+  prev: t => {
+    const k = t.dataset.k, names={cal:'Calendar first',req:'Requests first',rot:'Rotation'}, pitch={cal:'The month is the home screen. Tap a free weekend to claim it, and it shows up for everyone.',req:'Everyone asks for the weekends they want, and clashes get settled in one place before anything is booked.',rot:'Each family branch gets weekends in turn, set a year ahead. Holidays go by request.'};
+    const u = ui[cur];
+    sheet(`<h3>${names[k]}</h3><p>${pitch[k]}</p><div class="pvbox">${PREV[k]()}</div>
+      ${u.picked===k?`<button class="btn ghost" data-act="close">This is the one you picked</button>`:`<button class="btn" data-act="pick" data-k="${k}">Go with ${names[k]}</button>`}
+      <button class="btn ghost" data-act="react" data-k="${k}">Say what you'd change</button>`);
+  },
+  pick: t => { ui[cur].picked = t.dataset.k; closeSheet(); refresh(); paintChat(); paintHeader(); toast('Picked. The plan for the real build comes next.'); },
+  react: t => { closeSheet(); const n={cal:'Calendar first',req:'Requests first',rot:'Rotation'}[t.dataset.k]; const i=$('#cin'); i.value=`${n}, but `; $('#compose').classList.add('has'); setTimeout(()=>i.focus(),300); },
+  own: () => { setOpen(false); const i=$('#cin'); i.placeholder='Describe your own direction'; setTimeout(()=>i.focus(),300); },
+  own2: () => { setOpen(false); const i=$('#cin'); i.placeholder='What else should it work on?'; setTimeout(()=>i.focus(),300); },
+  jump: t => jump(t.dataset.id),
+  rec: () => recSheet(),
+  chart: () => sheet(`<h3>Squat, on your sample data</h3><p>Estimated one-rep max over the last twelve weeks. The dashed line is the pace that would earn a weight increase.</p><div class="pvbox" style="background:#101216">${liftChart()}</div><button class="btn ghost" data-act="close">Close</button>`),
+  connect: () => sheet(`<h3>Connect your Apple Developer account</h3><p>So Lift Log can go to your phone through TestFlight. Until then it keeps building everything that doesn't need it.</p><button class="btn" data-act="connected">Continue with Apple</button><p class="fine">The key stays in Dream's vault. The agent's computer only gets temporary access.</p>`),
+  connected: () => { ui[cur].connected = true; closeSheet(); refresh(); paintChat(); toast('Connected. It will use it when the TestFlight step comes.'); },
+  switch: () => sheet(`<h3>Move Lift Log to your Claude plan?</h3><p>The agent on ChatGPT writes a handoff, then Lift Log goes on with Claude, which has 62% of this week left. It keeps its plan, its files and this chat.</p><button class="btn" data-act="switched">Move to Claude</button><button class="btn ghost" data-act="close">Wait for 3:40 PM</button>`),
+  switched: () => { closeSheet(); toast('It will move as soon as the ChatGPT side can write its handoff, at 3:40 PM at the latest.'); },
+  usage: () => sheet(`<h3>This week's usage</h3><p>Your ChatGPT plan is used up until 3:40 PM today. Lift Log used most of it, mainly on the Health import.</p>
+    <div style="margin-top:18px;display:grid;gap:14px">${[['ChatGPT Pro','Resets at 3:40 PM',0],['Claude Max','62% of this week left',62]].map(r=>`<div><div style="display:flex;justify-content:space-between;font-size:15px"><b style="font-weight:600">${r[0]}</b><span style="color:var(--t2);font-size:14px">${r[1]}</span></div><div style="height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:${r[2]}%;background:var(--t1)"></i></div></div>`).join('')}</div><button class="btn ghost" data-act="close">Close</button>`),
+  digest: () => { const f = S[cur].fixed; sheet(`<h3>Today's digest</h3><p>As it arrived in your inbox at 7:00.</p><div class="pvbox" style="background:#fff">${digest(f)}</div><button class="btn ghost" data-act="close">Close</button>`); },
+  site: () => { const d = ui[cur].tweakDone; sheet(`<h3>cabin.omer.build</h3><p>${d?'The calendar now starts on Monday, live for everyone.':'What relatives see right now. The Monday start replaces this in a few minutes.'}</p><div class="pvbox">${cabinCal(!!d)}</div><button class="btn" data-act="opensite">Open the site</button><button class="btn ghost" data-act="close">Close</button>`); },
+  opensite: () => { closeSheet(); toast('Opens cabin.omer.build in Safari.'); },
+  oldplan: () => sheet(`<h3>The original plan</h3><p>Built between August 2 and September 14. It stays here as history.</p><div class="steps" style="margin-top:18px">${[['Prototypes','August 2'],['Calendar and claims','August 19'],['Rotation for clashes','August 30'],['Sign-in by link','September 6'],['Live for the family','September 14']].map(s=>`<div class="step done"><span class="node">${ico('check',12)}</span><h4>${s[0]}<em>${s[1]}</em></h4></div>`).join('')}</div><button class="btn ghost" data-act="close">Close</button>`),
+  scope: t => { const u=ui[cur]; const k=t.dataset.ws; u.scope = u.scope===k ? null : k; if(open) setOpen(false); refresh(); paintChat(); },
+  unscope: () => { ui[cur].scope = null; refresh(); paintChat(); },
+  answer: t => { const u=ui[cur]; u.answers = u.answers||{}; u.answers[t.dataset.q]=t.dataset.v; if(t.dataset.q==='q-sound') u.sound=t.dataset.v; refresh(); paintChat(); },
+  else: () => { const i=$('#cin'); i.placeholder='Answer in your own words'; i.focus(); },
+  close: () => closeSheet(),
+  mic: () => { const i=$('#cin'); const words=S[cur].say.split(' '); i.value=''; let n=0; const tk=setInterval(()=>{ i.value += (n?' ':'')+words[n]; n++; $('#compose').classList.add('has'); if(n>=words.length) clearInterval(tk); },80); },
+  send: () => send()
+};
+function send(){
+  const i=$('#cin'), v=i.value.trim(); if(!v) return;
+  const u=ui[cur]; u.extra.push({t:'u',ws:u.scope||undefined,x:v});
+  i.value=''; $('#compose').classList.remove('has'); paintChat();
+  setTimeout(()=>{ u.extra.push({t:'a',ws:u.scope||undefined,x:'Noted. I\'ll fold that in and tell you here when it\'s done.'}); if(S[cur]===S[cur]) paintChat(); }, 900);
+}
+$('#cin').addEventListener('input', e=>$('#compose').classList.toggle('has', !!e.target.value.trim()));
+$('#cin').addEventListener('keydown', e=>{ if(e.key==='Enter') send(); e.stopPropagation(); });
+
+$('#scr').addEventListener('click', e => {
+  const a = e.target.closest('[data-act]');
+  if (a) { e.stopPropagation(); const f = ACT[a.dataset.act]; if (f) f(a); return; }
+  if (e.target.closest('#card')) { if (card.dataset.more) setOpen(!open); return; }
+  if (e.target.closest('#scrim')) { setOpen(false); return; }
+  if (e.target.closest('#shs')) { closeSheet(); return; }
+});
+$('#states').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; go(b.dataset.st); if (innerWidth <= 960) $('#devwrap').scrollIntoView({behavior:'smooth', block:'start'}); });
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const i = ORDER.indexOf(cur);
+  if (e.key === 'ArrowRight') go(ORDER[(i+1)%ORDER.length]);
+  else if (e.key === 'ArrowLeft') go(ORDER[(i-1+ORDER.length)%ORDER.length]);
+  else if (e.key === 'Escape') { closeSheet(); setOpen(false); }
+});
+window.addEventListener('hashchange', () => { const m = location.hash.match(/state=([\w-]+)/); if (m) go(m[1], false); });
+
+/* shipped-tweak: the change goes live after a while, so the line can leave */
+setInterval(()=>{ if(cur==='shipped-tweak' && !ui[cur].tweakDone){ ui[cur].ticks=(ui[cur].ticks||0)+1; if(ui[cur].ticks>=20){ ui[cur].tweakDone=true; refresh(); toast('The Monday start is live.'); } } }, 1000);
+
+/* ───────── scaling ───────── */
+function scale(){
+  const narrow = innerWidth <= 960;
+  const availW = narrow ? innerWidth - 24 : 413;
+  const availH = narrow ? 99999 : innerHeight - 48;
+  const s = Math.min(1, availW/413, availH/872);
+  $('#dev').style.transform = `scale(${s})`;
+  const w = $('#devwrap'); w.style.width = 413*s + 'px'; w.style.height = 872*s + 'px';
+}
+addEventListener('resize', scale); scale();
+
+const m = location.hash.match(/state=([\w-]+)/);
+go(m && S[m[1]] ? m[1] : 'interview', false);
+})();
+</script>
+</body>
+</html>
