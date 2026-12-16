@@ -280,9 +280,10 @@ function Project(props: {
   // The card folds to one line while they read back through Chat, or type.
   const [away, setAway] = useState(false)
   const typing = useKeyboardShown()
-  const [cardHeight, setCardHeight] = useState(0)
+  // Unknown until the card (or the note) is laid out; a note that pins nothing leaves only a hairline.
+  const [cardHeight, setCardHeight] = useState<number | undefined>(undefined)
   const onCardHeight = useCallback(
-    (height: number) => setCardHeight((h) => (Math.abs(h - height) > 1 ? height : h)),
+    (height: number) => setCardHeight((h) => (h === undefined || Math.abs(h - height) > 1 ? height : h)),
     []
   )
 
@@ -321,7 +322,7 @@ function Project(props: {
         <View style={{ flex: 1 }}>
           <ChatTab
             state={state}
-            topInset={cardTop + (cardHeight || 150) + fade}
+            topInset={cardTop + (cardHeight ?? 150) + fade}
             bottomInset={24}
             keyboardOffset={keyboardOffset}
             onAway={setAway}
@@ -446,7 +447,15 @@ function Project(props: {
           open={roadmap}
           onClose={() => setRoadmap(false)}
           top={cardTop}
-          from={away || typing ? 48 : cardHeight}
+          from={away || typing ? Math.min(48, cardHeight ?? 48) : (cardHeight ?? 0)}
+          onUsage={() => {
+            setRoadmap(false)
+            setUsage(true)
+          }}
+          onScope={(id) => {
+            setRoadmap(false)
+            writeTo(id)
+          }}
         />
       ) : null}
       <UsageSheet

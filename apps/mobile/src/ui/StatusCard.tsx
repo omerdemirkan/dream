@@ -6,7 +6,7 @@
  * `StatusRoadmap`.
  */
 import type { MilestoneState, WorkstreamId } from "@dream/domain"
-import { useEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { type HostInstance, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -14,9 +14,11 @@ import { scheduleOnRN } from "react-native-worklets"
 import type { ProjectState } from "../data/projectState.ts"
 import { useNow, useOpenMessage } from "./hooks.ts"
 import { Dot, Icon } from "./kit.tsx"
+import { foldedText, NoteFolded, NoteLine, NoteOpen } from "./Note.tsx"
+import { type NoteView, noteOf } from "./noteView.ts"
 import { NeedLine, StatusRoadmap } from "./Status.tsx"
 import { type CardView, cardOf, type RowsView, type RowView, type Track } from "./statusView.ts"
-import { bigTextScale, color, needGlow } from "./theme.ts"
+import { bigTextScale, color, gutter, needGlow } from "./theme.ts"
 
 const easing = Easing.bezier(0.22, 0.8, 0.2, 1)
 
@@ -289,6 +291,76 @@ function Line(props: { readonly view: CardView; readonly working: boolean }) {
 // The card
 // ---------------------------------------------------------------------------
 
+/** Where the card and the note fold and unfold: one frame, the same measuring and the same animation for both. */
+function PinFrame(props: {
+  readonly compact: boolean
+  readonly look: "card" | "need" | "quiet"
+  readonly label?: string | undefined
+  readonly hint: string
+  readonly onPress: () => void
+  readonly onHeight: (height: number) => void
+  /** What it shows unfolded. */
+  readonly full: ReactNode
+  /** What it shows folded; without one, it doesn't fold (a quiet note is already a line). */
+  readonly line: ReactNode | undefined
+}) {
+  const ref = useRef<HostInstance>(null)
+  const folds = props.line !== undefined
+  const fold = useSharedValue(props.compact && folds ? 1 : 0)
+  const full = useSharedValue(0)
+  useEffect(() => {
+    fold.value = withTiming(props.compact && folds ? 1 : 0, { duration: 280, easing })
+  }, [props.compact, folds, fold])
+  const frame = useAnimatedStyle(() =>
+    full.value === 0
+      ? {}
+      : { height: interpolate(fold.value, [0, 1], [full.value, Math.min(full.value, lineHeight + 2)]) }
+  )
+  const fullStyle = useAnimatedStyle(() => ({ opacity: interpolate(fold.value, [0, 0.5], [1, 0], "clamp") }))
+  const lineStyle = useAnimatedStyle(() => ({ opacity: interpolate(fold.value, [0.4, 1], [0, 1], "clamp") }))
+  const quiet = props.look === "quiet"
+  return (
+    <Pressable
+      ref={ref}
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      accessibilityState={{ expanded: false }}
+      accessibilityHint={props.hint}
+      onPress={props.onPress}
+    >
+      {({ pressed }) => (
+        <Animated.View
+          style={[
+            quiet ? { borderRadius: 14 } : cardFrame(props.look === "need"),
+            { overflow: "hidden", opacity: pressed ? (quiet ? 0.6 : 0.85) : 1 },
+            frame
+          ]}
+        >
+          <Animated.View
+            style={fullStyle}
+            pointerEvents={props.compact && folds ? "none" : "auto"}
+            onLayout={(e) => {
+              const height = Math.round(e.nativeEvent.layout.height) + (quiet ? 0 : 2)
+              full.value = height
+              props.onHeight(height)
+            }}
+          >
+            {props.full}
+          </Animated.View>
+          {folds ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[{ position: "absolute", left: 0, right: 0, top: 0 }, lineStyle]}
+            >
+              {props.line}
+            </Animated.View>
+          ) : null}
+        </Animated.View>
+      )}
+    </Pressable>
+  )
+}
+
 export function StatusCardPin(props: {
   readonly state: ProjectState
   /** Folded to one line: they're reading back through Chat, or typing. */
@@ -302,20 +374,55 @@ export function StatusCardPin(props: {
   readonly onScope?: (id: WorkstreamId) => void
 }) {
   const now = useNow()
+  const note = noteOf(props.state, now)
+  if (note !== undefined) return <NotePin {...props} note={note} />
+  return <CardPin {...props} />
+}
+
+/** Nothing pinned: only a hairline between the header and Chat. */
+function Hairline(props: { readonly onHeight: (height: number) => void }) {
+  const { onHeight } = props
+  useEffect(() => onHeight(1), [onHeight])
+  return <View style={{ height: 1, marginHorizontal: -gutter, backgroundColor: color.line }} />
+}
+
+/** The agent's note in the card's place (`noteView.ts`). */
+function NotePin(props: {
+  readonly state: ProjectState
+  readonly note: NoteView
+  readonly compact: boolean
+  readonly onRoadmap: () => void
+  readonly onHeight: (height: number) => void
+}) {
+  const { note } = props
+  if (note._tag === "None") return <Hairline onHeight={props.onHeight} />
+  return (
+    <PinFrame
+      compact={props.compact}
+      look={note.quiet ? "quiet" : note.ask ? "need" : "card"}
+      label={foldedText(note)}
+      hint="Opens the note"
+      onPress={props.onRoadmap}
+      onHeight={props.onHeight}
+      full={<NoteLine note={note} />}
+      line={note.quiet ? undefined : <NoteFolded note={note} working={props.state.working} height={lineHeight} />}
+    />
+  )
+}
+
+/** The Status card, for a project whose agent hasn't written a note. */
+function CardPin(props: {
+  readonly state: ProjectState
+  readonly compact: boolean
+  readonly onRoadmap: () => void
+  readonly onHeight: (height: number) => void
+  readonly scope?: WorkstreamId | undefined
+  readonly onScope?: (id: WorkstreamId) => void
+}) {
+  const now = useNow()
   const view = cardOf(props.state, now)
   const ref = useRef<HostInstance>(null)
   const open = useOpenMessage()
-  const fold = useSharedValue(props.compact ? 1 : 0)
-  const full = useSharedValue(0)
-  useEffect(() => {
-    fold.value = withTiming(props.compact ? 1 : 0, { duration: 280, easing })
-  }, [props.compact, fold])
-  const frame = useAnimatedStyle(() =>
-    full.value === 0 ? {} : { height: interpolate(fold.value, [0, 1], [full.value, lineHeight + 2]) }
-  )
-  const fullStyle = useAnimatedStyle(() => ({ opacity: interpolate(fold.value, [0, 0.5], [1, 0], "clamp") }))
-  const lineStyle = useAnimatedStyle(() => ({ opacity: interpolate(fold.value, [0.4, 1], [0, 1], "clamp") }))
-
   // Folded to the need's line, a tap opens the ask; otherwise the card opens (the need's own line opens the ask).
   const onPress = () => {
     if (props.compact && view.need)
@@ -324,31 +431,17 @@ export function StatusCardPin(props: {
   }
   const need = view.need !== undefined
   return (
-    <Pressable
-      ref={ref}
-      accessibilityRole="button"
-      accessibilityHint={props.compact && need ? "Opens what it needs from you" : "Opens the roadmap"}
-      onPress={onPress}
-    >
-      {({ pressed }) => (
-        <Animated.View style={[cardFrame(need), { overflow: "hidden", opacity: pressed ? 0.85 : 1 }, frame]}>
-          <Animated.View
-            style={fullStyle}
-            pointerEvents={props.compact ? "none" : "auto"}
-            onLayout={(e) => {
-              const height = Math.round(e.nativeEvent.layout.height) + 2
-              full.value = height
-              props.onHeight(height)
-            }}
-          >
-            <Full view={view} scope={props.scope} onScope={props.onScope ?? (() => {})} />
-          </Animated.View>
-          <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0 }, lineStyle]}>
-            <Line view={view} working={props.state.working} />
-          </Animated.View>
-        </Animated.View>
-      )}
-    </Pressable>
+    <View ref={ref}>
+      <PinFrame
+        compact={props.compact}
+        look={need ? "need" : "card"}
+        hint={props.compact && need ? "Opens what it needs from you" : "Opens the roadmap"}
+        onPress={onPress}
+        onHeight={props.onHeight}
+        full={<Full view={view} scope={props.scope} onScope={props.onScope ?? (() => {})} />}
+        line={<Line view={view} working={props.state.working} />}
+      />
+    </View>
   )
 }
 
@@ -367,7 +460,30 @@ export function RoadmapSheet(props: {
   /** Where the card sits, and how tall it is, so the roadmap grows out of it and folds back into it. */
   readonly top: number
   readonly from: number
+  /** From a pause in the note: the usage sheet, where a move to their other plan is offered. */
+  readonly onUsage: () => void
+  /** From a workstream's row in the note: write to it. */
+  readonly onScope: (id: WorkstreamId) => void
 }) {
+  const now = useNow()
+  const note = noteOf(props.state, now)
+  // A note that pins nothing has nothing to open.
+  if (note?._tag === "None") return null
+  return <Sheet {...props} note={note} />
+}
+
+function Sheet(props: {
+  readonly state: ProjectState
+  readonly note: Extract<NoteView, { _tag: "Note" }> | undefined
+  readonly open: boolean
+  readonly onClose: () => void
+  readonly top: number
+  readonly from: number
+  readonly onUsage: () => void
+  readonly onScope: (id: WorkstreamId) => void
+}) {
+  const { note } = props
+  const closeLabel = note ? "Close the note" : "Close the roadmap"
   const { height: H } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const [mounted, setMounted] = useState(props.open)
@@ -408,7 +524,7 @@ export function RoadmapSheet(props: {
       <Animated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }, scrim]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close the roadmap"
+          accessibilityLabel={closeLabel}
           onPress={props.onClose}
           style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.62)" }}
         />
@@ -417,6 +533,7 @@ export function RoadmapSheet(props: {
         accessibilityViewIsModal
         style={[
           cardFrame(false),
+          note?.ask ? { borderColor: color.needLine, experimental_backgroundImage: needGlow } : null,
           {
             position: "absolute",
             top: props.top,
@@ -435,12 +552,22 @@ export function RoadmapSheet(props: {
               onLayout={(e) => setContent(Math.ceil(e.nativeEvent.layout.height))}
               style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 4 }}
             >
-              <StatusRoadmap state={props.state} onClose={props.onClose} />
+              {note ? (
+                <NoteOpen
+                  state={props.state}
+                  note={note}
+                  onClose={props.onClose}
+                  onUsage={props.onUsage}
+                  onScope={props.onScope}
+                />
+              ) : (
+                <StatusRoadmap state={props.state} onClose={props.onClose} />
+              )}
             </View>
           </ScrollView>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close the roadmap"
+            accessibilityLabel={closeLabel}
             onPress={props.onClose}
             style={{ height: grabber, alignItems: "center", justifyContent: "center" }}
           >
