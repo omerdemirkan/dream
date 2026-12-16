@@ -79,6 +79,8 @@ import {
   longQuestion,
   makeWorld,
   newIntegrationId,
+  noteScene,
+  withNote,
   questionWithContext,
   timerSounds,
   sentWithAttachments,
@@ -170,7 +172,17 @@ export const Scenario = [
   "notify-ask",
   "notify-app",
   "attachments-sent",
-  "threads"
+  "threads",
+  // The agent's note (mocks/screens/status-directions/a-note.html), one per state of the mock.
+  "note-interview",
+  "note-exploring",
+  "note-building",
+  "note-building-needs",
+  "note-paused",
+  "note-live-quiet",
+  "note-live-fixed",
+  "note-shipped-tweak",
+  "note-workstreams"
 ] as const
 export type Scenario = (typeof Scenario)[number]
 
@@ -1942,12 +1954,13 @@ export class FakeBackend extends Context.Service<
           case "workstreams":
           case "workstreams-waiting":
           case "workstreams-many":
-          case "workstreams-one": {
+          case "workstreams-one":
+          case "note-workstreams": {
             // Lift Log running several things at once (mocks/screens/workstreams, option A).
             const lift = Array.from(records.values()).find((r) => r.project.slug === "lift-log")
             if (!lift) return
             const stage =
-              name === "workstreams-waiting"
+              name === "workstreams-waiting" || name === "note-workstreams"
                 ? "waiting"
                 : name === "workstreams-many"
                   ? "many"
@@ -1968,7 +1981,25 @@ export class FakeBackend extends Context.Service<
               ...added
             ]
             lift.status = { ...lift.status, workstreams, updatedAt: now }
+            if (name === "note-workstreams") Object.assign(lift, withNote(lift, noteScene("workstreams", now), now))
             return yield* emit(lift, snapshotOf(lift))
+          }
+          case "note-interview":
+          case "note-exploring":
+          case "note-building":
+          case "note-building-needs":
+          case "note-paused":
+          case "note-live-quiet":
+          case "note-live-fixed":
+          case "note-shipped-tweak": {
+            // The agent's note in one of the mock's states, on its sample project, as Dream would send it.
+            const scene = noteScene(name, now)
+            const record = records.get(scene.projectId)
+            if (!record) return
+            Object.assign(record, withNote(record, scene, now))
+            if (scene.pausedUntil !== undefined)
+              yield* setActivity(record, { state: "idle", since: DateTime.subtract(now, { minutes: 40 }) })
+            return yield* emit(record, snapshotOf(record))
           }
           case "threads": {
             // Lift Log with threads (mocks/screens/replies, direction B).

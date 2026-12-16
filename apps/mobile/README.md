@@ -190,6 +190,23 @@ xcrun simctl launch --terminate-running-process booted build.omer.dream \
   -dreamScenario signed-in,threads -dreamRoute "/project/prj_liftlog?tab=chat&thread=msg_thsound"
 ```
 
+The agent's note (mocks/screens/status-directions/a-note.html, direction A; not drawn yet): the note the agent pins
+above Chat in place of the Status card (`StatusCard.note`, `packages/domain/src/Note.ts`). Each of the mock's nine
+states puts its note on a sample project, as Dream would send it (`now` and Home's line follow the note's line):
+`note-interview` (Recipe Scaler pins nothing), `note-exploring` (Cabin's three prototypes and an ask for
+`msg_cabinpick`), `note-building` (Lift Log: a paragraph, the Health import recording and a plan),
+`note-building-needs` (Lift Log: an ask for the Apple account around Thursday, `msg_apple`, and the plan),
+`note-paused` (Lift Log paused for usage, with when it's back), `note-live-quiet` (Morning Brief's quiet line, a link
+with its reason, and the next run), `note-live-fixed` (Morning Brief fixed overnight: an account, a picture, a link),
+`note-shipped-tweak` (Cabin live months later, one small change and a link to the site) and `note-workstreams`
+(Lift Log in `workstreams-waiting`, with a `Workstreams` block). The notes are `noteScenes` in
+`@dream/domain/fixtures`.
+
+```sh
+xcrun simctl launch --terminate-running-process booted build.omer.dream \
+  -dreamScenario signed-in,note-building-needs -dreamRoute "/project/prj_liftlog?tab=chat"
+```
+
 Answering moves on: `ask-series` gives Cabin three open questions and the calendar request (`msg_cabinrule`,
 `msg_cabinpick`, `msg_gcal`, `msg_cabinhold`). Answering one expanded goes to the project's next open ask after a
 beat; answering a card inline in Chat scrolls to the next open card below it.
