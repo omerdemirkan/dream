@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dream · Status directions</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0a0a0c;
+        color: #f4f4f6;
+        font: 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 56px 24px 80px;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+      }
+      p {
+        margin: 0 0 14px;
+        color: #a9a9b4;
+      }
+      .lead {
+        font-size: 18px;
+        color: #c9c9d2;
+      }
+      ol.said {
+        margin: 0 0 36px;
+        padding-left: 22px;
+        color: #a9a9b4;
+      }
+      ol.said li {
+        margin-bottom: 6px;
+      }
+      a.card {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        background: #141418;
+        border: 1px solid #24242b;
+        border-radius: 20px;
+        padding: 22px 24px;
+        margin-bottom: 14px;
+        transition:
+          border-color 0.15s,
+          transform 0.15s;
+      }
+      a.card:hover,
+      a.card:focus-visible {
+        border-color: #4a4a57;
+        transform: translateY(-1px);
+        outline: none;
+      }
+      .card h2 {
+        font-size: 20px;
+        margin: 0 0 6px;
+        letter-spacing: -0.01em;
+      }
+      .card .letter {
+        color: #ffb454;
+        margin-right: 8px;
+      }
+      .card p {
+        margin: 0 0 10px;
+      }
+      .card p.cost {
+        font-size: 15px;
+        color: #85858f;
+        margin: 0;
+      }
+      h3 {
+        font-size: 15px;
+        font-weight: 600;
+        color: #85858f;
+        text-transform: none;
+        margin: 40px 0 10px;
+      }
+      ul.states {
+        margin: 0;
+        padding-left: 22px;
+        color: #a9a9b4;
+        font-size: 15px;
+      }
+      ul.states li {
+        margin-bottom: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>What sits above Chat</h1>
+      <p class="lead">
+        Four directions for the sticky status card, each a prototype you can tap through. They are meant to disagree
+        with each other.
+      </p>
+      <p>What you said about the card as it is:</p>
+      <ol class="said">
+        <li>A lot of things are forced to look like a progression when they aren't one.</li>
+        <li>Links show up in it without a clear reason for being there.</li>
+        <li>It is rigid, and in many project states it feels out of place.</li>
+      </ol>
+
+      <a class="card" href="a-note.html">
+        <h2><span class="letter">A</span>The agent's note</h2>
+        <p>
+          No template. The agent writes a short note and keeps it current, using a plan, a picture, an ask or a link
+          only when the moment calls for one. Every link says why it is there. When there is nothing to say, there is
+          no note.
+        </p>
+        <p class="cost">It is only as good as the agent's writing, and there is no fixed place to see how far along a project is.</p>
+      </a>
+
+      <a class="card" href="b-shapes.html">
+        <h2><span class="letter">B</span>A shape for each kind of moment</h2>
+        <p>
+          Six purpose-built shapes, chosen by Dream from what the project is doing. Building gets a plan because it
+          really is a progression. A live project gets a heartbeat. An interview gets nothing.
+        </p>
+        <p class="cost">Six layouts to learn and maintain, and some moments will fall between shapes.</p>
+      </a>
+
+      <a class="card" href="c-pin.html">
+        <h2><span class="letter">C</span>No status bar, just pins</h2>
+        <p>
+          Chat is the whole screen. The header says what the agent is doing in a few words, the agent can pin a real
+          message when it deserves to stay in view, and Catch up writes a short summary when you ask.
+        </p>
+        <p class="cost">Nothing on screen shows progress unless you ask, and it changes Home and the Live Activity.</p>
+      </a>
+
+      <a class="card" href="d-thing.html">
+        <h2><span class="letter">D</span>The thing itself</h2>
+        <p>
+          The sticky element is a window onto what is being made: the latest screen, the three prototypes, this
+          morning's digest. Progress is the thing changing. The link stops being a link, because the thing is the way
+          in.
+        </p>
+        <p class="cost">It needs a fresh picture at every moment that matters, and some work has no picture.</p>
+      </a>
+
+      <h3>Every direction shows the same nine states</h3>
+      <ul class="states">
+        <li>Recipe Scaler, just started, with its first question</li>
+        <li>Cabin, with three prototypes to react to</li>
+        <li>Lift Log, building, day 3</li>
+        <li>Lift Log, building, and needing your Apple Developer account by Thursday</li>
+        <li>Lift Log, paused until your usage resets</li>
+        <li>Morning Brief, live and quiet</li>
+        <li>Morning Brief, after it fixed itself overnight</li>
+        <li>Cabin, long shipped, with a small change under way</li>
+        <li>Lift Log, with three things going at once</li>
+      </ul>
+      <p style="margin-top: 18px; font-size: 15px">
+        In each prototype, pick a state beside the phone or use the left and right arrow keys. The note beside the
+        phone says why that direction shows what it shows.
+      </p>
+    </main>
+  </body>
+</html>
