@@ -106,9 +106,10 @@ export const needLine = (what: string): string => {
 // ---------------------------------------------------------------------------
 
 /**
- * How a note's line lays out above Chat on a 6.3" iPhone (mocks/screens/status-directions/a-note.html): 16 pt type
- * about 307 pt wide beside the chevron, two lines at most; a quiet note's line is 14 pt, about 322 pt wide, on one.
- * The widths here run 15 pt over, as `nowOnCard`'s do, because the estimate runs a little wide.
+ * How a note's line lays out above Chat on a 6.3" iPhone (mocks/screens/status-directions/a-note.html): in the app,
+ * 16 pt type about 303 pt wide beside the chevron, two lines at most; a quiet note's line is 14 pt, about 326 pt
+ * wide, on one. The widths here run over, as `nowOnCard`'s do, because the estimate runs a little wide. Checked in
+ * the Simulator (iPhone, iOS 26, December 2026): every fixture line breaks where this says it does.
  */
 export const noteLineOnCard = (
   line: string,

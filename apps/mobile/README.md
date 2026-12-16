@@ -190,8 +190,9 @@ xcrun simctl launch --terminate-running-process booted build.omer.dream \
   -dreamScenario signed-in,threads -dreamRoute "/project/prj_liftlog?tab=chat&thread=msg_thsound"
 ```
 
-The agent's note (mocks/screens/status-directions/a-note.html, direction A; not drawn yet): the note the agent pins
-above Chat in place of the Status card (`StatusCard.note`, `packages/domain/src/Note.ts`). Each of the mock's nine
+The agent's note (mocks/screens/status-directions/a-note.html, direction A): the note the agent pins above Chat in
+place of the Status card (`StatusCard.note`, `packages/domain/src/Note.ts`; drawn by `src/ui/Note.tsx` from
+`src/ui/noteView.ts`, in the card's frame and its opened sheet). A project without a note keeps the card. Each of the mock's nine
 states puts its note on a sample project, as Dream would send it (`now` and Home's line follow the note's line):
 `note-interview` (Recipe Scaler pins nothing), `note-exploring` (Cabin's three prototypes and an ask for
 `msg_cabinpick`), `note-building` (Lift Log: a paragraph, the Health import recording and a plan),

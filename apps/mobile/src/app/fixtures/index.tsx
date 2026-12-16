@@ -230,6 +230,45 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
     ]
   },
   {
+    title: "The agent's note",
+    jumps: [
+      {
+        title: "Recipe Scaler · interview, nothing pinned",
+        scenarios: ["reset", "note-interview"],
+        to: "/project/prj_recipescaler"
+      },
+      {
+        title: "Cabin · exploring, three prototypes",
+        scenarios: ["reset", "note-exploring"],
+        to: "/project/prj_cabin"
+      },
+      { title: "Lift Log · building", scenarios: ["reset", "note-building"], to: "/project/prj_liftlog" },
+      {
+        title: "Lift Log · building, needs something later",
+        scenarios: ["reset", "note-building-needs"],
+        to: "/project/prj_liftlog"
+      },
+      { title: "Lift Log · paused", scenarios: ["reset", "note-paused"], to: "/project/prj_liftlog" },
+      {
+        title: "Morning Brief · live, quiet",
+        scenarios: ["reset", "note-live-quiet"],
+        to: "/project/prj_morningbrief"
+      },
+      {
+        title: "Morning Brief · fixed overnight",
+        scenarios: ["reset", "note-live-fixed"],
+        to: "/project/prj_morningbrief"
+      },
+      {
+        title: "Cabin · shipped, a small change",
+        scenarios: ["reset", "note-shipped-tweak"],
+        to: "/project/prj_cabin"
+      },
+      { title: "Lift Log · several at once", scenarios: ["reset", "note-workstreams"], to: "/project/prj_liftlog" },
+      { title: "Lift Log · note open", scenarios: ["reset", "note-building"], to: "/project/prj_liftlog?tab=status" }
+    ]
+  },
+  {
     title: "Expanded",
     jumps: [
       { title: "Question", scenarios: ["reset"], to: "/project/prj_cabin?tab=chat&focus=msg_cabinrule" },
