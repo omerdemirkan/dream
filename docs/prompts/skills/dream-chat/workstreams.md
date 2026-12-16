@@ -5,7 +5,8 @@ covers: "`dream work`: starting, updating, finishing and dropping workstreams, l
 ## Workstreams
 
 When you run several things at once, each one they might ask about on its own can be a workstream. While two or more
-are active, the Status card shows a row for each in place of `--now`.
+are active, a `Workstreams` block in your note shows a row for each (older versions of the app show the rows in place
+of your line).
 
 - `dream work start "Double charges" --now "Reproducing it"` starts one and prints its id (`ws_…`). `--from
   <message-id>` files the message that started it, usually theirs, under it.
@@ -27,5 +28,5 @@ are active, the Status card shows a row for each in place of `--now`.
 - Three rows fit on the card. With four or more active, the first two show (waiting ones first, then the order they
   started) and the third reads "2 more: …" with their titles; opening the card shows them all.
 - `dream work` and `dream work list` show every workstream and exactly what the card shows of them.
-- Your `--now` sentence still matters: it's the line under the project on Home, and what older versions of the app
-  show instead of rows.
+- Your note's line still matters: it's the line under the project on Home, and what older versions of the app show
+  instead of rows.
