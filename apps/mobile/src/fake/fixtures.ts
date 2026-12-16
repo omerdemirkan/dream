@@ -31,6 +31,7 @@ import type {
   Workstream,
   WorkstreamId
 } from "@dream/domain"
+import { nowFromNote } from "@dream/domain"
 import * as Fx from "@dream/domain/fixtures"
 import { DateTime } from "effect"
 
@@ -873,4 +874,44 @@ export const liftThreads = (projectId: Project["id"], after: DateTime.Utc): Read
       "msg_thskip"
     )
   ]
+}
+
+// ---------------------------------------------------------------------------
+// The agent's note (scenarios `note-<state>`)
+// ---------------------------------------------------------------------------
+
+/** One of the mock's note states (`Fx.noteScenes`) at `now`, with Cabin's ask on this world's pick question. */
+export const noteScene = (state: Fx.NoteState | `note-${Fx.NoteState}`, now: DateTime.Utc): Fx.NoteScene =>
+  Fx.noteScenes(now, { cabinPick: cabinPick.id })[
+    Fx.NoteStates.find((s) => state === s || state === `note-${s}`) ?? "interview"
+  ]
+
+/**
+ * A project's card and Home row with `scene`'s note, as the ProjectDO leaves them after `dream note`: `now` and the
+ * headline follow the note's line (and go when it pins nothing), and the scene's phase and pause apply.
+ */
+export const withNote = (
+  record: { readonly project: Project; readonly status: StatusCard },
+  scene: Fx.NoteScene,
+  now: DateTime.Utc
+): { readonly project: Project; readonly status: StatusCard } => {
+  const line = nowFromNote(scene.note)
+  const { now: _now, ...status } = record.status
+  const { headline: _headline, ...project } = record.project
+  return {
+    status: {
+      ...status,
+      ...(line === undefined ? {} : { now: line }),
+      ...(scene.phase === undefined ? {} : { phase: scene.phase, phaseSince: now }),
+      ...(scene.pausedUntil === undefined ? {} : { pausedUntil: scene.pausedUntil }),
+      note: scene.note,
+      updatedAt: now
+    },
+    project: {
+      ...project,
+      ...(line === undefined ? {} : { headline: line }),
+      ...(scene.phase === undefined ? {} : { phase: scene.phase }),
+      updatedAt: now
+    }
+  }
 }

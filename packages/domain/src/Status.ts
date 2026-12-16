@@ -1,5 +1,8 @@
 /**
- * The Status card: a living roadmap the agent keeps current with `dream status`.
+ * The Status card: what the agent keeps current with `dream status` and `dream note`.
+ *
+ * Since December 2026 the agent writes a note (`note`, Note.ts): apps that know it show the note above Chat in place
+ * of the card below, and the card's other fields stay for Home (`now`), older builds and projects without a note.
  *
  * The app shows it pinned above Chat: the `now` sentence on one line and the milestone track, and an amber line
  * while a need's question or access request is open. Opened, it shows `now` large, that need, the media with their
@@ -8,8 +11,9 @@
  */
 import { Schema } from "effect"
 import { MessageId } from "./Ids.ts"
-import { fitLine, wrapLines } from "./Links.ts"
+import { fitLine, linkUrlProblem, wrapLines } from "./Links.ts"
 import { MediaRef } from "./Media.ts"
+import { type NoteBlockInput, type NoteInput, NoteLimits, StatusNote } from "./Note.ts"
 import { ProjectPhase } from "./Project.ts"
 import { UsageLimitReached } from "./Usage.ts"
 import { Workstream } from "./Workstream.ts"
@@ -68,6 +72,12 @@ export const StatusCard = Schema.Struct({
    * read it as the plan's pause, which ends at the same time.
    */
   pausedBy: Schema.optionalKey(UsageLimitReached),
+  /**
+   * The agent's note (Note.ts), pinned above Chat in place of the card in apps that know it. Absent: the agent hasn't
+   * written one, and apps show the card as before. A note with no `line` pins nothing. Added December 2026; older
+   * apps ignore it and keep showing `now`, which Dream fills from the note's line.
+   */
+  note: Schema.optionalKey(StatusNote),
   updatedAt: Schema.DateTimeUtc
 })
 export type StatusCard = typeof StatusCard.Type
@@ -89,4 +99,116 @@ export const needLine = (what: string): string => {
   const text = what.trim()
   const first = /^(Your|A|An|The|Some|Access)\b/.exec(text)
   return `Needs ${first ? `${first[1]?.toLowerCase()}${text.slice(first[1]?.length ?? 0)}` : text}`
+}
+
+// ---------------------------------------------------------------------------
+// The agent's note (Note.ts)
+// ---------------------------------------------------------------------------
+
+/**
+ * How a note's line lays out above Chat on a 6.3" iPhone (mocks/screens/status-directions/a-note.html): in the app,
+ * 16 pt type about 303 pt wide beside the chevron, two lines at most; a quiet note's line is 14 pt, about 326 pt
+ * wide, on one. The widths here run over, as `nowOnCard`'s do, because the estimate runs a little wide. Checked in
+ * the Simulator (iPhone, iOS 26, December 2026): every fixture line breaks where this says it does.
+ */
+export const noteLineOnCard = (
+  line: string,
+  quiet = false
+): { readonly lines: number; readonly shown: string; readonly whole: boolean } => {
+  const text = line.replace(/\s+/g, " ").trim()
+  const [width, size, most] = quiet ? [337, 14, 1] : [322, 16, 2]
+  const lines = wrapLines(text, width, size)
+  if (lines.length <= most) return { lines: lines.length, shown: text, whole: true }
+  const kept = lines.slice(0, most - 1)
+  const last = fitLine(lines.slice(most - 1).join(" "), width, size).shown
+  return { lines: lines.length, shown: [...kept, last].join(" "), whole: false }
+}
+
+/** What `now` becomes when the agent writes `note` without one: its line, or nothing when it pins nothing. */
+export const nowFromNote = (note: Pick<StatusNote, "line">): string | undefined => {
+  const line = note.line?.replace(/\s+/g, " ").trim()
+  return line === undefined || line === "" ? undefined : line
+}
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * What's wrong with a note the agent sent, against `NoteLimits`, as sentences it can act on; empty when nothing is.
+ * Dream checks the rest where it has the facts: that media are this project's uploads, that an ask's message is an
+ * open question or access request, that there are workstreams to show.
+ */
+export const noteProblems = (note: NoteInput): ReadonlyArray<string> => {
+  const problems: Array<string> = []
+  const blocks = note.blocks ?? []
+  const long = (what: string, text: string, max: number) => {
+    if (text.trim() === "") problems.push(`${what} is empty.`)
+    else if (text.length > max) problems.push(`${what} is ${text.length} characters; keep it to ${max}.`)
+  }
+  const optional = (what: string, text: string | undefined, max: number) => {
+    if (text !== undefined) long(what, text, max)
+  }
+  if (note.line === undefined) {
+    if (blocks.length > 0 || note.quiet !== undefined)
+      problems.push("A note with blocks needs a line: it's what shows above Chat until they open it.")
+  } else {
+    long("The line", note.line, NoteLimits.lineChars)
+    if (note.line.trim() !== "" && note.line.length <= NoteLimits.lineChars) {
+      const fit = noteLineOnCard(note.line, note.quiet === true)
+      if (!fit.whole)
+        problems.push(
+          note.quiet === true
+            ? `A quiet line gets one line above Chat, and this takes ${fit.lines}; it would read "${fit.shown}". Say less, or put the rest in a block.`
+            : `The line takes ${fit.lines} lines above Chat, which shows two; it would read "${fit.shown}". Say less, or put the rest in a block.`
+        )
+    }
+  }
+  if (blocks.length > NoteLimits.blocks)
+    problems.push(`It has ${count(blocks.length, "block")}; a note takes ${NoteLimits.blocks} at most.`)
+  const tally = (tag: NoteBlockInput["_tag"]) => blocks.filter((b) => b._tag === tag).length
+  if (tally("Ask") > NoteLimits.asks)
+    problems.push("A note points at one ask at most: the one thing that needs them now.")
+  if (tally("Plan") > 1) problems.push("A note has one plan at most.")
+  if (tally("Workstreams") > 1) problems.push("A note shows the workstreams once at most.")
+  if (tally("Link") > NoteLimits.links) problems.push(`A note has ${NoteLimits.links} links at most.`)
+  blocks.forEach((block, index) => {
+    const at = `Block ${index + 1} (${block._tag})`
+    switch (block._tag) {
+      case "Prose":
+        return long(`${at}'s text`, block.text, NoteLimits.proseChars)
+      case "Plan":
+        if (block.steps.length < 2) problems.push(`${at} needs at least two steps; one step isn't a plan.`)
+        if (block.steps.length > NoteLimits.planSteps)
+          problems.push(`${at} has ${block.steps.length} steps; keep it to ${NoteLimits.planSteps}.`)
+        block.steps.forEach((step, i) => {
+          long(`${at}, step ${i + 1}'s title`, step.title, NoteLimits.stepChars)
+          optional(`${at}, step ${i + 1}'s detail`, step.detail, NoteLimits.stepChars)
+        })
+        return
+      case "Media":
+        if (block.items.length === 0) problems.push(`${at} has no media.`)
+        if (block.items.length > NoteLimits.mediaItems)
+          problems.push(`${at} has ${block.items.length} items; keep it to ${NoteLimits.mediaItems}.`)
+        block.items.forEach((item, i) => {
+          optional(`${at}, item ${i + 1}'s title`, item.title, NoteLimits.mediaTitleChars)
+          optional(`${at}, item ${i + 1}'s caption`, item.caption, NoteLimits.captionChars)
+        })
+        return
+      case "Ask":
+        return optional(`${at}'s text`, block.text, NoteLimits.askChars)
+      case "When":
+        return long(`${at}'s text`, block.text, NoteLimits.whenChars)
+      case "Link": {
+        if (block.reason.trim() === "")
+          problems.push(`${at} has no reason. Every link says, in your words, why it's here.`)
+        else long(`${at}'s reason`, block.reason, NoteLimits.reasonChars)
+        optional(`${at}'s title`, block.title, NoteLimits.linkTitleChars)
+        const url = linkUrlProblem(block.url)
+        if (url !== undefined) problems.push(`${at}'s url ${url}.`)
+        return
+      }
+      case "Workstreams":
+        return
+    }
+  })
+  return problems
 }

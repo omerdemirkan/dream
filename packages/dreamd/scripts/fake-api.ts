@@ -37,6 +37,9 @@ import {
   type MediaRef,
   mediaKind,
   MessageId,
+  type NoteBlock,
+  noteProblems,
+  nowFromNote,
   type QuestionMessage,
   NotFound,
   type ProjectId,
@@ -46,6 +49,7 @@ import {
   SandboxAuth,
   SandboxRpcs,
   type StatusCard,
+  type StatusNote,
   Unauthorized,
   UpstreamFailure,
   type UsageSnapshot,
@@ -424,9 +428,47 @@ const Handlers = SandboxRpcs.toLayer(
       UpdateStatus: (payload) =>
         log("UpdateStatus", encode(SandboxRpcs.requests.get("UpdateStatus")!.payloadSchema, payload)).pipe(
           Effect.andThen(DateTime.now),
+          // The note as the ProjectDO keeps it, roughly: its limits are checked, its media taken as uploaded, and
+          // `now` follows its line. Asks aren't checked against Chat here.
+          Effect.tap(() => {
+            const problems = payload.note ? noteProblems(payload.note) : []
+            return problems.length === 0
+              ? Effect.void
+              : Effect.fail(
+                  new InvalidRequest({
+                    message: `Nothing changed; the note can't be pinned yet:\n- ${problems.join("\n- ")}`
+                  })
+                )
+          }),
           Effect.flatMap((now) =>
             Ref.updateAndGet(status, (card) => {
-              const now_ = clear(payload.now, card.now)
+              const note: StatusNote | undefined =
+                payload.note === null
+                  ? undefined
+                  : payload.note === undefined
+                    ? card.note
+                    : {
+                        ...(nowFromNote(payload.note) === undefined ? {} : { line: nowFromNote(payload.note)! }),
+                        ...(payload.note.quiet === true ? { quiet: true } : {}),
+                        blocks: (payload.note.blocks ?? []).map(
+                          (block): NoteBlock =>
+                            block._tag === "Media"
+                              ? {
+                                  ...block,
+                                  items: block.items.map((item) => ({
+                                    ...item,
+                                    media: uploads.get(item.media) ?? fakeRef(item.media)
+                                  }))
+                                }
+                              : block
+                        ),
+                        writtenAt: now
+                      }
+              const fromNote =
+                payload.note !== undefined && payload.note !== null && payload.now === undefined
+                  ? (nowFromNote(payload.note) ?? null)
+                  : payload.now
+              const now_ = clear(fromNote, card.now)
               const justDid = clear(payload.justDid, card.justDid)
               const next = clear(payload.next, card.next)
               return {
@@ -437,7 +479,9 @@ const Handlers = SandboxRpcs.toLayer(
                 updatedAt: now,
                 ...(now_ === undefined ? {} : { now: now_ }),
                 ...(justDid === undefined ? {} : { justDid }),
-                ...(next === undefined ? {} : { next })
+                ...(next === undefined ? {} : { next }),
+                ...(card.workstreams === undefined ? {} : { workstreams: card.workstreams }),
+                ...(note === undefined ? {} : { note })
               }
             })
           )

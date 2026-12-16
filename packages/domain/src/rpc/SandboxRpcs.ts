@@ -48,6 +48,7 @@ import { MediaContentType, MediaRef, MediaUploadTarget } from "../Media.ts"
 import { AccessMessage, AccessRequest, Message, QuestionMessage, TextMessage } from "../Message.ts"
 import { ProgressText, ProjectPhase } from "../Project.ts"
 import { Relay, RelaySource, RelayTarget } from "../Relay.ts"
+import { NoteInput } from "../Note.ts"
 import { Milestone, StatusCard } from "../Status.ts"
 import { TurnUsage, UsageLimitStanding, UsageSnapshot } from "../Usage.ts"
 import { TaskReport, Wake, WakeTask, WakeWhen } from "../Wake.ts"
@@ -208,6 +209,10 @@ export class SandboxRpcs extends RpcGroup.make(
    * [--just-did …] [--next …] [--media file…] [--milestones milestones.json]`.
    * `--now ""` clears a line. `milestones` replaces the whole list.
    * Title, kind and icon describe the project on Home.
+   *
+   * `note` backs `dream note`: the whole note at once (Note.ts), checked against `NoteLimits`; `null` removes it, and
+   * a note with no line pins nothing. Unless `now` is given too, `now` becomes the note's line (or goes, when it pins
+   * nothing). Fails with `InvalidRequest` saying what to change. Added December 2026.
    */
   Rpc.make("UpdateStatus", {
     payload: {
@@ -219,7 +224,8 @@ export class SandboxRpcs extends RpcGroup.make(
       justDid: Patch(Schema.String),
       next: Patch(Schema.String),
       media: Schema.optionalKey(Schema.Array(MediaId)),
-      milestones: Schema.optionalKey(Schema.Array(Milestone))
+      milestones: Schema.optionalKey(Schema.Array(Milestone)),
+      note: Patch(NoteInput)
     },
     success: StatusCard,
     error: Schema.Union([NotFound, InvalidRequest])

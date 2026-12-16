@@ -10,11 +10,14 @@ import {
   type EventId,
   isOpenAsk,
   type Message,
+  type MessageId,
   NotFound,
+  noteAsks,
   type Project,
   ProjectEvent,
   type StatusCard,
-  type UsageLimits
+  type UsageLimits,
+  withoutClosedAsks
 } from "@dream/domain"
 import { Clock, Context, DateTime, Effect, Layer, Option, Semaphore } from "effect"
 import { Projects } from "../db/Projects.ts"
@@ -70,6 +73,13 @@ export class Core extends Context.Service<
     readonly project: Effect.Effect<Project, NotFound>
     readonly projectOption: Effect.Effect<Option.Option<Project>>
     readonly status: Effect.Effect<StatusCard>
+    /**
+     * The card as phones and the agent see it: the stored card, with the note's ask gone once its message is no
+     * longer open. The stored note keeps it, as the agent wrote it.
+     */
+    readonly shownStatus: Effect.Effect<StatusCard>
+    /** `card` as phones and the agent see it (see `shownStatus`). */
+    readonly shown: (card: StatusCard) => Effect.Effect<StatusCard>
     readonly sandbox: Effect.Effect<SandboxRecord>
     readonly usagePause: Effect.Effect<Option.Option<UsagePause>>
     /** The usage limits they set; empty when neither is set. */
@@ -117,6 +127,19 @@ export class Core extends Context.Service<
       const status = Effect.flatMap(store.getSingleton(...Singletons.status), (found) =>
         Option.match(found, { onNone: () => Effect.map(DateTime.now, initialStatus), onSome: Effect.succeed })
       )
+      const shown = (card: StatusCard) =>
+        Effect.gen(function* () {
+          if (card.note === undefined) return card
+          const asks = noteAsks(card.note)
+          if (asks.length === 0) return card
+          const open = new Set<MessageId>()
+          for (const id of asks) {
+            const message = yield* store.message(id)
+            if (Option.isSome(message) && isOpenAsk(message.value)) open.add(id)
+          }
+          return { ...card, note: withoutClosedAsks(card.note, (id) => open.has(id)) }
+        })
+      const shownStatus = Effect.flatMap(status, shown)
       const sandbox = Effect.map(
         store.getSingleton(...Singletons.sandbox),
         Option.getOrElse(() => emptySandbox)
@@ -165,7 +188,7 @@ export class Core extends Context.Service<
       const saveStatus = (next: StatusCard) =>
         Effect.gen(function* () {
           yield* store.putSingleton(...Singletons.status, next)
-          yield* live.publish(ProjectEvent.cases.StatusChanged.make({ status: next }))
+          yield* live.publish(ProjectEvent.cases.StatusChanged.make({ status: yield* shown(next) }))
           yield* reproject
         })
 
@@ -215,7 +238,7 @@ export class Core extends Context.Service<
               }
             : rest
           yield* store.putSingleton(...Singletons.status, next)
-          yield* live.publish(ProjectEvent.cases.StatusChanged.make({ status: next }))
+          yield* live.publish(ProjectEvent.cases.StatusChanged.make({ status: yield* shown(next) }))
           yield* reproject
         })
 
@@ -238,6 +261,12 @@ export class Core extends Context.Service<
           yield* store.updateMessage(message)
           yield* live.publish(ProjectEvent.cases.MessageChanged.make({ message }))
           if (message._tag !== "Text") yield* reproject
+          // The note's ask for it stops showing once it's answered, connected, declined or withdrawn.
+          if (message._tag !== "Text" && message.state._tag !== "Open") {
+            const card = yield* status
+            if (card.note !== undefined && noteAsks(card.note).includes(message.id))
+              yield* live.publish(ProjectEvent.cases.StatusChanged.make({ status: yield* shown(card) }))
+          }
         })
 
       const enqueue = (event: AgentEvent) =>
@@ -252,7 +281,7 @@ export class Core extends Context.Service<
         const recent = yield* store.messagesBefore(undefined, SnapshotMessages)
         return ProjectEvent.cases.Snapshot.make({
           project: current,
-          status: yield* status,
+          status: yield* shownStatus,
           messages: [...recent.messages].reverse(),
           hasEarlierMessages: recent.hasEarlier,
           working: (yield* sandbox).working,
@@ -264,6 +293,8 @@ export class Core extends Context.Service<
         project,
         projectOption,
         status,
+        shownStatus,
+        shown,
         sandbox,
         usagePause,
         usageLimits,

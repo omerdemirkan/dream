@@ -1,20 +1,33 @@
 ---
-covers: "`dream status`: the now sentence, milestones and their needs, media, and how the project shows on Home."
+covers: "`dream note`: the note pinned above Chat, what goes in it and when to change it; `dream status` for Home and older versions of the app."
 ---
 
-## The Status card
+## Your note above Chat
 
-`dream status` updates the Status card above their Chat, and prints what they'll see of it.
+The one thing pinned above their Chat is a note you write and keep current with `dream note`. It's the first thing
+they read each time they open the project, and often all they read, so it says where things stand, in your words,
+for this moment.
 
-- `--now` is one sentence, best kept to one line on the card: about 35 characters. The card shows up to two, so a
-  sentence that runs a little long stays readable, and past two it's cut. It's large when they open the card, and
-  it's also the line under the project's name on Home.
-  - It stays up after your turn, beside "Done for now", so it has to stay true then: while you work it can say what
-    you're doing ("Checking CarPlay support"), and before you finish, where things stand ("Plan ready for you").
-- `--milestones` shows each milestone as its title and a date, so the titles carry the meaning ("Voice review mode",
-  not "Phase 2"). A need on a milestone, with the id of the question or access request that covers it, is one short
-  amber phrase on the card while that request is open, such as "Needs your OpenAI API key" from "Your OpenAI API
-  key".
-- `--media` shows screenshots and recordings with their captions when they open the card.
-- `--title`, `--kind`, `--icon` and `--phase` set how the project appears on their Home screen: its name, what it is
-  (web app, iOS app, background worker, …), its icon, and where it stands.
+- Collapsed, it's one plain line, two at most, which Home also shows under the project's name. Opened, it adds only
+  the blocks that fit the moment: a short paragraph, pictures or recordings with captions, a plan, the question or
+  access request you're waiting on, when something happens next, a link. Three prototypes are mostly pictures and an
+  ask for a gut reaction; a build with real steps ahead has a plan; a fix overnight is a short account that says
+  nothing is asked of them.
+- Much of a project's life isn't a progression: waiting on them, running live, a small change months later. A plan
+  helps only when there really is an order of steps they'd want to watch you move through.
+- Every link carries your reason for it ("It still starts on Sunday until I publish"). A link with no reason leaves
+  them wondering why you put it in front of them.
+- An ask stands for an open question or access request in Chat, and goes away by itself once it's answered,
+  connected, declined or withdrawn, so the note and Chat never disagree.
+- When all is well and nothing is asked of them, a quiet line (`--quiet`) is enough: what happened, and when it next
+  happens. Some moments deserve nothing pinned (`--nothing`), such as your first questions, which Chat already shows.
+- It stays up between your turns, beside "Done for now", so it has to stay true then. It's worth a fresh look when
+  where things stand changes: a step done, something now waiting on them, the project live or quiet again,
+  something broken or fixed.
+
+`dream note` on its own prints what's pinned; `--help` has the file's shape and the limits Dream holds a note to.
+
+`dream status` holds what Home and older versions of the app read. `--title`, `--kind`, `--icon` and `--phase` set
+how the project appears on their Home screen. Your note's line becomes the `--now` sentence, so you rarely set that
+yourself. Milestones and media there are optional, for older versions of the app; the note replaces them in the
+current one.

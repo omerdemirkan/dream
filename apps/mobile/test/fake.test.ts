@@ -6,7 +6,7 @@
 import { type MessageId, type ProjectId, RequestId, type WorkstreamId } from "@dream/domain"
 import * as Fx from "@dream/domain/fixtures"
 import { assert, describe, it } from "@effect/vitest"
-import { Clock, DateTime, Effect, Fiber, Layer, Option, Redacted, Stream, SubscriptionRef } from "effect"
+import { Clock, DateTime, Effect, Fiber, Layer, Option, Redacted, Result, Stream, SubscriptionRef } from "effect"
 import { Reactivity } from "effect/reactivity"
 import { Socket } from "effect/socket"
 import { TestClock } from "effect/testing"
@@ -226,6 +226,49 @@ describe("fixtures backend through the app's services", () => {
         const row = messages.find((m) => m.id === "msg_unsupported")
         assert.strictEqual(row?._tag, "Text")
         assert.strictEqual(row?._tag === "Text" ? row.text : undefined, unsupportedText)
+      })
+    )
+  )
+
+  it.effect("puts the agent's note in each of the mock's states, with now and Home's line from it", () =>
+    run(
+      Effect.gen(function* () {
+        yield* signIn
+        const app = yield* AppClient
+        const backend = yield* FakeBackend
+        const states = yield* ProjectStates
+        for (const state of Fx.NoteStates) {
+          yield* backend.scenario(`note-${state}`)
+          const scene = Fx.notes[state]
+          const shown = yield* states.state(scene.projectId).pipe(
+            Stream.filterMap((s) =>
+              Option.isSome(s) && s.value.status.note !== undefined ? Result.succeed(s.value) : Result.failVoid
+            ),
+            Stream.take(1),
+            Stream.runHead,
+            Effect.map(Option.getOrThrow)
+          )
+          const note = shown.status.note!
+          assert.strictEqual(note.line, scene.note.line, state)
+          assert.deepStrictEqual(
+            note.blocks.map((b) => b._tag),
+            scene.note.blocks.map((b) => b._tag),
+            state
+          )
+          assert.strictEqual(shown.status.now, scene.note.line, state)
+          const row = (yield* app.ListProjects()).find((p) => p.project.id === scene.projectId)
+          assert.strictEqual(row?.project.headline, scene.note.line, state)
+          // Every ask stands for a question or access request that's open in this world.
+          for (const block of note.blocks)
+            if (block._tag === "Ask") {
+              const asked = shown.messages.find((m) => m.id === block.messageId)
+              assert.strictEqual(asked && asked._tag !== "Text" ? asked.state._tag : undefined, "Open", state)
+            }
+          if (state === "workstreams")
+            assert.isAtLeast(shown.status.workstreams?.filter((w) => w.state === "active").length ?? 0, 2)
+          if (state === "paused") assert.isDefined(shown.status.pausedUntil)
+          if (state === "shipped-tweak") assert.strictEqual(shown.status.phase, "live")
+        }
       })
     )
   )

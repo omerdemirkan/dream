@@ -17,8 +17,6 @@ services:
         value: ZY6RS9293V
       - name: DREAM_GOOGLE_IOS_CLIENT_ID
         value: 83583994168-spbq6nhfhqv23uj17ua11kt9018k62gv.apps.googleusercontent.com
-      - name: CI
-        value: "1"
   # The UI mocks (mocks/deck-v3.html is the locked design; mocks/screens holds the directions shown to the
   # founder). Start it to look at one or to show one: `ns services start mocks`, then `ns preview 4173 /deck-v3.html`.
   - name: mocks
