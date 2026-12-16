@@ -117,11 +117,16 @@ export const DaemonServer = Layer.unwrap(
 // The CLI socket
 // ---------------------------------------------------------------------------
 
-/** Calls only dreamd makes. */
+/**
+ * Calls only dreamd makes: the socket refuses them, so nothing else running in the sandbox can report a turn, its
+ * usage or what it's doing, or keep the machine up, in dreamd's name. Every `SandboxRpcs` call documented as
+ * "dreamd only" belongs here.
+ */
 export const dreamdOnly: ReadonlySet<string> = new Set([
   "ReportTurn",
   "ReportUsage",
   "ReportTask",
+  "ReportProgress",
   "StayAwake",
   "Sleep"
 ])
