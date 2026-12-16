@@ -17,7 +17,11 @@ import {
   type MediaId,
   type MediaRef,
   type Message,
+  type NoteBlock,
+  type NoteInput,
+  noteProblems,
   NotFound,
+  nowFromNote,
   ProjectLiveRpcs,
   type QuestionAnswer,
   QuestionMessage,
@@ -27,6 +31,7 @@ import {
   SandboxAuth,
   SandboxRpcs,
   type StatusCard,
+  type StatusNote,
   TextMessage,
   threadRefOf,
   type Wake,
@@ -708,6 +713,68 @@ export const AgentHandlers = SandboxRpcs.toLayer(
       return value === null || value === "" ? (rest as StatusCard) : { ...rest, [key]: value }
     }
 
+    /**
+     * The note the agent sent, checked and with its media resolved, or `InvalidRequest` listing everything to change:
+     * the limits (`noteProblems`), and what only Dream can check, that the media are this project's uploads, that the
+     * ask stands for an open question or access request here, and that there are workstreams to show.
+     */
+    const noteFrom = (input: NoteInput, status: StatusCard, now: DateTime.Utc) =>
+      Effect.gen(function* () {
+        const problems = [...noteProblems(input)]
+        const blocks: Array<NoteBlock> = []
+        for (const [index, block] of (input.blocks ?? []).entries()) {
+          const at = `Block ${index + 1} (${block._tag})`
+          if (block._tag === "Media") {
+            const items: Array<Extract<NoteBlock, { _tag: "Media" }>["items"][number]> = []
+            for (const item of block.items) {
+              const resolved = yield* resolveMedia([item.media]).pipe(
+                Effect.map((refs) => refs[0]),
+                Effect.catchTag("InvalidRequest", (error) =>
+                  Effect.sync(() => {
+                    problems.push(`${at}: ${error.message}`)
+                    return undefined
+                  })
+                )
+              )
+              if (resolved !== undefined) items.push({ ...item, media: resolved })
+            }
+            blocks.push({ _tag: "Media", items })
+            continue
+          }
+          if (block._tag === "Ask") {
+            const found = yield* core.message(block.messageId)
+            if (Option.isNone(found)) {
+              problems.push(`${at} points at ${block.messageId}, which isn't a message in this project.`)
+            } else if (found.value._tag === "Text") {
+              problems.push(
+                `${at} points at ${block.messageId}, a message; an ask stands for a question (\`dream ask\`) or an access request (\`dream access\`).`
+              )
+            } else if (found.value.state._tag !== "Open") {
+              problems.push(
+                `${at} points at ${block.messageId}, which is already ${found.value.state._tag.toLowerCase()}; an ask stands only for one that's still open.`
+              )
+            }
+          }
+          if (block._tag === "Workstreams" && !(status.workstreams ?? []).some((w) => w.state === "active")) {
+            problems.push(`${at} would show nothing: no workstream is active (\`dream work start\`).`)
+          }
+          blocks.push(block)
+        }
+        if (problems.length > 0) {
+          return yield* new InvalidRequest({
+            message: `Nothing changed; the note can't be pinned yet:\n- ${problems.join("\n- ")}`
+          })
+        }
+        const line = nowFromNote(input)
+        const note: StatusNote = {
+          ...(line === undefined ? {} : { line }),
+          ...(input.quiet === true ? { quiet: true } : {}),
+          blocks,
+          writtenAt: now
+        }
+        return note
+      })
+
     const findWorkstream = (id: WorkstreamId) =>
       Effect.gen(function* () {
         const status = yield* core.status
@@ -991,7 +1058,7 @@ export const AgentHandlers = SandboxRpcs.toLayer(
           }
         }),
 
-      GetStatus: () => core.status,
+      GetStatus: () => core.shownStatus,
 
       UpdateStatus: (patch) =>
         Effect.gen(function* () {
@@ -1005,6 +1072,15 @@ export const AgentHandlers = SandboxRpcs.toLayer(
           status = patchStatus(status, "next", patch.next)
           if (patch.media !== undefined) status = { ...status, media: yield* resolveMedia(patch.media) }
           if (patch.milestones !== undefined) status = { ...status, milestones: patch.milestones }
+          if (patch.note === null) {
+            const { note: _, ...rest } = status
+            status = rest
+          } else if (patch.note !== undefined) {
+            const note = yield* noteFrom(patch.note, status, now)
+            status = { ...status, note }
+            // Home and older apps read `now`: the note's line, unless the agent said otherwise.
+            if (patch.now === undefined) status = patchStatus(status, "now", nowFromNote(note) ?? null)
+          }
           status = { ...status, updatedAt: now }
 
           const headline = status.now ?? status.justDid
@@ -1032,7 +1108,7 @@ export const AgentHandlers = SandboxRpcs.toLayer(
           }
           yield* core.saveStatus(status)
           yield* core.saveProject(next)
-          return status
+          return yield* core.shown(status)
         }),
 
       StartLiveActivity: ({ content }) => notifier.startLive(content),
