@@ -281,6 +281,12 @@ export class PlanSwitcher extends Context.Service<
           yield* clearRecord
           yield* core.saveProject(next)
           yield* endPause
+          // The old plan had turned it away (`PlanRefusals`): that's over for this project, and so is the notice.
+          const refused = yield* store.getSingleton(...Singletons.planRefused)
+          if (Option.isSome(refused)) {
+            yield* store.clearSingleton(Singletons.planRefused[0])
+            if (refused.value.notificationId !== undefined) yield* notifier.withdraw([refused.value.notificationId])
+          }
           const tasks = yield* moveTasks(from, to)
           const recent = yield* store.messagesBefore(undefined, ChatShown.messages * 2)
           yield* core.enqueue(

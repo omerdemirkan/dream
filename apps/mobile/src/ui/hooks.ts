@@ -20,7 +20,7 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 import type { HostInstance } from "react-native"
 import { KeyboardController, KeyboardEvents } from "react-native-keyboard-controller"
 import type { ProjectState } from "../data/projectState.ts"
-import { connectedPlans, planMissing } from "../data/plans.ts"
+import { connectedPlans, isStopped, planMissing, planWaiting, planWaitNote } from "../data/plans.ts"
 import { randomUuid } from "../data/Session.ts"
 import { archivedProjectsAtom, modelConnectionsAtom, projectAtom, projectsAtom } from "../state/atoms.ts"
 import { askPushAtom, focusAtom } from "../state/ui.ts"
@@ -38,6 +38,15 @@ export function useConnectedPlans(): ReadonlyArray<ModelProvider> {
 export function usePlanMissing(harness: Harness | undefined): boolean {
   const connections = Option.getOrUndefined(AsyncResult.value(useAtomValue(modelConnectionsAtom)))
   return harness !== undefined && planMissing(connections, harness)
+}
+
+/** Why a project on `harness` waits for its plan, and what Chat says about it; nothing when it doesn't wait. */
+export function usePlanWait(harness: Harness | undefined) {
+  const connections = Option.getOrUndefined(AsyncResult.value(useAtomValue(modelConnectionsAtom)))
+  if (harness === undefined || connections === undefined) return undefined
+  const reason = planWaiting(connections, harness)
+  const note = planWaitNote(connections, harness)
+  return reason === undefined || note === undefined ? undefined : { stopped: isStopped(reason), note }
 }
 
 export function useNow(everyMs = 30_000) {

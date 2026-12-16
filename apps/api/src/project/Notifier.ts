@@ -12,6 +12,7 @@ import {
   type Message,
   type NotificationCategory,
   type NotificationId,
+  type ProjectId,
   PushData,
   UpstreamFailure
 } from "@dream/domain"
@@ -53,6 +54,8 @@ export class Notifier extends Context.Service<
     ) => Effect.Effect<{ readonly devices: number; readonly failures: ReadonlyArray<string> }>
     /** Says a usage limit they set paused the project; tapping it opens the project's usage sheet. */
     readonly alertUsage: (id: NotificationId, body: string) => Effect.Effect<void>
+    /** Says something about the project as a whole (its plan stopped working); tapping it opens the project. */
+    readonly alertProject: (id: NotificationId, body: string) => Effect.Effect<void>
     readonly withdraw: (ids: ReadonlyArray<NotificationId>) => Effect.Effect<void>
     /** Withdraws every notification sent for a message (answered, withdrawn, connected, declined). */
     readonly withdrawFor: (message: Message) => Effect.Effect<void>
@@ -176,7 +179,16 @@ export class Notifier extends Context.Service<
         return { devices: sent, failures }
       })
 
-      const alertUsage = Effect.fn("Notifier.alertUsage")(function* (id: NotificationId, body: string) {
+      const alertUsage = (id: NotificationId, body: string) =>
+        alertWith(id, body, (projectId) => PushData.cases.OpenUsage.make({ projectId, notificationId: id }))
+      const alertProject = (id: NotificationId, body: string) =>
+        alertWith(id, body, (projectId) => PushData.cases.OpenProject.make({ projectId, notificationId: id }))
+
+      const alertWith = Effect.fn("Notifier.alert")(function* (
+        id: NotificationId,
+        body: string,
+        data: (projectId: ProjectId) => PushData
+      ) {
         const project = yield* core.project.pipe(Effect.orDie)
         const sentAt = yield* DateTime.now
         yield* store.putNotification({ id, sentAt })
@@ -191,7 +203,7 @@ export class Notifier extends Context.Service<
               body,
               category: "message",
               threadId: project.id,
-              data: PushData.cases.OpenUsage.make({ projectId: project.id, notificationId: id })
+              data: data(project.id)
             })
             .pipe(
               Effect.flatMap(forget(token, "apns")),
@@ -346,6 +358,7 @@ export class Notifier extends Context.Service<
 
       return Notifier.of({
         alertUsage,
+        alertProject,
         notify,
         alertApp,
         withdraw,

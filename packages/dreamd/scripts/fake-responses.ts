@@ -2,7 +2,9 @@
  * A stand-in for the ChatGPT backend's Responses API, for running Codex turns
  * without a ChatGPT account. Every request gets the reply "hi there" with
  * rate-limit headers (five-hour window 42.5% used, weekly 12%), or, with
- * MODE=limit, a 429 usage-limit error with the five-hour window full. A prompt
+ * MODE=limit, a 429 usage-limit error with the five-hour window full. The modes that turn the plan away answer as
+ * the ChatGPT backend does when it won't serve the account: MODE=no-plan, a 429 `usage_not_included` (the plan
+ * doesn't include Codex, as after a subscription ends), MODE=unauthorized a 401 and MODE=forbidden a 403. A prompt
  * containing `SPAWN: <json>` first gets a `spawn_agent` call with that input
  * (say `{"task_name":"check","message":"say hi","model":"gpt-6-luna","reasoning_effort":"low"}`),
  * which needs a model with Codex's multi-agent tools (the gpt-6 family), and
@@ -20,7 +22,7 @@
  * agent's own requests 1,000 input (600 of it cached) and 10 output (4 reasoning); a subagent's (Codex told it
  * it isn't the root agent) 50,000 input (40,000 cached) and 5,000 output (2,000 reasoning).
  *
- *   MODE=ok|limit node packages/dreamd/scripts/fake-responses.ts [port]     (default 18788)
+ *   MODE=ok|limit|no-plan|unauthorized|forbidden node packages/dreamd/scripts/fake-responses.ts [port]   (default 18788)
  *
  * Point dreamd at it with DREAM_CODEX_BASE_URL=http://127.0.0.1:<port>/backend-api/codex.
  * It prints each request's path, model and reasoning effort, whether the
@@ -38,7 +40,8 @@ const personaOf = (raw: string): "agent" | "task" | undefined =>
       : undefined
 
 const port = Number(process.argv[2] ?? 18788)
-const mode = process.env.MODE === "limit" ? "limit" : "ok"
+const modes = ["ok", "limit", "no-plan", "unauthorized", "forbidden"] as const
+const mode = modes.find((m) => m === process.env.MODE) ?? "ok"
 
 const rateLimits = () => {
   const now = Math.floor(Date.now() / 1000)
@@ -257,6 +260,14 @@ createServer((request, response) => {
           }
         })
       )
+    } else if (mode === "no-plan") {
+      response.writeHead(429, { "content-type": "application/json" })
+      response.end(
+        JSON.stringify({ error: { type: "usage_not_included", message: "Codex isn't included in this plan." } })
+      )
+    } else if (mode === "unauthorized" || mode === "forbidden") {
+      response.writeHead(mode === "unauthorized" ? 401 : 403, { "content-type": "application/json" })
+      response.end(JSON.stringify({ detail: "You do not have an active ChatGPT subscription." }))
     } else {
       response.writeHead(200, { "content-type": "text/event-stream", ...rateLimits() })
       response.end(

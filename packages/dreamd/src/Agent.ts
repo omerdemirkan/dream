@@ -30,10 +30,23 @@
  * starts the next turn, as does work that stopped before dreamd started. One exception keeps a loop from forming: a
  * turn started only by such an event whose own background work is stopped past a limit again holds that news for
  * the next turn something else starts.
+ *
+ * A turn the provider turned away (the plan no longer includes the harness, or the sign-in no longer works; see
+ * `harness/Refusal.ts`) won't run however often it's tried. Its events go back in the queue uncounted, Dream hears
+ * why (`ReportTurn`'s `refused`, which stops the project and tells them), and no turn starts until something new
+ * arrives from them or from Dream: `PlanReconnected` when they connect the plan again. `plan-refused.json` keeps
+ * that across a restart.
  */
 import { renderSteerPrompt, renderTurnPrompt } from "@dream/agent-context"
 import { randomUUID } from "node:crypto"
-import { type AgentEvent, EventId, type ModelProvider, type TurnState, type UsageWindow } from "@dream/domain"
+import {
+  type AgentEvent,
+  EventId,
+  Harness as HarnessName,
+  type ModelProvider,
+  type TurnState,
+  type UsageWindow
+} from "@dream/domain"
 import {
   Cause,
   Clock,
@@ -104,6 +117,26 @@ const LastTurnFile = Schema.Struct({
   weekly: Schema.optionalKey(Schema.Struct({ before: Schema.Finite, after: Schema.Finite }))
 })
 
+/**
+ * A refusal that holds the project (`plan-refused.json`): on which harness, since when, and the events queued then,
+ * which are what it holds. Something queued after them starts a turn.
+ */
+const RefusalFile = Schema.Struct({
+  harness: HarnessName,
+  at: Schema.DateTimeUtc,
+  held: Schema.Array(EventId)
+})
+
+/** Whether `state` has something new since the refusal that held `held`: from them or from Dream, not dreamd's own. */
+export const newSinceRefusal =
+  (held: ReadonlyArray<EventId>) =>
+  (state: InboxState): boolean => {
+    const before = new Set<string>(held)
+    return state.entries.some(
+      (entry) => entry.state === "queued" && !before.has(entry.event.id) && !agentOnly(entry.event)
+    )
+  }
+
 /** The weekly window's rise across a turn, when both readings are of the same window (it didn't reset meanwhile). */
 const weeklyRise = (before: UsageWindow | undefined, after: UsageWindow | undefined) => {
   if (before === undefined || after === undefined) return undefined
@@ -133,6 +166,7 @@ const wokenBy = (events: ReadonlyArray<AgentEvent>): string => {
     MachineMoved: "a machine move",
     PlanSwitching: "a move to another plan",
     PlanSwitched: "a move to another plan",
+    PlanReconnected: "their plan working again",
     AppNotificationsHeld: "notifications held back",
     BackgroundStopped: "stopped background work"
   }
@@ -180,6 +214,7 @@ export class Agent extends Context.Service<
       const path = yield* Path.Path
       const provider: ModelProvider = harness.name === "claude-code" ? "claude" : "chatgpt"
       const lastTurnFile = JsonFile.make(LastTurnFile, path.join(config.stateDir, "last-turn.json"))
+      const refusalFile = JsonFile.make(RefusalFile, path.join(config.stateDir, "plan-refused.json"))
       const onDisk = <A, E>(effect: Effect.Effect<A, E, FileSystem.FileSystem | Path.Path>) =>
         effect.pipe(Effect.provideService(FileSystem.FileSystem, fs), Effect.provideService(Path.Path, path))
       /** The weekly window as the running turn's first model call left it. */
@@ -252,6 +287,39 @@ export class Agent extends Context.Service<
           yield* Effect.raceFirst(Effect.sleep(remaining), waitFor(hasQueuedReset))
         }
         yield* Ref.update(usage, ({ limit: _, ...rest }) => rest)
+      })
+
+      const clearRefusal = fs
+        .remove(refusalFile.path, { force: true })
+        .pipe(Effect.catch((error) => Effect.logWarning("Couldn't clear the plan's refusal", { error: error.message })))
+
+      /** After the provider turned the plan away, start no turn until something new arrives (see above). */
+      const waitOutRefusal = Effect.gen(function* () {
+        const saved = yield* onDisk(refusalFile.read).pipe(
+          Effect.catch((error) =>
+            Effect.logWarning("Couldn't read the plan's refusal", { error: error.message }).pipe(
+              Effect.as(Option.none<typeof RefusalFile.Type>())
+            )
+          )
+        )
+        if (Option.isNone(saved)) return
+        // The project moved to another plan since: that one hasn't turned anything away.
+        if (saved.value.harness === harness.name) {
+          yield* Effect.logInfo("The provider turned the plan away; waiting for something new before another turn", {
+            since: DateTime.formatIso(saved.value.at)
+          })
+          yield* waitFor(newSinceRefusal(saved.value.held))
+        }
+        yield* clearRefusal
+      })
+
+      /** Keep the refusal, so the wait outlasts a restart. */
+      const holdForRefusal = Effect.gen(function* () {
+        const state = yield* inbox.state
+        const held = state.entries.filter((entry) => entry.state === "queued").map((entry) => entry.event.id)
+        yield* onDisk(refusalFile.write({ harness: harness.name, at: yield* DateTime.now, held })).pipe(
+          Effect.catch((error) => Effect.logError("Couldn't keep the plan's refusal", { error: error.message }))
+        )
       })
 
       /** Hand events that arrive mid-turn to the turn, until it can't take them. */
@@ -390,7 +458,9 @@ export class Agent extends Context.Service<
         // Events count as handled once the agent has started on them; otherwise they go to the next turn.
         const requeue = !completed && result?.progressed !== true
         const limited = result?.usage.limit !== undefined
-        yield* inbox.release(ids, requeue ? "retry" : "done")
+        const refused = result?.refused
+        // Turned away, they didn't fail the turn: they wait for the plan without counting toward being dropped.
+        yield* inbox.release(ids, requeue ? (refused === undefined ? "retry" : "untake") : "done")
 
         if (result?.backgroundStopped !== undefined) {
           const again =
@@ -403,7 +473,8 @@ export class Agent extends Context.Service<
         if (Object.keys(reading).length > 0) {
           yield* api.reportUsage(Usage.toSnapshot(provider, reading, yield* DateTime.now))
         }
-        yield* api.reportTurn("finished", ids, result?.turnUsage, yield* machine.end(window))
+        yield* api.reportTurn("finished", ids, result?.turnUsage, yield* machine.end(window), refused)
+        if (refused !== undefined) yield* holdForRefusal
         yield* keepLastTurn(startedAt, result, reading)
         yield* Ref.set(running, false)
         yield* Ref.set(lastTurnEndedMs, Option.some(yield* Clock.currentTimeMillis))
@@ -416,6 +487,14 @@ export class Agent extends Context.Service<
         if (Exit.isFailure(exit)) {
           yield* Effect.logError("The turn couldn't run", exit.cause)
           yield* log.note("dream", "error", `The turn couldn't run: ${Cause.pretty(exit.cause).split("\n")[0]}`)
+        } else if (refused !== undefined) {
+          yield* Effect.logWarning("The provider turned the plan away", { error: refused.message, requeue })
+          yield* log.note(
+            "dream",
+            "error",
+            `The provider turned the turn away after ${took} (${refused.problem === "plan" ? "the plan" : "the sign-in"}): ` +
+              `${refused.message}. No turn starts until the plan works again.`
+          )
         } else if (TurnOutcome.$is("Failed")(exit.value.outcome)) {
           yield* Effect.logWarning("The turn failed", { error: exit.value.outcome.message, requeue, limited })
           yield* log.note("dream", "warn", `The turn failed after ${took}: ${exit.value.outcome.message}`)
@@ -425,8 +504,8 @@ export class Agent extends Context.Service<
         }
         // Look at the published app once the agent is done, unless more work is already waiting.
         if (completed && !limited && !hasQueued(yield* inbox.state)) yield* published.checkAfterTurn
-        // A limit is waited out before the next turn; other failures back off.
-        return requeue && !limited
+        // A limit is waited out before the next turn, and a refusal until something new comes; other failures back off.
+        return requeue && !limited && refused === undefined
       }).pipe(
         Effect.ensuring(
           Effect.gen(function* () {
@@ -444,6 +523,7 @@ export class Agent extends Context.Service<
         let failures = 0
         while (true) {
           yield* waitOutLimit
+          yield* waitOutRefusal
           yield* waitFor(hasQueued)
           // A limit they set on the project: what's queued waits until it's raised, cleared or over.
           yield* hold.released

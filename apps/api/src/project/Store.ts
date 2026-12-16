@@ -20,7 +20,9 @@ import {
   MachineMove,
   Message,
   MessageId,
+  ModelProvider,
   NotificationId,
+  PlanProblem,
   Project,
   RelayId,
   RelaySource,
@@ -171,6 +173,22 @@ export const UsagePause = Schema.Struct({
 })
 export type UsagePause = typeof UsagePause.Type
 
+/**
+ * The provider turned this project's turns away on its plan (`ReportTurn`'s `refused`; `PlanRefusals.ts`): dreamd
+ * holds what it has until it hears `PlanReconnected`, which goes once the plan is connected again.
+ */
+export const PlanRefusedRecord = Schema.Struct({
+  provider: ModelProvider,
+  problem: PlanProblem,
+  /** The provider's words, for the log. */
+  message: Schema.String,
+  /** When the first turn was turned away. */
+  since: Schema.DateTimeUtc,
+  /** The notification that told them, withdrawn once the plan is back. */
+  notificationId: Schema.optionalKey(NotificationId)
+})
+export type PlanRefusedRecord = typeof PlanRefusedRecord.Type
+
 export const BrowserRecord = Schema.Struct({
   id: Schema.String,
   providerId: Schema.String,
@@ -293,6 +311,10 @@ export const migrations = Migrator.fromRecord({
     )`
     yield* sql`CREATE INDEX log_at ON log (at_ms)`
     yield* sql`CREATE TABLE trouble (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)`
+  }),
+  "0008_plan_refused": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`CREATE TABLE plan_refused (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)`
   })
 })
 
@@ -703,6 +725,7 @@ export class Store extends Context.Service<
           "mac",
           "usage_pause",
           "usage_limits",
+          "plan_refused",
           "owner_archived",
           "relays",
           "app_senders",
@@ -799,6 +822,8 @@ export const Singletons = {
   liveActivity: ["live_activity", LiveActivityRecord] as const,
   mac: ["mac", MacRecord] as const,
   usagePause: ["usage_pause", UsagePause] as const,
+  /** The provider turned its turns away on its plan, until the plan is connected again. */
+  planRefused: ["plan_refused", PlanRefusedRecord] as const,
   /** The usage limits they set on the project (`AppRpcs.SetUsageLimits`); absent when neither is set. */
   usageLimits: ["usage_limits", UsageLimits] as const,
   /** Deleted (`ProjectRpcs.Delete`): the tombstone `wipe` keeps. The table is older than the name. */

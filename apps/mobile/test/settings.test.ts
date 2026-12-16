@@ -101,6 +101,15 @@ describe("planRow", () => {
     const failed = planRow({ id: "mcn_c" as ModelConnectionId, provider: "claude", status: "failed" }, undefined, now)
     assert.strictEqual(failed.value, "Sign-in failed")
   })
+
+  it("says a plan the provider turned away stopped working", () => {
+    const ended = planRow(
+      { id: "mcn_g" as ModelConnectionId, provider: "chatgpt", status: "failed", problem: "plan" },
+      undefined,
+      now
+    )
+    assert.deepStrictEqual(ended, { title: "ChatGPT", value: "Stopped working", need: true })
+  })
 })
 
 describe("planPage", () => {
@@ -172,6 +181,21 @@ describe("planPage", () => {
     assert.strictEqual(expired.actions, "broken")
     assert.deepStrictEqual(expired.headline, { big: "Sign-in expired", need: true })
     assert.strictEqual(expired.about, "Your projects on Claude wait until you connect it again. Their work is kept.")
+  })
+
+  it("says why a plan the provider turned away stopped working, and offers Reconnect", () => {
+    const ended = planPage(
+      { id: "mcn_g" as ModelConnectionId, provider: "chatgpt", status: "failed", problem: "plan" },
+      undefined,
+      now
+    )
+    assert.strictEqual(ended.actions, "broken")
+    assert.deepStrictEqual(ended.headline, { big: "Stopped working", need: true })
+    assert.strictEqual(
+      ended.about,
+      "ChatGPT says your plan no longer includes Codex, which Dream runs your projects on. Once it’s renewed, " +
+        "connect it again. Your projects on ChatGPT wait until then, and their work is kept."
+    )
   })
 })
 

@@ -5,7 +5,8 @@
  */
 import type { DateTime } from "effect"
 import { type ReactNode, useEffect } from "react"
-import { type StyleProp, Text, type TextStyle, View } from "react-native"
+import { useRouter } from "expo-router"
+import { Pressable, type StyleProp, Text, type TextStyle, View } from "react-native"
 import Animated, {
   cancelAnimation,
   Easing,
@@ -17,10 +18,11 @@ import Animated, {
   withTiming
 } from "react-native-reanimated"
 import Svg, { Path } from "react-native-svg"
-import { timeLabel } from "../data/format.ts"
+import { providerName, timeLabel } from "../data/format.ts"
+import type { planWaitNote } from "../data/plans.ts"
 import { type ChatRow, elapsedLabel, type PresenceDot as Dot, type StateLine } from "../data/presence.ts"
 import { useNow } from "./hooks.ts"
-import { Tile } from "./kit.tsx"
+import { Dot as Mark, Tile } from "./kit.tsx"
 import { color } from "./theme.ts"
 
 const awake = "#5CCB8A"
@@ -264,9 +266,15 @@ function WorkingRow(props: {
 }
 
 /** The row at the bottom of Chat (A): typing dots, starting, working, or a quiet "Done for now". */
-export function ChatActivityRow(props: { readonly row: ChatRow }) {
+export function ChatActivityRow(props: {
+  readonly row: ChatRow
+  /** With `NoPlan`: why it waits and the ways on (`planWaitNote`). */
+  readonly planNote?: PlanWaitNote | undefined
+}) {
   const { row } = props
   switch (row._tag) {
+    case "NoPlan":
+      return props.planNote ? <NoPlanRow note={props.planNote} /> : null
     case "Sent":
       return (
         <Bubble label="Dream got your message">
@@ -307,6 +315,42 @@ export function ChatActivityRow(props: { readonly row: ChatRow }) {
         </View>
       )
   }
+}
+
+type PlanWaitNote = NonNullable<ReturnType<typeof planWaitNote>>
+
+/**
+ * The project waits for its plan: why, in Dream's words, with an amber dot, and the ways on under it. Connecting
+ * goes to the plan's sign-in; moving opens the usage sheet at its Plan page, where the move is asked for.
+ */
+function NoPlanRow(props: { readonly note: PlanWaitNote }) {
+  const router = useRouter()
+  const { note } = props
+  const link = (title: string, onPress: () => void) => (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}>
+      {({ pressed }) => (
+        <Text style={{ fontSize: 15, fontWeight: "600", color: color.need, opacity: pressed ? 0.5 : 1 }}>{title}</Text>
+      )}
+    </Pressable>
+  )
+  return (
+    <Bubble two wide label={note.text}>
+      <View style={{ marginTop: 6 }}>
+        <Mark kind="need" />
+      </View>
+      <View style={{ flexShrink: 1, gap: 10 }}>
+        <Text style={{ fontSize: 15, lineHeight: 21, color: color.t1 }}>{note.text}</Text>
+        <View style={{ flexDirection: "row", gap: 20 }}>
+          {link(`Connect ${providerName(note.connect)}`, () =>
+            router.push({ pathname: "/connect", params: { provider: note.connect } })
+          )}
+          {note.moveTo === undefined
+            ? null
+            : link(`Move to ${providerName(note.moveTo)}`, () => router.setParams({ sheet: "plans" }))}
+        </View>
+      </View>
+    </Bubble>
+  )
 }
 
 function Check(props: { readonly size: number; readonly double?: boolean }) {
