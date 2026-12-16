@@ -1117,11 +1117,14 @@ const noteCommand = Command.make(
     ),
     clear: Flag.Boolean("clear").pipe(
       Flag.withDescription(
-        "Remove the note altogether, so their app goes back to the Status card (`dream status`). To show nothing, use --nothing. --json prints the note alone, in the shape --file reads."
+        "Remove the note altogether, so their app goes back to the Status card (`dream status`). To show nothing, use --nothing."
       ),
       Flag.withDefault(false)
     ),
-    json
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the note alone as JSON, in the shape --file reads back (null when there's none)."),
+      Flag.withDefault(false)
+    )
   },
   (input) =>
     Effect.gen(function* () {
