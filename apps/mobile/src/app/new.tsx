@@ -37,7 +37,7 @@ import {
 } from "react-native"
 import { KeyboardAvoidingView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { caretAt, ideaToSend, insertAt, placeTake, type Selection, wordCountLabel } from "../data/draft.ts"
+import { caretAt, ideaToSend, insertAt, placeTake, type Selection } from "../data/draft.ts"
 import { draftOf, type Idea, ideas } from "../data/ideas.ts"
 import { longIdea } from "../fake/fixtures.ts"
 import { useDictation } from "../platform/dictation.ts"
@@ -346,9 +346,7 @@ export default function NewIdea() {
             </>
           ) : (
             <>
-              <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, color: color.t3 }}>
-                {wordCountLabel(text)}
-              </Text>
+              <View style={{ flex: 1 }} />
               <AdvancedButton changed={advanced.view.changed} onPress={advanced.show} />
             </>
           )}
