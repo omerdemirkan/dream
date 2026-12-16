@@ -17,13 +17,37 @@ import { ModelProvider, UsageSnapshot } from "./Usage.ts"
 export const ModelConnectionStatus = Schema.Literals(["pending", "connected", "expired", "failed"])
 export type ModelConnectionStatus = typeof ModelConnectionStatus.Type
 
+/**
+ * Why the provider turned a plan away when a turn tried to run on it:
+ * - `plan`: the plan behind the sign-in no longer includes the harness (a subscription that ended, or one moved to a
+ *   tier without it: ChatGPT's "To use Codex with your ChatGPT plan, upgrade to Plus", a 402 or 403);
+ * - `signIn`: the provider no longer takes the sign-in (a 401, a revoked token).
+ */
+export const PlanProblem = Schema.Literals(["plan", "signIn"])
+export type PlanProblem = typeof PlanProblem.Type
+
+/**
+ * A turn the provider turned away (`SandboxRpcs.ReportTurn`'s `refused`): why, and the provider's own words as the
+ * harness reported them, for the project's log. Added December 2026.
+ */
+export const PlanRefusal = Schema.Struct({
+  problem: PlanProblem,
+  message: Schema.String
+})
+export type PlanRefusal = typeof PlanRefusal.Type
+
 export const ModelConnection = Schema.Struct({
   id: ModelConnectionId,
   provider: ModelProvider,
   status: ModelConnectionStatus,
   connectedAt: Schema.optionalKey(Schema.DateTimeUtc),
   /** The most recent usage report from any of their sandboxes. */
-  usage: Schema.optionalKey(UsageSnapshot)
+  usage: Schema.optionalKey(UsageSnapshot),
+  /**
+   * With status `failed` or `expired`: the provider turned a turn away on it, and why (`PlanRefusal`). Absent for a
+   * sign-in that lapsed or never finished. Added December 2026; older apps show the status alone ("Sign-in failed").
+   */
+  problem: Schema.optionalKey(PlanProblem)
 })
 export type ModelConnection = typeof ModelConnection.Type
 

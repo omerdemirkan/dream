@@ -25,6 +25,9 @@
  *
  *   node packages/dreamd/scripts/fake-anthropic.ts [port]     (default 18789)
  *
+ * MODE=unauthorized answers every message with the 401 Anthropic sends for a token it no longer takes, and
+ * MODE=forbidden with a 403, as for an account the plan stopped covering.
+ *
  * Point Claude Code at it with ANTHROPIC_BASE_URL=http://127.0.0.1:<port> (in dreamd's sandbox, through the `env`
  * of ~/.claude/settings.json). It prints one JSON line per request, with the model and effort asked for, never the
  * Authorization header. `persona` says which of Dream's system prompts the request carries ("agent" or "task"), and
@@ -155,6 +158,8 @@ const bash = (command: string, background: boolean): Reply => ({
   stop: "tool_use"
 })
 
+const mode = process.env.MODE === "unauthorized" || process.env.MODE === "forbidden" ? process.env.MODE : "ok"
+
 createServer((request, response) => {
   const chunks: Array<Buffer> = []
   request.on("data", (chunk: Buffer) => chunks.push(chunk))
@@ -184,6 +189,18 @@ createServer((request, response) => {
       response
         .writeHead(404, { "content-type": "application/json" })
         .end(JSON.stringify({ type: "error", error: { type: "not_found_error", message: "fake" } }))
+      return
+    }
+    if (mode !== "ok") {
+      response.writeHead(mode === "unauthorized" ? 401 : 403, { "content-type": "application/json" }).end(
+        JSON.stringify({
+          type: "error",
+          error:
+            mode === "unauthorized"
+              ? { type: "authentication_error", message: "OAuth token has been revoked." }
+              : { type: "permission_error", message: "This account doesn't have access to Claude Code." }
+        })
+      )
       return
     }
     // A progress line (`scripts/progress-eval`): too long the first time, so the retry is exercised, then one that fits.

@@ -1,7 +1,7 @@
 /**
  * A person can connect both plans, Claude and ChatGPT, and each project runs on the one it was started on (its
  * harness). These say which plans are connected, which one a new idea goes to, and which projects wait because
- * their plan isn't connected (Dream holds their work until it is).
+ * their plan isn't connected or stopped working (Dream holds their work until it's connected again).
  */
 import {
   type Harness,
@@ -59,10 +59,66 @@ export const harnessToSend = (
 /** A plan their projects run on that isn't connected, for Home's banner: why, and how many projects wait. */
 export interface MissingPlan {
   readonly provider: ModelProvider
-  /** `expired`/`failed`: its sign-in stopped working; `removed`: they disconnected it. */
-  readonly reason: "expired" | "failed" | "removed"
+  /**
+   * `expired`/`failed`: its sign-in stopped working; `ended`: the provider said the plan no longer includes what Dream
+   * runs on it (a subscription that ended); `removed`: they disconnected it.
+   */
+  readonly reason: "expired" | "failed" | "ended" | "removed"
   /** The projects on it, which wait. */
   readonly waiting: ReadonlyArray<string>
+}
+
+/** Why a broken connection doesn't work, as `MissingPlan` says it. */
+const brokenReason = (connection: ModelConnection): "expired" | "failed" | "ended" =>
+  connection.problem === "plan" ? "ended" : connection.status === "expired" ? "expired" : "failed"
+
+/** What Dream runs on each plan, as the providers name it. */
+export const harnessName = (provider: ModelProvider) => (provider === "chatgpt" ? "Codex" : "Claude Code")
+
+/**
+ * Why a project on `harness` waits for its plan, or `undefined` when it doesn't: `removed` when the plan isn't
+ * there at all, else what broke it. Like `planMissing`, never while connections are loading or there are none.
+ */
+export const planWaiting = (
+  connections: ReadonlyArray<ModelConnection> | undefined,
+  harness: Harness
+): MissingPlan["reason"] | undefined => {
+  if (connections === undefined || !planMissing(connections, harness)) return undefined
+  const broken = connections.find(
+    (c) => c.provider === providerOf(harness) && (c.status === "expired" || c.status === "failed")
+  )
+  return broken === undefined ? "removed" : brokenReason(broken)
+}
+
+/** Whether a plan that's waited for is there but stopped working, rather than gone. */
+export const isStopped = (reason: MissingPlan["reason"] | undefined): boolean =>
+  reason !== undefined && reason !== "removed"
+
+/**
+ * What Chat says under a project that waits for its plan: why, in a sentence or two, and the ways on (connecting
+ * the plan again, or moving to their other plan when it's connected).
+ */
+export const planWaitNote = (
+  connections: ReadonlyArray<ModelConnection>,
+  harness: Harness
+): { readonly text: string; readonly connect: ModelProvider; readonly moveTo?: ModelProvider } | undefined => {
+  const reason = planWaiting(connections, harness)
+  if (reason === undefined) return undefined
+  const provider = providerOf(harness)
+  const name = providerName(provider)
+  const other = PlanOrder.find((p) => p !== provider && connectedPlans(connections).includes(p))
+  const why =
+    reason === "ended"
+      ? `${name} says your plan no longer includes ${harnessName(provider)}, which this project runs on, so it’s paused. Once it’s renewed, connect ${name} again`
+      : reason === "removed"
+        ? `${name} isn’t connected, so this project is paused. Connect it again`
+        : `Your ${name} sign-in ${reason === "expired" ? "expired" : "stopped working"}, so this project is paused. Connect ${name} again`
+  const or = other === undefined ? "." : `, or move the project to ${providerName(other)}.`
+  return {
+    text: `${why}${or} Nothing is lost.`,
+    connect: provider,
+    ...(other === undefined ? {} : { moveTo: other })
+  }
 }
 
 export const missingPlans = (
@@ -78,13 +134,7 @@ export const missingPlans = (
     // A sign-in under way isn't missing, and a plan nothing runs on needs no banner unless its sign-in broke.
     if (connections.some((c) => c.provider === provider && c.status === "pending")) return []
     if (broken === undefined && waiting.length === 0) return []
-    return [
-      {
-        provider,
-        reason: broken === undefined ? "removed" : broken.status === "expired" ? "expired" : "failed",
-        waiting
-      }
-    ]
+    return [{ provider, reason: broken === undefined ? "removed" : brokenReason(broken), waiting }]
   })
 }
 

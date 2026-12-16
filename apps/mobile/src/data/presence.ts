@@ -19,8 +19,11 @@ export type Presence =
   | { readonly _tag: "Starting"; readonly since: DateTime.Utc }
   /** Waiting for a usage window to reset, or (`by`) for them to raise or clear a limit they set. */
   | { readonly _tag: "Paused"; readonly until: DateTime.Utc; readonly by?: UsageLimitReached | undefined }
-  /** Waiting for the plan it runs on to be connected again: Dream holds its work meanwhile. */
-  | { readonly _tag: "NoPlan" }
+  /**
+   * Waiting for the plan it runs on to be connected again: Dream holds its work meanwhile. `stopped`: the plan is
+   * there but stopped working (its sign-in, or the provider turned it away), rather than removed.
+   */
+  | { readonly _tag: "NoPlan"; readonly stopped?: boolean }
   /** Between turns with its computer still up; `since` is when the last turn ended. */
   | {
       readonly _tag: "Awake"
@@ -42,6 +45,8 @@ export interface PresenceInput {
   readonly pausedUntil: DateTime.Utc | undefined
   /** The plan it runs on isn't connected (see `planMissing`). */
   readonly planMissing?: boolean | undefined
+  /** With `planMissing`: it's there but stopped working (see `planWaiting`). */
+  readonly planStopped?: boolean | undefined
   /** With `pausedUntil`: a limit they set holds the project. */
   readonly pausedBy?: UsageLimitReached | undefined
   readonly now: DateTime.Utc
@@ -71,7 +76,8 @@ export const presenceOf = (input: PresenceInput): Presence => {
   ) {
     return { _tag: "Starting", since: activity.since }
   }
-  if (input.planMissing === true) return { _tag: "NoPlan" }
+  if (input.planMissing === true)
+    return input.planStopped === true ? { _tag: "NoPlan", stopped: true } : { _tag: "NoPlan" }
   if (input.pausedUntil !== undefined && isAfter(input.pausedUntil, now)) {
     return { _tag: "Paused", until: input.pausedUntil, ...(input.pausedBy ? { by: input.pausedBy } : {}) }
   }
@@ -174,9 +180,11 @@ const paused = (presence: Extract<Presence, { _tag: "Paused" }>, context: LineCo
 })
 
 /** Home's row has room to say why; the header, beside the usage ring, says what it needs. */
-const noPlan = (context: LineContext, short: boolean): StateLine => ({
+const noPlan = (presence: Extract<Presence, { _tag: "NoPlan" }>, context: LineContext, short: boolean): StateLine => ({
   lead: "Paused",
-  rest: short ? `needs ${planName(context.harness)}` : `${planName(context.harness)} isn’t connected`,
+  rest: short
+    ? `needs ${planName(context.harness)}`
+    : `${planName(context.harness)} ${presence.stopped === true ? "stopped working" : "isn’t connected"}`,
   strong: false,
   need: true
 })
@@ -214,7 +222,7 @@ export const homeLine = (
     case "Paused":
       return paused(presence, context)
     case "NoPlan":
-      return noPlan(context, false)
+      return noPlan(presence, context, false)
   }
   if (context.openAsks > 0) return { lead: "Waiting for you", rest: context.headline, strong: false, need: true }
   if (presence._tag === "Awake") {
@@ -242,7 +250,7 @@ export const headerLine = (
     case "Paused":
       return paused(presence, context)
     case "NoPlan":
-      return noPlan(context, true)
+      return noPlan(presence, context, true)
   }
   if (presence._tag !== "Unknown" && sentPending(messages, now)) {
     return presence._tag === "Awake"
@@ -341,6 +349,8 @@ export type ChatRow =
     }
   /** Under the reply: the turn is over, so silence after it means it really stopped. */
   | { readonly _tag: "Done" }
+  /** It waits for its plan: why, and the way on (`planWaitNote`), which Chat says in full. */
+  | { readonly _tag: "NoPlan" }
 
 export const chatRowOf = (
   presence: Presence,
@@ -356,8 +366,9 @@ export const chatRowOf = (
     case "Starting":
       return { _tag: "Starting", fresh: !messages.some((m) => m._tag !== "Text" || m.from === "agent") }
     case "Paused":
-    case "NoPlan":
       return undefined
+    case "NoPlan":
+      return { _tag: "NoPlan" }
   }
   if (sentPending(messages, now)) return { _tag: "Sent" }
   if (presence._tag === "Unknown" || presence.since === undefined) return undefined

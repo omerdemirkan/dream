@@ -14,7 +14,7 @@ import { useEffect } from "react"
 import { Pressable, ScrollView, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { phaseLabel, providerName } from "../data/format.ts"
-import { missingPlans, planMissing } from "../data/plans.ts"
+import { harnessName, isStopped, missingPlans, planMissing, planWaiting } from "../data/plans.ts"
 import { profileHint } from "../data/usage.ts"
 import { dotOf, homeLine, presenceOf, progressNote } from "../data/presence.ts"
 import { hiddenProjectsAtom, modelConnectionsAtom, projectsAtom } from "../state/atoms.ts"
@@ -126,6 +126,7 @@ export default function Home() {
             first={i === 0}
             open={summary.openAsks}
             planMissing={planMissing(connections, summary.project.harness)}
+            planStopped={isStopped(planWaiting(connections, summary.project.harness))}
           />
         ))}
         {empty ? (
@@ -190,7 +191,9 @@ function ConnectionBanner(props: {
     const what =
       missing.reason === "removed"
         ? `${name} isn’t connected.`
-        : `Your ${name} sign-in ${missing.reason === "expired" ? "expired" : "stopped working"}.`
+        : missing.reason === "ended"
+          ? `${name} says your plan no longer includes ${harnessName(missing.provider)}.`
+          : `Your ${name} sign-in ${missing.reason === "expired" ? "expired" : "stopped working"}.`
     const [only] = missing.waiting
     const waiting =
       missing.waiting.length === 0
@@ -252,6 +255,7 @@ function ProjectRow(props: {
   readonly first: boolean
   readonly open: number
   readonly planMissing: boolean
+  readonly planStopped: boolean
 }) {
   const { project, progress } = props.summary
   const { open } = props
@@ -263,6 +267,7 @@ function ProjectRow(props: {
     working: false,
     pausedUntil: props.summary.pausedUntil,
     planMissing: props.planMissing,
+    planStopped: props.planStopped,
     pausedBy: props.summary.pausedBy,
     now
   })

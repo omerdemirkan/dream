@@ -36,6 +36,30 @@ type Script = (prompt: string, handlers: TurnHandlers) => Effect.Effect<TurnResu
 const completed = (progressed = true): TurnResult => ({ outcome: TurnOutcome.Completed(), usage: {}, progressed })
 const saying = (finalText: string): TurnResult => ({ ...completed(), finalText })
 
+/** The agent with a scripted harness and every other service a fake, with its state in `dir`. */
+const agentLayer = (
+  dir: string,
+  turns: Queue.Queue<Script>,
+  log: Ref.Ref<ReadonlyArray<string>>,
+  reports: Ref.Ref<ReadonlyArray<Report>>
+) =>
+  Agent.layer.pipe(
+    Layer.provideMerge(Progress.layer),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        Summarizer.modelFree,
+        Harness.layerTest({ turns, log }),
+        Api.layerTest(reports),
+        Outreach.layer,
+        Published.layerNone,
+        Attachments.layerNone
+      )
+    ),
+    Layer.provideMerge(Layer.mergeAll(Inbox.layer, Hold.layer, Machine.layerNone)),
+    Layer.provideMerge(ProjectLog.layer),
+    Layer.provideMerge(baseLayer(dir))
+  )
+
 const setup = (
   options: {
     readonly steerable?: boolean
@@ -353,6 +377,110 @@ describe("Agent", () => {
       assert.include(after[1], "> still there?")
       assert.include(after[1], "Their five-hour usage window has reset.")
     }).pipe(Effect.scoped)
+  )
+
+  it.effect("stops trying when the provider turns the plan away, and goes on once the plan is back", () =>
+    Effect.gen(function* () {
+      const { turns, inbox, log, logged, reports, idle } = yield* setup()
+      const refusal = {
+        problem: "plan" as const,
+        message: "To use Codex with your ChatGPT plan, upgrade to Plus: https://chatgpt.com/explore/plus."
+      }
+      yield* Queue.offer(turns, () =>
+        Effect.succeed({
+          outcome: TurnOutcome.Failed({ message: refusal.message }),
+          usage: {},
+          progressed: false,
+          refused: refusal
+        })
+      )
+      yield* Queue.offer(turns, () => Effect.succeed(completed()))
+      yield* inbox.deliver([userMessage(1, "the idea")])
+      yield* logged(1)
+      while (!(yield* Ref.get(reports)).some((r) => r._tag === "Turn" && r.state === "finished")) {
+        yield* Effect.yieldNow
+      }
+      const finished = (yield* Ref.get(reports)).find((r) => r._tag === "Turn" && r.state === "finished")
+      assert.deepStrictEqual(finished?._tag === "Turn" ? finished.refused : undefined, refusal)
+      assert.isFalse(
+        (yield* Ref.get(reports)).some((r) => r._tag === "Usage"),
+        "a refusal is no usage limit"
+      )
+
+      // No backoff and no retry: the idea waits, uncounted, however long.
+      yield* idle
+      yield* TestClock.adjust("2 hours")
+      assert.strictEqual((yield* Ref.get(log)).length, 1)
+      const waiting = (yield* inbox.state).entries
+      assert.deepStrictEqual(
+        waiting.map((entry) => [entry.event.id, entry.state, entry.attempts]),
+        [["evt_1", "queued", 0]]
+      )
+
+      // Dream says the plan works again: the next turn has both.
+      yield* inbox.deliver([
+        AgentEvent.cases.PlanReconnected.make({
+          id: EventId.make("evt_2"),
+          at: yield* DateTime.now,
+          provider: "chatgpt",
+          problem: "plan",
+          since: yield* DateTime.now
+        })
+      ])
+      const after = yield* logged(2)
+      assert.include(after[1], "> the idea")
+      assert.include(after[1], "They've connected ChatGPT again")
+    }).pipe(Effect.scoped)
+  )
+
+  it.effect("keeps holding after a restart, and lets a message from them through", () =>
+    Effect.gen(function* () {
+      const dir = tempDir()
+      const refused = (): TurnResult => ({
+        outcome: TurnOutcome.Failed({ message: "unexpected status 401 Unauthorized" }),
+        usage: {},
+        progressed: false,
+        refused: { problem: "signIn", message: "unexpected status 401 Unauthorized" }
+      })
+      const first = yield* Effect.scoped(
+        Effect.gen(function* () {
+          const turns = yield* Queue.unbounded<Script>()
+          const log = yield* Ref.make<ReadonlyArray<string>>([])
+          const reports = yield* Ref.make<ReadonlyArray<Report>>([])
+          const context = yield* Layer.build(agentLayer(dir, turns, log, reports))
+          yield* Queue.offer(turns, () => Effect.succeed(refused()))
+          yield* Context.get(context, Inbox).deliver([userMessage(1, "the idea")])
+          yield* Effect.forkScoped(Context.get(context, Agent).run)
+          while (!existsSync(join(dir, "state", "plan-refused.json"))) {
+            yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 2)))
+          }
+          return yield* Ref.get(log)
+        })
+      )
+      assert.strictEqual(first.length, 1)
+
+      // dreamd starts again (a refresh): the idea is still held.
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const turns = yield* Queue.unbounded<Script>()
+          const log = yield* Ref.make<ReadonlyArray<string>>([])
+          const reports = yield* Ref.make<ReadonlyArray<Report>>([])
+          const context = yield* Layer.build(agentLayer(dir, turns, log, reports))
+          yield* Queue.offer(turns, () => Effect.succeed(completed()))
+          yield* Effect.forkScoped(Context.get(context, Agent).run)
+          yield* TestClock.adjust("1 hour")
+          for (let i = 0; i < 20; i++) yield* Effect.yieldNow
+          assert.strictEqual((yield* Ref.get(log)).length, 0)
+          // An older Worker never sends `PlanReconnected`; a new message from them is worth trying again for.
+          yield* Context.get(context, Inbox).deliver([userMessage(2, "any news?")])
+          while ((yield* Ref.get(log)).length < 1) yield* Effect.yieldNow
+          const prompt = (yield* Ref.get(log))[0]
+          assert.include(prompt, "> the idea")
+          assert.include(prompt, "> any news?")
+          assert.isFalse(existsSync(join(dir, "state", "plan-refused.json")))
+        })
+      )
+    })
   )
 
   describe("when the agent talks where the person can't see", () => {

@@ -7,13 +7,13 @@
 import { DateTime, Schema } from "effect"
 import { familyOf, modelName } from "./Agent.ts"
 import { AppNotificationLimits } from "./AppNotifications.ts"
-import { IntegrationAccess } from "./Connections.ts"
+import { IntegrationAccess, PlanProblem } from "./Connections.ts"
 import { AppId, EventId, LinkId, type MediaId, MessageId, WakeId } from "./Ids.ts"
 import { Trouble } from "./Logs.ts"
 import { Attachment, attachmentPath, formatBytes, isImageAttachment } from "./Media.ts"
 import { MessageAuthor, QuestionAnswer } from "./Message.ts"
 import { Harness, providerOf } from "./Project.ts"
-import { UsageLimits, UsageWindowName, WindowShare } from "./Usage.ts"
+import { ModelProvider, UsageLimits, UsageWindowName, WindowShare } from "./Usage.ts"
 import { TaskFailure, WakeTask } from "./Wake.ts"
 import { SandboxSize, SandboxSizes } from "./Sandbox.ts"
 import { ThreadRef } from "./Thread.ts"
@@ -210,6 +210,12 @@ export const AgentEvent = Schema.TaggedUnion({
       Schema.Array(Schema.Struct({ from: MessageAuthor, text: Schema.String, at: Schema.DateTimeUtc }))
     )
   },
+  /**
+   * The plan the project runs on works again: the provider had turned its turns away since `since` (`problem`, see
+   * `PlanRefusal`), so no turn ran and Dream held what came in, until they connected the plan again. Sent only to a
+   * dreamd that reported the refusal (`ReportTurn`'s `refused`), so one that knows it. Added December 2026.
+   */
+  PlanReconnected: { ...EventFields, provider: ModelProvider, problem: PlanProblem, since: Schema.DateTimeUtc },
   /** One of the project's apps went over a limit, so Dream is holding back what it sends. At most once a day an app. */
   AppNotificationsHeld: {
     ...EventFields,
@@ -648,6 +654,15 @@ export const renderAgentEvent = (event: AgentEvent, options: RenderOptions = {})
       "to files and notes rather than copy them. If you're in the middle of something, bring it to where it can be " +
       "picked up first. They made the move themselves, so there's nothing to tell them about it.",
     PlanSwitched: (event) => renderPlanSwitched(event, options),
+    PlanReconnected: ({ provider, problem, since }) => {
+      const name = provider === "chatgpt" ? "ChatGPT" : "Claude"
+      return (
+        `From ${formatEventTime(since, options)}, ${name} turned this project's turns away ` +
+        `(${problem === "plan" ? "their plan no longer included it" : "it no longer took their sign-in"}), so no ` +
+        `turn could run and Dream held what came in. They've connected ${name} again, and what waited comes with ` +
+        "this. Dream told them it had stopped, so they know why nothing happened meanwhile."
+      )
+    },
     AppNotificationsHeld: ({ app, name, limit }) =>
       `${name} (${app}) went over Dream's limit of ` +
       (limit === "hour"

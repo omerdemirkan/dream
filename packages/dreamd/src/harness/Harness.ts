@@ -13,7 +13,7 @@ import type { HarnessAgentSession } from "@ai-sdk/harness/agent"
 import { createClaudeCode } from "@ai-sdk/harness-claude-code"
 import { createCodex } from "@ai-sdk/harness-codex"
 import { systemPrompt } from "@dream/agent-context"
-import { Harness as HarnessName, type ReasoningEffort, type TurnUsage } from "@dream/domain"
+import { Harness as HarnessName, type PlanRefusal, type ReasoningEffort, type TurnUsage } from "@dream/domain"
 import {
   Cause,
   Context,
@@ -41,6 +41,7 @@ import { gatewayEnv, harnessAuth, sessionEnv } from "./HarnessEnv.ts"
 import { killAllNow, makeLocalSandboxSession, makeSpawned, stopAll } from "./LocalSandbox.ts"
 import { Models } from "./Models.ts"
 import { claudeSettings } from "./PersonChannel.ts"
+import { refusalOf } from "./Refusal.ts"
 import * as Session from "./Session.ts"
 import { SavedSession } from "./Session.ts"
 import * as Skill from "./Skill.ts"
@@ -67,6 +68,11 @@ export interface TurnResult {
   readonly spend?: { readonly priced: boolean; readonly sessions: ReadonlyArray<Tokens.SessionSpend> }
   /** Background work that was still running when the turn ended, and so stopped with it (`Background.ts`). */
   readonly backgroundStopped?: Background.Stopped
+  /**
+   * The provider turned the plan away (`Refusal.ts`): no turn will run until the plan works again. Never with a
+   * usage limit, which a refusal can look like.
+   */
+  readonly refused?: PlanRefusal
 }
 
 /** The harness couldn't run a turn at all (it didn't start, or crashed outside a turn). */
@@ -654,9 +660,18 @@ const make = Effect.fnUntraced(function* ({
       : Exit.isFailure(exit)
         ? Option.some(String(Cause.squash(exit.cause)))
         : yield* Ref.get(lastError)
-    const reading = yield* Ref.get(usage)
+    const refused = Option.flatMap(errorMessage, (message) => refusalOf(name, message))
+    const measured = yield* Ref.get(usage)
+    // Codex records "your plan doesn't include Codex" as a usage limit; it isn't one, and it doesn't reset.
+    const reading: Usage.UsageReading = Option.isSome(refused) ? (({ limit: _, ...rest }) => rest)(measured) : measured
     const unreadLimit =
-      reading.limit === undefined && Option.isSome(errorMessage) && Usage.isCodexUsageLimitMessage(errorMessage.value)
+      Option.isNone(refused) &&
+      reading.limit === undefined &&
+      Option.isSome(errorMessage) &&
+      Usage.isCodexUsageLimitMessage(errorMessage.value)
+    if (Option.isSome(refused)) {
+      yield* Effect.logWarning("The provider turned the plan away", { problem: refused.value.problem })
+    }
     return {
       outcome: Option.match(errorMessage, {
         onNone: () => TurnOutcome.Completed(),
@@ -669,7 +684,8 @@ const make = Effect.fnUntraced(function* ({
       finalText: yield* Ref.get(finalText),
       ...Option.match(settled.usage, { onNone: () => ({}), onSome: (turnUsage) => ({ turnUsage }) }),
       ...(settled.sessions.length === 0 ? {} : { spend: { priced: settled.priced, sessions: settled.sessions } }),
-      ...Option.match(backgroundStopped, { onNone: () => ({}), onSome: (stopped) => ({ backgroundStopped: stopped }) })
+      ...Option.match(backgroundStopped, { onNone: () => ({}), onSome: (stopped) => ({ backgroundStopped: stopped }) }),
+      ...Option.match(refused, { onNone: () => ({}), onSome: (refusal) => ({ refused: refusal }) })
     } satisfies TurnResult
   })
 
