@@ -38,7 +38,7 @@ import { loadEarlierFn } from "../state/atoms.ts"
 import { heldAtom, holdRequestAtom, landingAtom, messageRects, threadOpenAtom } from "../state/ui.ts"
 import { nextOpenAsk } from "./asks.ts"
 import { useClearSeen } from "./clearSeen.ts"
-import { useNow, useOpenMessage, usePlanMissing } from "./hooks.ts"
+import { useNow, useOpenMessage, usePlanWait } from "./hooks.ts"
 import { isNotificationsCard, NotificationsCard } from "./AppNotifications.tsx"
 import { AccessCard, AgentText, QuestionCard, UserBubble } from "./Messages.tsx"
 import { Icon } from "./kit.tsx"
@@ -380,17 +380,18 @@ export function MessageBody(props: {
 export function ChatActivity(props: { readonly state: ProjectState }) {
   const { state } = props
   const now = useNow(5000)
-  const missing = usePlanMissing(state.project.harness)
+  const wait = usePlanWait(state.project.harness)
   const presence = presenceOf({
     activity: state.activity,
     working: state.working,
     pausedUntil: state.status.pausedUntil,
-    planMissing: missing,
+    planMissing: wait !== undefined,
+    planStopped: wait?.stopped,
     pausedBy: state.status.pausedBy,
     now
   })
   const row = chatRowOf(presence, state.messages, now, state.status.now)
-  return row ? <ChatActivityRow row={row} /> : null
+  return row ? <ChatActivityRow row={row} planNote={wait?.note} /> : null
 }
 
 export function ChatTab(props: {

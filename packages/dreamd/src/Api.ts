@@ -12,6 +12,7 @@
 import {
   type EventId,
   HttpRpcSerialization,
+  type PlanRefusal,
   type InvalidRequest,
   type MessageId,
   Routes,
@@ -36,6 +37,7 @@ export type Report =
       readonly eventIds: ReadonlyArray<EventId>
       readonly usage?: TurnUsage
       readonly machine?: MachineUse
+      readonly refused?: PlanRefusal
     }
   | { readonly _tag: "Usage"; readonly usage: UsageSnapshot }
   | { readonly _tag: "Task"; readonly task: TaskReport }
@@ -83,12 +85,16 @@ export const layerClient = Layer.unwrap(
 export class Api extends Context.Service<
   Api,
   {
-    /** `usage` and `machine`, with "finished", are what the turn used of the model and asked of the machine. */
+    /**
+     * `usage` and `machine`, with "finished", are what the turn used of the model and asked of the machine;
+     * `refused`, that the provider turned the plan away.
+     */
     readonly reportTurn: (
       state: "started" | "finished",
       eventIds: ReadonlyArray<EventId>,
       usage?: TurnUsage,
-      machine?: MachineUse
+      machine?: MachineUse,
+      refused?: PlanRefusal
     ) => Effect.Effect<void>
     readonly reportUsage: (usage: UsageSnapshot) => Effect.Effect<void>
     /** A scheduled task's session finished (`dream wake --task`). */
@@ -131,14 +137,15 @@ export class Api extends Context.Service<
           Effect.mapError((error) => new ApiError({ message: error.message }))
         )
       return Api.of({
-        reportTurn: (state, eventIds, usage, machine) =>
+        reportTurn: (state, eventIds, usage, machine, refused) =>
           report(
             `turn ${state}`,
             client.ReportTurn({
               state,
               eventIds,
               ...(usage === undefined ? {} : { usage }),
-              ...(machine === undefined ? {} : { machine })
+              ...(machine === undefined ? {} : { machine }),
+              ...(refused === undefined ? {} : { refused })
             })
           ),
         reportUsage: (usage) => report("usage", client.ReportUsage({ usage })),
@@ -191,7 +198,7 @@ export class Api extends Context.Service<
     Layer.succeed(
       Api,
       Api.of({
-        reportTurn: (state, eventIds, usage, machine) =>
+        reportTurn: (state, eventIds, usage, machine, refused) =>
           Ref.update(
             reports,
             (all): ReadonlyArray<Report> => [
@@ -201,7 +208,8 @@ export class Api extends Context.Service<
                 state,
                 eventIds,
                 ...(usage === undefined ? {} : { usage }),
-                ...(machine === undefined ? {} : { machine })
+                ...(machine === undefined ? {} : { machine }),
+                ...(refused === undefined ? {} : { refused })
               }
             ]
           ),

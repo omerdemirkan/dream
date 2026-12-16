@@ -9,9 +9,14 @@
  * shows that at once, until its new snapshot replaces it. Next to the state,
  * `connection` says whether that snapshot is on its way, slow, or not getting
  * through.
+ *
+ * When a turn ends, the plans are fetched again ("connections"): a turn the provider turned away is how Dream finds
+ * out a plan stopped working, and the project then says so (`planWaitNote`) without waiting for the app to come back
+ * to the foreground.
  */
 import type { Message, ProjectId } from "@dream/domain"
 import { Context, Duration, Effect, FiberHandle, Layer, Option, RcMap, Stream, SubscriptionRef } from "effect"
+import { Reactivity } from "effect/reactivity"
 import { AppClient } from "./AppClient.ts"
 import { LiveProjects } from "./LiveProjects.ts"
 import { addEarlier, applyEvent, type ProjectState, replaceMessage } from "./projectState.ts"
@@ -48,6 +53,12 @@ export class ProjectStates extends Context.Service<
     Effect.gen(function* () {
       const app = yield* AppClient
       const live = yield* LiveProjects
+      // The app's runtime has it; a test that builds this layer alone may not.
+      const reactivity = yield* Effect.serviceOption(Reactivity.Reactivity)
+      const turnEnded = Option.match(reactivity, {
+        onNone: () => Effect.void,
+        onSome: (r) => r.invalidate(["connections"])
+      })
 
       // What each project showed last, kept after its subscription closes.
       const last = new Map<ProjectId, ProjectState>()
@@ -90,9 +101,16 @@ export class ProjectStates extends Context.Service<
                         drops >= failingDrops ? "failing" : c === "live" ? "connecting" : c
                       ).pipe(Effect.andThen(wait))
                     }
-                    return SubscriptionRef.update(ref, (state) =>
-                      remember(projectId, Option.fromUndefinedOr(applyEvent(Option.getOrUndefined(state), signal)))
-                    ).pipe(
+                    return SubscriptionRef.modify(ref, (state) => {
+                      const before = Option.getOrUndefined(state)
+                      const next = remember(projectId, Option.fromUndefinedOr(applyEvent(before, signal)))
+                      const ended =
+                        signal._tag === "ActivityChanged" &&
+                        signal.activity.state === "idle" &&
+                        before?.activity?.state === "working"
+                      return [ended, next] as const
+                    }).pipe(
+                      Effect.flatMap((ended) => (ended ? turnEnded : Effect.void)),
                       Effect.andThen(
                         signal._tag === "Snapshot"
                           ? Effect.gen(function* () {

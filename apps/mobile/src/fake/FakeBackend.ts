@@ -163,6 +163,7 @@ export const Scenario = [
   "week-unknown",
   "plan-expired",
   "plan-pending",
+  "plan-ended",
   "plan-limited",
   "plan-week-out",
   "workstreams",
@@ -1851,6 +1852,19 @@ export class FakeBackend extends Context.Service<
               status: name === "plan-expired" ? "expired" : "pending"
             }
             connections = [...connections.filter((c) => c.provider !== "claude"), claude]
+            return
+          }
+          case "plan-ended": {
+            // ChatGPT turned Lift Log's turn away: the plan behind the sign-in no longer includes Codex (a
+            // subscription that ended), so it stops counting as connected and its projects wait for it, the turn
+            // over (`PlanRefusals` in the API). With `two-plans` first, Claude is there to move to.
+            connections = connections.map((c) =>
+              c.provider === "chatgpt" && c.status === "connected"
+                ? { id: c.id, provider: c.provider, status: "failed" as const, problem: "plan" as const }
+                : c
+            )
+            const lift = Array.from(records.values()).find((r) => r.project.slug === "lift-log")
+            if (lift) yield* setActivity(lift, { state: "idle", since: DateTime.subtract(now, { minutes: 2 }) })
             return
           }
           case "plan-limited":

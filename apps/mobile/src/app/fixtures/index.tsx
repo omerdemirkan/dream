@@ -22,6 +22,7 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
       { title: "Projects need you", scenarios: ["reset"], to: "/" },
       { title: "Nothing waiting", scenarios: ["reset", "all-clear"], to: "/" },
       { title: "Home · a plan removed", scenarios: ["reset", "plan-removed"], to: "/" },
+      { title: "Home · ChatGPT's plan ended", scenarios: ["reset", "two-plans", "plan-ended"], to: "/" },
       { title: "New idea · two plans", scenarios: ["reset", "two-plans"], to: "/new" },
       { title: "New idea", to: "/new" },
       { title: "New idea · long", to: "/new?sample=long" },
@@ -49,6 +50,7 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
         to: "/settings"
       },
       { title: "Settings · sign-in expired", scenarios: ["reset", "plan-expired"], to: "/settings" },
+      { title: "Settings · ChatGPT's plan ended", scenarios: ["reset", "two-plans", "plan-ended"], to: "/settings" },
       { title: "Settings · finishing sign-in", scenarios: ["reset", "plan-pending"], to: "/settings" },
       { title: "Settings · no plan", scenarios: ["reset", "no-plan"], to: "/settings" },
       { title: "Settings · no Dream spend yet", scenarios: ["reset", "costs-none"], to: "/settings" },
@@ -63,6 +65,7 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
       { title: "A plan · paused at a limit", scenarios: ["reset", "plan-limited"], to: "/plan/chatgpt" },
       { title: "A plan · a week Dream hasn't seen", scenarios: ["reset", "week-unknown"], to: "/plan/chatgpt" },
       { title: "A plan · sign-in expired", scenarios: ["reset", "plan-expired"], to: "/plan/claude" },
+      { title: "A plan · its plan ended", scenarios: ["reset", "plan-ended"], to: "/plan/chatgpt" },
       { title: "A plan · finishing sign-in", scenarios: ["reset", "plan-pending"], to: "/plan/claude" },
       { title: "A plan · removing it", scenarios: ["reset", "two-plans"], to: "/plan/claude?show=remove" },
       { title: "Dream usage", scenarios: ["reset"], to: "/costs" },
@@ -86,6 +89,11 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
       { title: "Lift Log · working", scenarios: ["reset"], to: "/project/prj_liftlog" },
       { title: "Lift Log · Status card open", scenarios: ["reset"], to: "/project/prj_liftlog?tab=status" },
       { title: "Lift Log · paused", scenarios: ["reset", "paused"], to: "/project/prj_liftlog" },
+      {
+        title: "Lift Log · its plan ended",
+        scenarios: ["reset", "two-plans", "plan-ended"],
+        to: "/project/prj_liftlog?tab=chat"
+      },
       { title: "Lift Log · now on two lines", scenarios: ["reset", "now-two-lines"], to: "/project/prj_liftlog" },
       { title: "Lift Log · now cut at two lines", scenarios: ["reset", "now-three-lines"], to: "/project/prj_liftlog" },
       { title: "Lift Log · usage sheet", scenarios: ["reset"], to: "/project/prj_liftlog?sheet=usage" },

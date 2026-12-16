@@ -10,8 +10,11 @@ import {
   connectedPlans,
   defaultPlan,
   harnessToSend,
+  isStopped,
   missingPlans,
   planMissing,
+  planWaiting,
+  planWaitNote,
   removeConsequence,
   settingsPlans
 } from "../src/data/plans.ts"
@@ -83,6 +86,46 @@ describe("plans", () => {
     assert.deepStrictEqual(missingPlans([claude, chatgpt], [onClaude, onChatGpt]), [])
   })
 
+  it("tells a plan the provider turned away from one whose sign-in lapsed or that was removed", () => {
+    const ended: ModelConnection = { ...connection("chatgpt", "failed"), problem: "plan" }
+    assert.deepStrictEqual(missingPlans([claude, ended], [onClaude, onChatGpt]), [
+      { provider: "chatgpt", reason: "ended", waiting: ["Lift Log"] }
+    ])
+    assert.strictEqual(planWaiting([claude, ended], "codex"), "ended")
+    assert.strictEqual(planWaiting([claude, connection("chatgpt", "expired")], "codex"), "expired")
+    assert.strictEqual(planWaiting([claude], "codex"), "removed")
+    assert.isUndefined(planWaiting([claude, chatgpt], "codex"))
+    assert.isUndefined(planWaiting(undefined, "codex"))
+    assert.isTrue(isStopped("ended"))
+    assert.isFalse(isStopped("removed"))
+    // A plan that stopped working is no default for a new idea, and no choice either.
+    assert.strictEqual(defaultPlan([claude, ended], [onChatGpt]), "claude")
+    assert.isUndefined(harnessToSend([claude, ended], "chatgpt"))
+  })
+
+  it("says in Chat why the project waits, and the ways on", () => {
+    const ended: ModelConnection = { ...connection("chatgpt", "failed"), problem: "plan" }
+    assert.deepStrictEqual(planWaitNote([claude, ended], "codex"), {
+      text:
+        "ChatGPT says your plan no longer includes Codex, which this project runs on, so it’s paused. Once it’s " +
+        "renewed, connect ChatGPT again, or move the project to Claude. Nothing is lost.",
+      connect: "chatgpt",
+      moveTo: "claude"
+    })
+    assert.deepStrictEqual(planWaitNote([ended], "codex"), {
+      text:
+        "ChatGPT says your plan no longer includes Codex, which this project runs on, so it’s paused. Once it’s " +
+        "renewed, connect ChatGPT again. Nothing is lost.",
+      connect: "chatgpt"
+    })
+    assert.strictEqual(
+      planWaitNote([chatgpt, connection("claude", "expired")], "claude-code")?.text,
+      "Your Claude sign-in expired, so this project is paused. Connect Claude again, or move the project to " +
+        "ChatGPT. Nothing is lost."
+    )
+    assert.isUndefined(planWaitNote([claude, chatgpt], "codex"))
+  })
+
   it("shows Settings one row per plan and a tile to add each missing one", () => {
     const one = settingsPlans([chatgpt])
     assert.deepStrictEqual(
@@ -137,7 +180,25 @@ describe("a project waiting for its plan", () => {
       strong: false,
       need: true
     })
-    assert.isUndefined(chatRowOf(presence, [], now))
+    // Chat says why and what to do (`planWaitNote`).
+    assert.deepStrictEqual(chatRowOf(presence, [], now), { _tag: "NoPlan" })
+  })
+
+  it("says the plan stopped working when it's there but the provider turned it away", () => {
+    const presence = presenceOf({
+      activity: idle,
+      working: false,
+      pausedUntil: undefined,
+      planMissing: true,
+      planStopped: true,
+      now
+    })
+    assert.deepStrictEqual(homeLine(presence, { ...context, headline: undefined }), {
+      lead: "Paused",
+      rest: "ChatGPT stopped working",
+      strong: false,
+      need: true
+    })
   })
 
   it("still shows a turn that's running", () => {

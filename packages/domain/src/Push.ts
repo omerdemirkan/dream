@@ -39,6 +39,11 @@ export const PushData = Schema.TaggedUnion({
    */
   OpenUsage: { projectId: ProjectId, notificationId: NotificationId },
   /**
+   * Something about the project as a whole, such as the plan it runs on having stopped working. Tapping it opens the
+   * project. Added in December 2026: older apps don't decode it, so a tap just opens Dream.
+   */
+  OpenProject: { projectId: ProjectId, notificationId: NotificationId },
+  /**
    * A silent push (`content-available: 1`) listing delivered notifications to
    * remove. Best effort: the app also asks `FilterStaleNotifications` when opened.
    */

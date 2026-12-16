@@ -16,6 +16,8 @@ import {
   ModelConnectionId,
   ModelConnectionStatus,
   ModelProvider,
+  type PlanRefusal,
+  PlanProblem,
   ProjectId,
   UsageSnapshot,
   UserId
@@ -43,7 +45,9 @@ const ModelConnectionRow = Schema.Struct({
   usage_json: Schema.NullOr(JsonColumn(UsageSnapshot)),
   connected_at: Schema.NullOr(IsoDate),
   created_at: IsoDate,
-  updated_at: IsoDate
+  updated_at: IsoDate,
+  /** Absent from rows read before the column existed (tests' hand-made rows). */
+  problem: Schema.optionalKey(Schema.NullOr(PlanProblem))
 })
 export type ModelConnectionRow = typeof ModelConnectionRow.Type
 
@@ -52,7 +56,8 @@ export const toModelConnection = (row: ModelConnectionRow): ModelConnection => (
   provider: row.provider,
   status: row.status,
   ...(row.connected_at === null ? {} : { connectedAt: row.connected_at }),
-  ...(row.usage_json === null ? {} : { usage: row.usage_json })
+  ...(row.usage_json === null ? {} : { usage: row.usage_json }),
+  ...(row.problem === undefined || row.problem === null || row.status === "connected" ? {} : { problem: row.problem })
 })
 
 const IntegrationRow = Schema.Struct({
@@ -133,6 +138,17 @@ export class Connections extends Context.Service<
       }
     ) => Effect.Effect<void>
     readonly deleteModelConnection: (id: ModelConnectionId) => Effect.Effect<void>
+    /**
+     * The provider turned a turn away on their `provider` plan: its connection stops counting as connected (`expired`
+     * for the sign-in, `failed` for the plan, with the `problem`), unless it was connected after `connectedBefore`
+     * (they connected it again while the turn ran). Whether a connection changed: the first to hear says so.
+     */
+    readonly refuseModel: (
+      userId: UserId,
+      provider: ModelProvider,
+      refusal: PlanRefusal,
+      connectedBefore: DateTime.Utc
+    ) => Effect.Effect<boolean>
     readonly recordUsage: (userId: UserId, usage: UsageSnapshot) => Effect.Effect<void>
     /** ChatGPT connections whose access token expires before `beforeMs`. */
     readonly expiringChatGpt: (beforeMs: number) => Effect.Effect<ReadonlyArray<ModelConnectionRow>>
@@ -251,6 +267,25 @@ export class Connections extends Context.Service<
       })
 
       const deleteModelConnection = (id: ModelConnectionId) => exec(sql`DELETE FROM model_connections WHERE id = ${id}`)
+
+      const refuseModel = (
+        userId: UserId,
+        provider: ModelProvider,
+        refusal: PlanRefusal,
+        connectedBefore: DateTime.Utc
+      ) =>
+        Effect.gen(function* () {
+          const now = yield* nowIso
+          const status: ModelConnectionStatus = refusal.problem === "signIn" ? "expired" : "failed"
+          const rows = yield* sql`
+            UPDATE model_connections
+            SET status = ${status}, problem = ${refusal.problem}, error = ${refusal.message.slice(0, 500)},
+                updated_at = ${now}
+            WHERE user_id = ${userId} AND provider = ${provider} AND status = 'connected'
+              AND (connected_at IS NULL OR connected_at <= ${DateTime.formatIso(connectedBefore)})
+            RETURNING id`.pipe(Effect.orDie)
+          return rows.length > 0
+        })
 
       const recordUsage = (userId: UserId, usage: UsageSnapshot) =>
         Effect.gen(function* () {
@@ -414,6 +449,7 @@ export class Connections extends Context.Service<
         connectedModel,
         updateModelConnection,
         deleteModelConnection,
+        refuseModel,
         recordUsage,
         expiringChatGpt,
         lockModelRefresh,

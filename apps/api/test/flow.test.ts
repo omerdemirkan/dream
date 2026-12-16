@@ -1881,6 +1881,138 @@ describe("two plans", () => {
   )
 })
 
+describe("a plan the provider turns away", () => {
+  const noCodex = "To use Codex with your ChatGPT plan, upgrade to Plus: https://chatgpt.com/explore/plus."
+
+  it.live("stops counting as connected, tells them once, holds its projects, and picks up when it's back", () =>
+    Effect.gen(function* () {
+      const cloud = yield* makeCloud()
+      yield* setup(cloud)
+      yield* connectChatGpt(cloud)
+      const idea = yield* cloud.phone.CreateProject({ idea: "A podcast of the week's papers", harness: "codex" })
+      yield* cloud.alarm(idea.id)
+      const dreamd = yield* cloud.sandbox(envFileOf(cloud, idea.id).env.DREAM_PROJECT_TOKEN)
+      const ideaEvents = cloud.world.delivered.at(-1)!.events.map((e: any) => e.id)
+      const pushes = cloud.world.pushes.length
+
+      // The first turn: ChatGPT says the plan doesn't include Codex any more.
+      yield* dreamd.ReportTurn({ state: "started", eventIds: ideaEvents })
+      yield* dreamd.ReportTurn({
+        state: "finished",
+        eventIds: ideaEvents,
+        refused: { problem: "plan", message: noCodex }
+      })
+
+      // Settings, the plan's page and Home see a plan that stopped working, and why.
+      const chatgpt = (yield* cloud.phone.ListModelConnections()).find((c) => c.provider === "chatgpt")
+      assert.deepStrictEqual([chatgpt?.status, chatgpt?.problem], ["failed", "plan"])
+      // The project ends the turn idle, not "starting" or "working", and they're told why and what to do.
+      const summary = (yield* cloud.phone.ListProjects()).find((s) => s.project.id === idea.id)
+      assert.strictEqual(summary?.activity?.state, "idle")
+      const alerts = cloud.world.pushes.slice(pushes).filter((p) => p.kind === "alert")
+      assert.lengthOf(alerts, 1)
+      const alert = alerts[0]!.payload as any
+      assert.deepStrictEqual([alert.data._tag, alert.data.projectId], ["OpenProject", idea.id])
+      assert.strictEqual(
+        alert.body,
+        "ChatGPT says your plan no longer includes Codex, which this project runs on, so it’s paused. Once your " +
+          "plan is renewed, connect ChatGPT again, or move the project to Claude. Nothing is lost."
+      )
+      // A new idea goes to the plan that works.
+      const next = yield* cloud.phone.CreateProject({ idea: "A tide clock for the kitchen" })
+      assert.strictEqual(next.harness, "claude-code")
+
+      // What they send meanwhile waits for the plan, and dreamd's retry (an older one) doesn't tell them again.
+      const delivered = cloud.world.delivered.length
+      yield* cloud.phone.SendMessage({ projectId: idea.id, text: "Keep it under ten minutes" })
+      yield* cloud.alarm(idea.id)
+      assert.strictEqual(cloud.world.delivered.length, delivered)
+      yield* dreamd.ReportTurn({ state: "started", eventIds: ideaEvents })
+      yield* dreamd.ReportTurn({
+        state: "finished",
+        eventIds: ideaEvents,
+        refused: { problem: "plan", message: noCodex }
+      })
+      assert.lengthOf(
+        cloud.world.pushes.slice(pushes).filter((p) => p.kind === "alert"),
+        1
+      )
+
+      // They renew and connect it again: the agent hears so with what waited, and the notice goes.
+      yield* connectChatGpt(cloud)
+      yield* Effect.sleep("100 millis")
+      yield* cloud.alarm(idea.id)
+      const events = cloud.world.delivered.at(-1)!.events as ReadonlyArray<AgentEvent>
+      assert.deepStrictEqual(events.map((e) => e._tag).sort(), ["PlanReconnected", "UserMessage"])
+      const back = events.find((e) => e._tag === "PlanReconnected")!
+      assert.include(renderAgentEvent(back), "They've connected ChatGPT again")
+      const withdrawn = cloud.world.pushes.findLast((p) => p.kind === "silent")!.payload as any
+      assert.deepStrictEqual(withdrawn.notificationIds, [alert.id])
+      const again = (yield* cloud.phone.ListModelConnections()).find((c) => c.provider === "chatgpt")
+      assert.deepStrictEqual([again?.status, again?.problem], ["connected", undefined])
+      yield* cloud.close
+    })
+  )
+
+  it.live("a refusal from before they connected the plan again changes nothing but lets the agent go on", () =>
+    Effect.gen(function* () {
+      const cloud = yield* makeCloud()
+      const { project } = yield* setup(cloud)
+      yield* cloud.alarm(project.id)
+      const dreamd = yield* cloud.sandbox(envFileOf(cloud, project.id).env.DREAM_PROJECT_TOKEN)
+      yield* dreamd.ReportTurn({ state: "started", eventIds: [] })
+      // Claude's sign-in is connected afresh while the turn runs (as if they'd just signed in again).
+      yield* Effect.sleep("20 millis")
+      const reconnect = yield* cloud.phone.StartModelConnection({ provider: "claude" })
+      yield* cloud.phone.CompleteModelConnection({
+        connectionId: reconnect.connection.id,
+        code: Redacted.make("code123#state")
+      })
+      const pushes = cloud.world.pushes.length
+      yield* dreamd.ReportTurn({
+        state: "finished",
+        eventIds: [],
+        refused: { problem: "signIn", message: "HTTP 401: authentication_failed" }
+      })
+      const claude = (yield* cloud.phone.ListModelConnections()).find((c) => c.provider === "claude")
+      assert.strictEqual(claude?.status, "connected")
+      assert.lengthOf(
+        cloud.world.pushes.slice(pushes).filter((p) => p.kind === "alert"),
+        0
+      )
+      yield* cloud.alarm(project.id)
+      assert.strictEqual(
+        (cloud.world.delivered.at(-1)!.events as ReadonlyArray<AgentEvent>)[0]?._tag,
+        "PlanReconnected"
+      )
+      yield* cloud.close
+    })
+  )
+
+  it.live("a sign-in the provider stops taking reads as expired", () =>
+    Effect.gen(function* () {
+      const cloud = yield* makeCloud()
+      const { project } = yield* setup(cloud)
+      yield* cloud.alarm(project.id)
+      const dreamd = yield* cloud.sandbox(envFileOf(cloud, project.id).env.DREAM_PROJECT_TOKEN)
+      yield* dreamd.ReportTurn({ state: "started", eventIds: [] })
+      yield* dreamd.ReportTurn({
+        state: "finished",
+        eventIds: [],
+        refused: { problem: "signIn", message: "HTTP 401: authentication_failed" }
+      })
+      const claude = (yield* cloud.phone.ListModelConnections()).find((c) => c.provider === "claude")
+      assert.deepStrictEqual([claude?.status, claude?.problem], ["expired", "signIn"])
+      const alert = cloud.world.pushes.findLast((p) => p.kind === "alert")!.payload as any
+      assert.strictEqual(
+        alert.body,
+        "Claude stopped accepting your sign-in, so this project is paused. Connect Claude again. Nothing is lost."
+      )
+      yield* cloud.close
+    })
+  )
+})
+
 describe("moving a project to another plan", () => {
   /** The project's own record, as its live snapshot carries it. */
   const projectOf = (cloud: Cloud, projectId: ProjectId) =>

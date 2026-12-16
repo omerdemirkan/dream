@@ -24,7 +24,7 @@ import {
   AppSender
 } from "../AppNotifications.ts"
 import { SandboxAuth } from "../Auth.ts"
-import { Integration } from "../Connections.ts"
+import { Integration, PlanRefusal } from "../Connections.ts"
 import { EmailLimitReached, InvalidRequest, NotFound, UpstreamFailure } from "../Errors.ts"
 import { MachineInfo, SandboxSize } from "../Sandbox.ts"
 import { ProjectCosts } from "../Costs.ts"
@@ -504,7 +504,14 @@ export class SandboxRpcs extends RpcGroup.make(
       eventIds: Schema.Array(EventId),
       usage: Schema.optionalKey(TurnUsage),
       /** What the turn asked of the machine. Added November 2026; older builds send none. */
-      machine: Schema.optionalKey(MachineUse)
+      machine: Schema.optionalKey(MachineUse),
+      /**
+       * A finished turn the provider turned away: the plan no longer includes the harness, or the sign-in no longer
+       * works. dreamd keeps `eventIds` and starts no turn until something new arrives; Dream marks the plan as not
+       * working, tells them, and sends `PlanReconnected` once they connect it again. Added December 2026; an older
+       * Worker ignores it.
+       */
+      refused: Schema.optionalKey(PlanRefusal)
     }
   }),
   /**

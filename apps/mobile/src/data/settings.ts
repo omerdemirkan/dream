@@ -8,6 +8,7 @@ import type { AccountCosts, AccountUsage, Integration, ModelConnection, ProjectI
 import { DateTime } from "effect"
 import { dollars, monthName } from "./costs.ts"
 import { providerName, resetLabel, timeLabel } from "./format.ts"
+import { harnessName } from "./plans.ts"
 import { type PlanCard, planCard, type RingArcs } from "./usage.ts"
 
 // ---------------------------------------------------------------------------
@@ -18,7 +19,7 @@ import { type PlanCard, planCard, type RingArcs } from "./usage.ts"
 export interface PlanRow {
   /** "ChatGPT Pro", or the provider's name while the plan's name isn't known. */
   readonly title: string
-  /** "36% left", "Paused until 3:40 PM", "Connected", "Finishing sign-in", "Sign-in expired" */
+  /** "36% left", "Paused until 3:40 PM", "Connected", "Finishing sign-in", "Sign-in expired", "Stopped working" */
   readonly value: string
   /** Amber: near the end of the week, paused at a limit, or a sign-in that stopped working. */
   readonly need: boolean
@@ -52,6 +53,14 @@ const legendOf = (week: { readonly usedPercent: number; readonly dreamPercent: n
   return { projects: `Your projects ${projects}%`, outside: `Outside Dream ${used - projects}%` }
 }
 
+/** What a connection that doesn't work says, in a few words. */
+const brokenLabel = (connection: ModelConnection) =>
+  connection.problem === "plan"
+    ? "Stopped working"
+    : connection.status === "expired"
+      ? "Sign-in expired"
+      : "Sign-in failed"
+
 export const planRow = (
   connection: ModelConnection,
   account: AccountUsage | undefined,
@@ -61,8 +70,7 @@ export const planRow = (
   const name = providerName(connection.provider)
   if (connection.status === "pending")
     return { title: connection.usage?.plan ?? name, value: "Finishing sign-in", need: false }
-  if (connection.status !== "connected")
-    return { title: name, value: connection.status === "expired" ? "Sign-in expired" : "Sign-in failed", need: true }
+  if (connection.status !== "connected") return { title: name, value: brokenLabel(connection), need: true }
   const card = planCard(connection, account, now, timeZone)
   const week = weekOf(connection, account)
   const ring = week ? { ring: weekArcs(week) } : {}
@@ -124,8 +132,11 @@ export const planPage = (
   if (connection.status !== "connected")
     return {
       title: name,
-      headline: { big: connection.status === "expired" ? "Sign-in expired" : "Sign-in failed", need: true },
-      about: `Your projects on ${name} wait until you connect it again. Their work is kept.`,
+      headline: { big: brokenLabel(connection), need: true },
+      about:
+        connection.problem === "plan"
+          ? `${name} says your plan no longer includes ${harnessName(connection.provider)}, which Dream runs your projects on. Once it’s renewed, connect it again. Your projects on ${name} wait until then, and their work is kept.`
+          : `Your projects on ${name} wait until you connect it again. Their work is kept.`,
       actions: "broken"
     }
   const card = planCard(connection, account, now, timeZone)

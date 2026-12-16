@@ -109,7 +109,10 @@ the plan in Advanced), `plan-removed` (the same with Claude removed: those two w
 moved, or the move not working; the usage sheet's Plan row and page, and Chat's line, say so),
 `services` (beside Gmail, a pasted OpenAI key, Morning Brief's Telegram key file and an App Store Connect key),
 `week-unknown` (ChatGPT connected with no week known yet: "Connected", no ring), `plan-expired` and `plan-pending` (Claude's
-sign-in expired, or still finishing, beside ChatGPT), `plan-limited` (ChatGPT paused until its five hours reset),
+sign-in expired, or still finishing, beside ChatGPT), `plan-ended` (ChatGPT turned Lift Log's turn away because the plan no
+longer includes Codex, as after a subscription ends: Settings and the plan's page say "Stopped working", Home's banner says
+why, Lift Log reads "Paused · ChatGPT stopped working" and Chat says what happened with Connect ChatGPT and, after
+`two-plans`, Move to Claude; a new idea goes to Claude), `plan-limited` (ChatGPT paused until its five hours reset),
 `plan-week-out` (ChatGPT's week ran out; after `usage-near-limit` and `two-plans`, the sheet offers Claude),
 `live-activity`, `live-activity-needs` (start a Live Activity on the phone), `spotify-ask` (Lift Log asks to connect
 Spotify), `spotify-stopped` (Lift Log's Spotify connection stopped working: its card says so and connects again),

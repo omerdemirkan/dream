@@ -25,6 +25,7 @@ import { SecureStorage } from "../src/data/SecureStorage.ts"
 import { randomUuid, Session } from "../src/data/Session.ts"
 import { unsupportedText } from "../src/data/Tolerant.ts"
 import { FakeBackend } from "../src/fake/FakeBackend.ts"
+import { defaultPlan, planWaiting, planWaitNote, settingsPlans } from "../src/data/plans.ts"
 
 const cabin = "prj_cabin" as ProjectId
 const cabinRule = "msg_cabinrule" as MessageId
@@ -134,6 +135,29 @@ describe("fixtures backend through the app's services", () => {
         assert.strictEqual(notOAuth._tag, "InvalidRequest")
       })
     )
+  )
+
+  it.effect(
+    "plan-ended: ChatGPT stops working, Lift Log waits for it and says why, and a new idea goes to Claude",
+    () =>
+      run(
+        Effect.gen(function* () {
+          yield* signIn
+          const app = yield* AppClient
+          const backend = yield* FakeBackend
+          yield* backend.scenario("two-plans")
+          yield* backend.scenario("plan-ended")
+          const connections = yield* app.ListModelConnections()
+          const chatgpt = connections.find((c) => c.provider === "chatgpt")
+          assert.deepStrictEqual([chatgpt?.status, chatgpt?.problem], ["failed", "plan"])
+          assert.strictEqual(settingsPlans(connections).shown.find((c) => c.provider === "chatgpt")?.problem, "plan")
+          const lift = (yield* app.ListProjects()).find((s) => s.project.id === "prj_liftlog")!
+          assert.strictEqual(lift.activity?.state, "idle")
+          assert.strictEqual(planWaiting(connections, lift.project.harness), "ended")
+          assert.strictEqual(planWaitNote(connections, lift.project.harness)?.moveTo, "claude")
+          assert.strictEqual(defaultPlan(connections, [lift]), "claude")
+        })
+      )
   )
 
   it.effect("workstreams: the scenarios put Lift Log in each state, and a message into one is answered in it", () =>
@@ -383,6 +407,9 @@ describe("the agent's presence in fixtures (A+B+C)", () => {
         yield* signIn
         const app = yield* AppClient
         const states = yield* ProjectStates
+        // The plans are fetched again when a turn ends: one the provider turned away shows as stopped at once.
+        let plansFetched = 0
+        const unregister = (yield* Reactivity.Reactivity).registerUnsafe(["connections"], () => void plansFetched++)
         const seen: Array<string> = []
         const fiber = yield* states.state(recipe).pipe(
           Stream.filter(Option.isSome),
@@ -421,6 +448,8 @@ describe("the agent's presence in fixtures (A+B+C)", () => {
           "Working|Working|Seen",
           "Awake|Done|Seen"
         ])
+        unregister()
+        assert.strictEqual(plansFetched, 1)
         const [home] = (yield* app.ListProjects()).filter((s) => s.project.id === recipe)
         assert.strictEqual(home?.activity?.state, "idle")
       })

@@ -57,6 +57,7 @@ import { Core, initialStatus } from "./Core.ts"
 import { LiveFeed } from "./Live.ts"
 import { Machines } from "./Machines.ts"
 import { Notifier } from "./Notifier.ts"
+import { PlanRefusals } from "./PlanRefusals.ts"
 import { PlanSwitcher } from "./PlanSwitch.ts"
 import { ProjectLog } from "./ProjectLog.ts"
 import { ProjectRpcs } from "./ProjectRpcs.ts"
@@ -175,6 +176,7 @@ export const ProjectHandlers = ProjectRpcs.toLayer(
     const appNotifications = yield* AppNotifications
     const limiter = yield* UsageLimiter
     const plans = yield* PlanSwitcher
+    const refusals = yield* PlanRefusals
     const projectLog = yield* ProjectLog
     const { placeFor } = placing(core)
 
@@ -518,6 +520,8 @@ export const ProjectHandlers = ProjectRpcs.toLayer(
         Effect.gen(function* () {
           yield* sandbox.refreshRules
           yield* relays.keysChanged
+          // A plan that had turned the project away is connected again: the agent hears so, which starts the turn.
+          yield* refusals.reconnected
           // Its plan may be back: what waited for it goes now (delivery checks again).
           if ((yield* store.pendingEvents(1)).length > 0) {
             yield* store.setTimer("deliver", yield* Clock.currentTimeMillis)
@@ -659,6 +663,7 @@ export const AgentHandlers = SandboxRpcs.toLayer(
     const relays = yield* Relays
     const appNotifications = yield* AppNotifications
     const limiter = yield* UsageLimiter
+    const refusals = yield* PlanRefusals
     const projectLog = yield* ProjectLog
 
     const project = core.project.pipe(Effect.orDie)
@@ -1215,10 +1220,16 @@ export const AgentHandlers = SandboxRpcs.toLayer(
       GetProjectCosts: () => Effect.die("GetProjectCosts is served by the Worker"),
       // A finished turn or task is credited its share of the week: check before dreamd hears back and starts more.
       ReportTask: (report) => Effect.andThen(sandbox.taskFinished(report), limiter.check),
-      ReportTurn: ({ state, usage, machine, eventIds }) =>
+      ReportTurn: ({ state, usage, machine, eventIds, refused }) =>
         state === "started"
           ? sandbox.turnStarted
-          : Effect.andThen(sandbox.turnFinished(usage, machine, eventIds), limiter.check),
+          : Effect.gen(function* () {
+              const startedAt = (yield* core.sandbox).turnStartedAt
+              yield* sandbox.turnFinished(usage, machine, eventIds)
+              // The provider turned the plan away: no turn runs until it's connected again, and they hear why.
+              if (refused !== undefined) yield* refusals.refused(refused, startedAt)
+              yield* limiter.check
+            }),
       ReportProgress: (report) => sandbox.reportProgress(report),
       StayAwake: () => sandbox.stayAwake,
       Sleep: ({ reason, checkedAt }) => sandbox.sleep(reason, checkedAt),
