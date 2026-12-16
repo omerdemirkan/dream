@@ -736,7 +736,7 @@ export const noteScenes = (
             title: "Today’s digest",
             reason: "Worth a glance if a summary read oddly. Tell me and I’ll tune it."
           },
-          { _tag: "When", text: "Next run tomorrow at 7:00.", at: ahead(60 * 24 - 1) }
+          { _tag: "When", text: "The next digest goes out tomorrow.", at: ahead(60 * 24 - 1) }
         ],
         writtenAt: ago(1)
       }
