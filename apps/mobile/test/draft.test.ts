@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest"
-import { caretAt, ideaToSend, insertAt, placeTake, wordCountLabel } from "../src/data/draft.ts"
+import { caretAt, ideaToSend, insertAt, placeTake } from "../src/data/draft.ts"
 import { addResult, emptyTranscript, type Transcript } from "../src/data/transcript.ts"
 
 const feed = (results: ReadonlyArray<readonly [string, boolean]>) =>
@@ -75,10 +75,5 @@ describe("draft", () => {
     assert.strictEqual(ideaToSend("  A club app.\n\n", caretAt(13), t), "A club app. Track runs. And streaks")
     assert.strictEqual(ideaToSend("  A club app.\n", caretAt(3), undefined), "A club app.")
     assert.strictEqual(ideaToSend("   ", caretAt(0), emptyTranscript), "")
-  })
-
-  it("counts words once it's long", () => {
-    assert.strictEqual(wordCountLabel("a few words"), "")
-    assert.strictEqual(wordCountLabel(Array.from({ length: 41 }, () => "w").join(" ")), "41 words")
   })
 })

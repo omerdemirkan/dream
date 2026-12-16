@@ -62,11 +62,3 @@ export const insertAt = (text: string, selection: Selection, heard: string): Pla
 /** What Send sends: everything on the page, the take being heard included. */
 export const ideaToSend = (text: string, selection: Selection, transcript: Transcript | undefined): string =>
   (transcript && transcriptText(transcript) ? placeTake(text, selection, transcript).text : text).trim()
-
-export const wordCount = (text: string) => text.match(/\S+/g)?.length ?? 0
-
-/** Shown under a long brain dump, as reassurance rather than a limit. */
-export const wordCountLabel = (text: string) => {
-  const n = wordCount(text)
-  return n > 40 ? `${n} words` : ""
-}

@@ -2517,9 +2517,10 @@ describe("sandbox refresh", () => {
       assert.lengthOf(donors(), 1)
 
       // The resource review hears what the sandbox was used for between turns: the first delivery, the visit and
-      // the refresh it set off (the visit during the turn and the repeat within a minute aren't noted).
+      // the refresh it set off (the visit during the turn and the repeat within a minute aren't noted). The visit and the
+      // refresh often fall in the same millisecond, so ties go to the order they were written in.
       const wakes = cloud.db
-        .prepare("SELECT reason, detail FROM sandbox_wakes WHERE project_id = ? ORDER BY at, reason")
+        .prepare("SELECT reason, detail FROM sandbox_wakes WHERE project_id = ? ORDER BY at, rowid")
         .all(project.id) as Array<{ reason: string; detail: string | null }>
       assert.deepStrictEqual(
         wakes.map((row) => row.reason),
