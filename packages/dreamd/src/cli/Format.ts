@@ -24,7 +24,9 @@ import type {
   QuestionMessage,
   Relay,
   SandboxSize,
+  NoteBlock,
   StatusCard,
+  StatusNote,
   TextMessage,
   UsageSnapshot,
   UsageWindow,
@@ -33,6 +35,7 @@ import type {
   Workstreams
 } from "@dream/domain"
 import {
+  noteLineOnCard,
   AgentLinksPerProject,
   SandboxSizes,
   AppNotificationLimits,
@@ -141,11 +144,73 @@ export const integrations = (list: ReadonlyArray<Integration>): string => {
     .join("\n")
 }
 
+const quoted = (text: string) => `"${text}"`
+
+const noteBlock = (block: NoteBlock): string => {
+  switch (block._tag) {
+    case "Prose":
+      return `Prose: ${quoted(block.text)}`
+    case "Plan":
+      return `Plan: ${block.steps
+        .map((step) => `${step.state === "done" ? "[x]" : step.state === "current" ? "[>]" : "[ ]"} ${step.title}`)
+        .join(", ")}`
+    case "Media":
+      return `Media: ${block.items
+        .map((item) => `${item.title ?? item.caption ?? item.media.caption ?? item.media.kind} (${item.media.id})`)
+        .join(", ")}`
+    case "Ask":
+      return `Ask: ${block.messageId}, shown while it's open${block.text === undefined ? "" : `: ${quoted(block.text)}`}`
+    case "When":
+      return `When: ${quoted(block.text)}${block.at === undefined ? "" : ` at ${DateTime.formatIso(block.at).replace(/:\d\d\.\d{3}Z$/, "Z")}`}`
+    case "Link":
+      return `Link: ${block.title === undefined ? "" : `${block.title}, `}${block.url}, because ${quoted(block.reason)}`
+    case "Workstreams":
+      return "Workstreams: a row for each active workstream, from `dream work`"
+    case "Unsupported":
+      return "A block this dream doesn't know"
+  }
+}
+
+/** The note, as they see it above Chat and opened, and what Home shows. */
+export const note = (card: StatusCard, now: DateTime.Utc): string => {
+  const current: StatusNote | undefined = card.note
+  if (current === undefined)
+    return 'No note yet: their app shows the Status card instead (`dream status`). Pin one with `dream note "…"`.'
+  const home = card.now === undefined ? "the project's phase" : quoted(card.now)
+  const written = relative(current.writtenAt, now).replace(/^now$/, "just now")
+  if (current.line === undefined)
+    return [
+      `Nothing is pinned above Chat, as you chose ${written}.`,
+      `Home shows ${home} under the project's name.`
+    ].join("\n")
+  const fit = noteLineOnCard(current.line, current.quiet === true)
+  const lines = [
+    `Pinned above Chat${current.quiet === true ? ", quiet (small, one line, no card around it)" : ""}: "${current.line}" (${
+      fit.lines <= 1 ? "one line" : `${fit.lines} lines`
+    })`
+  ]
+  if (current.blocks.length === 0) lines.push("Nothing more when they open it.")
+  else {
+    lines.push("Opened, it shows:")
+    current.blocks.forEach((block, i) => lines.push(`  ${i + 1}. ${noteBlock(block)}`))
+  }
+  lines.push(`Written ${written}. Home shows ${home} under the project's name.`)
+  return lines.join("\n")
+}
+
 /** The card, and what of it they see: what fits on its one line, the track, the amber needs, the opened view. */
 export const status = (card: StatusCard, now: DateTime.Utc): string => {
   const lines = [`Phase: ${card.phase} since ${time(card.phaseSince, now)}`]
   if (card.pausedUntil !== undefined) lines.push(`Paused for usage until ${time(card.pausedUntil, now)}`)
+  if (card.note !== undefined) {
+    lines.push(note(card, now))
+    lines.push(
+      "Their app shows your note in place of the card below, which Home and older versions of the app still read:"
+    )
+  }
   if (card.now === undefined) lines.push("Now: (none; the card shows the last thing you said in Chat instead)")
+  else if (card.note?.line !== undefined && card.now === card.note.line)
+    lines.push(`Now: "${card.now}" (your note's line)`)
   else {
     const line = nowOnCard(card.now)
     lines.push(
