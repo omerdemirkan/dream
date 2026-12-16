@@ -1,5 +1,12 @@
 import { assert, describe, it } from "@effect/vitest"
-import { DiscordDefaultIntents, type IntegrationId, type Relay, type RelayId, RelaySource } from "@dream/domain"
+import {
+  DiscordDefaultIntents,
+  type IntegrationId,
+  type Relay,
+  type RelayId,
+  RelaySource,
+  SandboxRpcs
+} from "@dream/domain"
 import { skillNames, skills } from "@dream/agent-context"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
@@ -33,7 +40,7 @@ import {
 } from "../src/cli/Parse.ts"
 import { requestedSecret } from "../src/cli/Secrets.ts"
 import { invalidInvocation } from "../src/cli/Usage.ts"
-import { publishedPorts, requestedTags } from "../src/Servers.ts"
+import { dreamdOnly, publishedPorts, requestedTags } from "../src/Servers.ts"
 import * as Skill from "../src/harness/Skill.ts"
 import { parseSkill } from "../src/harness/Skill.ts"
 import { agentEnv, commandEnv, harnessAuth, harnessEnv, sessionEnv } from "../src/harness/HarnessEnv.ts"
@@ -114,6 +121,19 @@ describe("the CLI socket", () => {
       "not json"
     ].join("\n")
     assert.deepStrictEqual(requestedTags(body), ["SendMessage", "ReportUsage"])
+  })
+
+  it("refuses what only dreamd reports", () => {
+    // ReportProgress was left out once, so a process in the sandbox could write the line under "Working".
+    assert.deepStrictEqual([...dreamdOnly].sort(), [
+      "ReportProgress",
+      "ReportTask",
+      "ReportTurn",
+      "ReportUsage",
+      "Sleep",
+      "StayAwake"
+    ])
+    for (const tag of dreamdOnly) assert.isTrue(SandboxRpcs.requests.has(tag), `${tag} is a SandboxRpcs call`)
   })
 
   it("sees which ports a request body publishes", () => {
