@@ -10,6 +10,7 @@ import {
   DaemonRpcs,
   DefaultDaemonPort,
   HttpRpcSerialization,
+  type ProjectName,
   type RelayForward,
   type RelayForwardResult,
   type RelayId,
@@ -31,7 +32,9 @@ export class Daemon extends Context.Service<
       sandbox: SandboxAccess,
       daemonToken: string,
       events: readonly [AgentEvent, ...Array<AgentEvent>],
-      timeZone?: string | undefined
+      timeZone?: string | undefined,
+      /** The project's name and who gave it, for the turn's prompt. */
+      name?: ProjectName | undefined
     ) => Effect.Effect<ReadonlyArray<string>, UpstreamFailure | DaemonRestarting>
     /** Hands a relay's events to dreamd, which posts them to the app on `port`. Waits until the app has answered. */
     readonly forwardRelay: (
@@ -110,10 +113,15 @@ export class Daemon extends Context.Service<
         sandbox: SandboxAccess,
         daemonToken: string,
         events: readonly [AgentEvent, ...Array<AgentEvent>],
-        timeZone?: string | undefined
+        timeZone?: string | undefined,
+        name?: ProjectName | undefined
       ) =>
         withClient(sandbox, daemonToken, (client) =>
-          client.Deliver({ events, ...(timeZone === undefined ? {} : { timeZone }) })
+          client.Deliver({
+            events,
+            ...(timeZone === undefined ? {} : { timeZone }),
+            ...(name === undefined ? {} : { name })
+          })
         ).pipe(
           Effect.map((result) => result.accepted as ReadonlyArray<string>),
           Effect.timeout("60 seconds"),

@@ -17,6 +17,7 @@ import { withWriteTimeout, writeTimeout } from "../src/data/errors.ts"
 import { makeAppLayer } from "../src/data/AppLayer.ts"
 import { ProjectArchive } from "../src/data/ProjectArchive.ts"
 import { ProjectStates } from "../src/data/ProjectStates.ts"
+import { projectTitleInput, renameProject } from "../src/data/rename.ts"
 import { ProjectUsages } from "../src/data/ProjectUsages.ts"
 import { planRow, serviceRow } from "../src/data/settings.ts"
 import { profileHint, usageBadge } from "../src/data/usage.ts"
@@ -561,6 +562,80 @@ describe("the agent's presence in fixtures (A+B+C)", () => {
         yield* backend.scenario("activity-new-idea")
         const fresh = (yield* app.ListProjects()).find((s) => s.project.id === "prj_newidea")
         assert.strictEqual(fresh?.activity?.state, "starting")
+      })
+    )
+  )
+})
+
+describe("renaming projects", () => {
+  it("tidies what they typed to one line of 40 characters, and skips a name that's empty or unchanged", () => {
+    assert.strictEqual(projectTitleInput("  Arabic   podcast\nfrom Anki ", "Cabin"), "Arabic podcast from Anki")
+    assert.strictEqual(projectTitleInput("x".repeat(45), "Cabin"), "x".repeat(40))
+    assert.strictEqual(projectTitleInput(`${"y".repeat(39)} z`, "Cabin"), "y".repeat(39))
+    assert.strictEqual(projectTitleInput(" \n ", "Cabin"), undefined)
+    assert.strictEqual(projectTitleInput(" Cabin ", "Cabin"), undefined)
+  })
+
+  it.effect("the open project shows the new name, Home's row follows, and the name is theirs", () =>
+    run(
+      Effect.gen(function* () {
+        yield* signIn
+        const app = yield* AppClient
+        const states = yield* ProjectStates
+        const titles: Array<string> = []
+        const fiber = yield* states.state(cabin).pipe(
+          Stream.filter(Option.isSome),
+          Stream.tap((state) => Effect.sync(() => titles.push(state.value.project.title))),
+          Stream.runDrain,
+          Effect.forkChild
+        )
+        yield* TestClock.adjust("10 millis")
+        const renamed = yield* renameProject({ projectId: cabin, title: "  Lake house  " })
+        assert.strictEqual(renamed.title, "Lake house")
+        assert.strictEqual(renamed.titleBy, "person")
+        assert.isDefined(renamed.titledAt)
+        yield* TestClock.adjust("10 millis")
+        yield* Fiber.interrupt(fiber)
+        assert.strictEqual(titles[0], "Cabin")
+        assert.strictEqual(titles[titles.length - 1], "Lake house")
+        const row = (yield* app.ListProjects()).find((r) => r.project.id === cabin)
+        assert.strictEqual(row?.project.title, "Lake house")
+        assert.strictEqual(row?.project.titleBy, "person")
+      })
+    )
+  )
+
+  it.effect("a name the API can't take fails with what to change, and an unknown project with NotFound", () =>
+    run(
+      Effect.gen(function* () {
+        yield* signIn
+        const app = yield* AppClient
+        const empty = yield* Effect.flip(renameProject({ projectId: cabin, title: "   " }))
+        assert.strictEqual(empty._tag, "InvalidRequest")
+        if (empty._tag === "InvalidRequest") assert.strictEqual(empty.message, "The name is empty.")
+        const long = yield* Effect.flip(renameProject({ projectId: cabin, title: "z".repeat(41) }))
+        assert.strictEqual(long._tag, "InvalidRequest")
+        if (long._tag === "InvalidRequest") assert.include(long.message, "40 at most")
+        const twoLines = yield* Effect.flip(renameProject({ projectId: cabin, title: "Lake\nhouse" }))
+        assert.strictEqual(twoLines._tag, "InvalidRequest")
+        const missing = yield* Effect.flip(renameProject({ projectId: "prj_nope" as ProjectId, title: "Anything" }))
+        assert.strictEqual(missing._tag, "NotFound")
+        const row = (yield* app.ListProjects()).find((r) => r.project.id === cabin)
+        assert.strictEqual(row?.project.title, "Cabin")
+      })
+    )
+  )
+
+  it.effect("placeholder-title: a project still under Dream's words of the idea, first on Home", () =>
+    run(
+      Effect.gen(function* () {
+        yield* signIn
+        yield* (yield* FakeBackend).scenario("placeholder-title")
+        const [first] = yield* (yield* AppClient).ListProjects()
+        assert.strictEqual(first?.project.title, "Something to show up in Apple podcasts")
+        assert.strictEqual(first?.project.titleBy, "dream")
+        const renamed = yield* renameProject({ projectId: first!.project.id, title: "Arabic dialogues" })
+        assert.strictEqual(renamed.titleBy, "person")
       })
     )
   )

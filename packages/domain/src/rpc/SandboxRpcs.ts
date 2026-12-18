@@ -49,7 +49,7 @@ import { AccessMessage, AccessRequest, Message, QuestionMessage, TextMessage } f
 import { ProgressText, ProjectPhase } from "../Project.ts"
 import { Relay, RelaySource, RelayTarget } from "../Relay.ts"
 import { NoteInput } from "../Note.ts"
-import { Milestone, StatusCard } from "../Status.ts"
+import { AgentStatusCard, Milestone } from "../Status.ts"
 import { TurnUsage, UsageLimitStanding, UsageSnapshot } from "../Usage.ts"
 import { TaskReport, Wake, WakeTask, WakeWhen } from "../Wake.ts"
 import { Workstreams, WorkstreamTitle } from "../Workstream.ts"
@@ -202,13 +202,14 @@ export class SandboxRpcs extends RpcGroup.make(
   }),
 
   // Status ---------------------------------------------------------------------
-  /** `dream status` with no flags prints the card. */
-  Rpc.make("GetStatus", { success: StatusCard }),
+  /** `dream status` with no flags prints the card, and the project's name with who gave it (`name`). */
+  Rpc.make("GetStatus", { success: AgentStatusCard }),
   /**
    * `dream status [--phase …] [--title …] [--kind …] [--icon …] [--now …]
    * [--just-did …] [--next …] [--media file…] [--milestones milestones.json]`.
    * `--now ""` clears a line. `milestones` replaces the whole list.
-   * Title, kind and icon describe the project on Home.
+   * Title, kind and icon describe the project on Home. `title` is checked as `ProjectTitle` (`InvalidRequest`), and
+   * doesn't replace a name the person gave the project (`RenameProject`): the reply's `name` says what it's called.
    *
    * `note` backs `dream note`: the whole note at once (Note.ts), checked against `NoteLimits`; `null` removes it, and
    * a note with no line pins nothing. Unless `now` is given too, `now` becomes the note's line (or goes, when it pins
@@ -227,7 +228,7 @@ export class SandboxRpcs extends RpcGroup.make(
       milestones: Schema.optionalKey(Schema.Array(Milestone)),
       note: Patch(NoteInput)
     },
-    success: StatusCard,
+    success: AgentStatusCard,
     error: Schema.Union([NotFound, InvalidRequest])
   }),
 

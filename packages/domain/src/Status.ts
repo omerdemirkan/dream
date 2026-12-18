@@ -14,7 +14,7 @@ import { MessageId } from "./Ids.ts"
 import { fitLine, linkUrlProblem, wrapLines } from "./Links.ts"
 import { MediaRef } from "./Media.ts"
 import { type NoteBlockInput, type NoteInput, NoteLimits, StatusNote } from "./Note.ts"
-import { ProjectPhase } from "./Project.ts"
+import { ProjectName, ProjectPhase } from "./Project.ts"
 import { UsageLimitReached } from "./Usage.ts"
 import { Workstream } from "./Workstream.ts"
 
@@ -81,6 +81,16 @@ export const StatusCard = Schema.Struct({
   updatedAt: Schema.DateTimeUtc
 })
 export type StatusCard = typeof StatusCard.Type
+
+/**
+ * The card as the agent reads it (`dream status`, `dream note`): the card, and the project's name with who gave it,
+ * since the agent sees its name nowhere else. Added December 2026; `name` is absent from older APIs.
+ */
+export const AgentStatusCard = Schema.Struct({
+  ...StatusCard.fields,
+  name: Schema.optionalKey(ProjectName)
+})
+export type AgentStatusCard = typeof AgentStatusCard.Type
 
 /**
  * How `now` lays out on the card above Chat on a 6.3" iPhone: 17 pt type, about 300 pt wide beside the card's

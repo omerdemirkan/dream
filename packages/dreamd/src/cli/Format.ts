@@ -28,6 +28,7 @@ import type {
   StatusCard,
   StatusNote,
   TextMessage,
+  ProjectName,
   UsageSnapshot,
   UsageWindow,
   Wake,
@@ -198,9 +199,25 @@ export const note = (card: StatusCard, now: DateTime.Utc): string => {
   return lines.join("\n")
 }
 
+/** The project's name, and who gave it: a placeholder asks to be replaced, and their own name is to be kept. */
+export const projectName = (name: ProjectName): string =>
+  name.by === "dream"
+    ? `Name: "${name.title}", a placeholder Dream cut from their idea. Name the project with --title once you know what it is.`
+    : name.by === "person"
+      ? `Name: "${name.title}", which they gave it. Use it when you mention the project; --title doesn't change it.`
+      : `Name: "${name.title}"`
+
+/** `dream status --title` met a name they gave the project, and left it. */
+export const keptName = (theirs: string, asked: string, others: boolean): string =>
+  `They named this project "${theirs}" themselves, so it keeps their name and "${asked}" wasn't applied.` +
+  (others ? " Everything else you passed was." : " Use their name when you mention the project.")
+
 /** The card, and what of it they see: what fits on its one line, the track, the amber needs, the opened view. */
-export const status = (card: StatusCard, now: DateTime.Utc): string => {
-  const lines = [`Phase: ${card.phase} since ${time(card.phaseSince, now)}`]
+export const status = (card: StatusCard & { readonly name?: ProjectName | undefined }, now: DateTime.Utc): string => {
+  const lines = [
+    ...(card.name === undefined ? [] : [projectName(card.name)]),
+    `Phase: ${card.phase} since ${time(card.phaseSince, now)}`
+  ]
   if (card.pausedUntil !== undefined) lines.push(`Paused for usage until ${time(card.pausedUntil, now)}`)
   if (card.note !== undefined) {
     lines.push(note(card, now))

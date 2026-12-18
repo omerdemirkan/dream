@@ -6,6 +6,9 @@
  */
 import {
   AgentLinksPerProject,
+  AgentStatusCard,
+  ProjectTitleMaxLength,
+  projectTitleProblem,
   agentEmailProblem,
   AccessMessage,
   AppId,
@@ -54,7 +57,6 @@ import {
   RelaySource,
   relayPathProblem,
   relayUrlProblem,
-  StatusCard,
   StatusNote,
   TextMessage,
   ProjectCosts,
@@ -1019,7 +1021,12 @@ const status = Command.make(
       Flag.withDescription("Where the project stands: new, interviewing, exploring, building or live."),
       Flag.optional
     ),
-    title: Flag.String("title").pipe(Flag.withDescription("The project's name on their Home screen."), Flag.optional),
+    title: Flag.String("title").pipe(
+      Flag.withDescription(
+        `The project's name: on their Home, above Chat and on its notifications. A few words they'd use for it themselves, ${ProjectTitleMaxLength} characters at most (about 30 show). It starts as a placeholder Dream cut from their idea; once they've named the project themselves, their name stays.`
+      ),
+      Flag.optional
+    ),
     kind: lineFlag("kind", "What it is, e.g. Web app, iOS app, Background worker."),
     icon: lineFlag("icon", "SF Symbol name for the project tile, e.g. dumbbell."),
     now: lineFlag(
@@ -1055,11 +1062,14 @@ const status = Command.make(
             )
           )
       })
+      const title = Option.getOrUndefined(input.title)?.trim()
+      const titleProblem = title === undefined ? undefined : projectTitleProblem(title)
+      if (titleProblem !== undefined) return yield* fail(`--title ${titleProblem}. A few words that name it.`)
       const media: Array<MediaId> = []
       for (const file of input.media) media.push((yield* upload(file)).id)
       const update = defined({
         phase: Option.getOrUndefined(input.phase),
-        title: Option.getOrUndefined(input.title),
+        title,
         kind: patch(input.kind),
         icon: patch(input.icon),
         now: patch(input.now),
@@ -1072,11 +1082,15 @@ const status = Command.make(
         Object.keys(update).length === 0
           ? yield* userFacing(dream.GetStatus())
           : yield* userFacing(dream.UpdateStatus(update))
-      yield* show(input.json, StatusCard, card, Format.status(card, yield* now))
+      const kept =
+        title !== undefined && card.name?.by === "person" && card.name.title !== title
+          ? `${Format.keptName(card.name.title, title, Object.keys(update).length > 1)}\n`
+          : ""
+      yield* show(input.json, AgentStatusCard, card, `${kept}${Format.status(card, yield* now)}`)
     })
 ).pipe(
   Command.withDescription(
-    "Show the Status card, or update it with any of the flags. Either way it prints what they'll see."
+    "Show the Status card and the project's name, or update them with any of the flags. Either way it prints what they'll see."
   ),
   Command.withExamples([
     { command: 'dream status --now "Building the progress charts"' },

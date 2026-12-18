@@ -4,10 +4,12 @@
  */
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Layer, Option, Redacted, Stream } from "effect"
+import { ProjectTitleMaxLength } from "@dream/domain"
+import * as Fixtures from "@dream/domain/fixtures"
 import { Tokens } from "../src/auth/Tokens.ts"
 import { ApiConfig } from "../src/Config.ts"
 import { findClaudeToken, findClaudeUrl, findDeviceCode, stripAnsi } from "../src/connect/ModelConnect.ts"
-import { slugFromIdea, titleFromIdea } from "../src/db/Projects.ts"
+import { isPlaceholderTitle, slugFromIdea, titleFromIdea, titleSourceOf } from "../src/db/Projects.ts"
 import { decodeEnvelopes, encodeEnvelope } from "../src/e2b/Envd.ts"
 import { portNotOpen, waking } from "../src/http/Gateway.ts"
 import { parseRange } from "../src/http/Media.ts"
@@ -234,6 +236,27 @@ describe("small rules", () => {
     assert.strictEqual(titleFromIdea("build an iOS app for my book club, with voting"), "iOS app for my book club")
     assert.strictEqual(titleFromIdea("Un journal de rêves"), "Un journal de rêves")
     assert.strictEqual(titleFromIdea("!!!"), "Untitled idea")
+  })
+
+  it("keeps a placeholder's phrase whole, within a project name's limit", () => {
+    const idea =
+      "I want something to show up in Apple podcasts that is a dialog between one or more people in Arabic that pulls from my vocab list in Anki Web."
+    // Until December 2026 six words cut it to "Something to show up in Apple".
+    assert.strictEqual(titleFromIdea(idea), "Something to show up in Apple podcasts")
+    for (const text of [idea, "x ".repeat(80), "Supercalifragilistic expialidocious extraordinarily long words here"])
+      assert.isAtMost([...titleFromIdea(text)].length, ProjectTitleMaxLength)
+  })
+
+  it("knows Dream's placeholders, today's and earlier ones, and who named a project from before it kept track", () => {
+    const idea = "I want something to show up in Apple podcasts that is a dialog between people in Arabic."
+    assert.isTrue(isPlaceholderTitle("Something to show up in Apple podcasts", idea))
+    assert.isTrue(isPlaceholderTitle("Something to show up in Apple", idea))
+    assert.isTrue(isPlaceholderTitle("New idea", idea))
+    assert.isFalse(isPlaceholderTitle("Arabic Podcast", idea))
+    const base = { ...Fixtures.recipeScaler, idea }
+    assert.strictEqual(titleSourceOf({ ...base, title: "Something to show up in Apple" }), "dream")
+    assert.strictEqual(titleSourceOf({ ...base, title: "Arabic Podcast" }), "agent")
+    assert.strictEqual(titleSourceOf({ ...base, title: "Something to show up in Apple", titleBy: "person" }), "person")
   })
 
   it("maps Google scopes to URLs, hosts and labels", () => {

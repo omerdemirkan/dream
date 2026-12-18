@@ -16,8 +16,11 @@ import {
   OpenAsk,
   Project,
   ProjectId,
+  type ProjectName,
   ProjectPhase,
   ProjectSummary,
+  ProjectTitleMaxLength,
+  TitleSource,
   UsageLimitReached,
   UsageLimits,
   UserId
@@ -31,6 +34,8 @@ const ProjectRow = Schema.Struct({
   id: ProjectId,
   owner_id: UserId,
   title: Schema.String,
+  /** Missing until migration 0023 ran; null for rows written before it, or by a DO that hadn't been told. */
+  title_by: Schema.optionalKey(Schema.NullOr(TitleSource)),
   kind: Schema.NullOr(Schema.String),
   icon: Schema.NullOr(Schema.String),
   idea: Schema.String,
@@ -63,6 +68,7 @@ const toProject = (row: ProjectRow): Project => ({
   id: row.id,
   ownerId: row.owner_id,
   title: row.title,
+  ...(row.title_by == null ? {} : { titleBy: row.title_by }),
   ...(row.kind === null ? {} : { kind: row.kind }),
   ...(row.icon === null ? {} : { icon: row.icon }),
   idea: row.idea,
@@ -147,19 +153,24 @@ const trailingFiller = new Set(
   "a an and for from in is it me my of on or our so that the this to we with which who will would when where".split(" ")
 )
 
-/**
- * A provisional title from the idea, until the agent names the project: its
- * first few words after any request phrasing, up to any describing clause,
- * in sentence case.
- */
-export const titleFromIdea = (idea: string): string => {
+/** How many words, and characters, of the idea a placeholder takes. */
+interface PlaceholderLimits {
+  readonly words: number
+  readonly chars: number
+}
+
+/** Until December 2026: six words and 36 characters, which cut "…in Apple podcasts" to "…in Apple". */
+const placeholderLimitsV1: PlaceholderLimits = { words: 6, chars: 36 }
+const placeholderLimits: PlaceholderLimits = { words: 8, chars: ProjectTitleMaxLength }
+
+const placeholderFrom = (idea: string, limits: PlaceholderLimits): string => {
   const clause = idea.trim().split(/[.!?;:\n]/)[0] ?? ""
   const words = clause.match(/[\p{L}\p{N}][\p{L}\p{N}'’&+-]*/gu) ?? []
   const start = words.findIndex((word) => !leadingFiller.has(word.toLowerCase().replace(/['’]/g, "")))
   const picked: Array<string> = []
   let length = 0
   for (const word of start === -1 ? [] : words.slice(start)) {
-    if (picked.length >= 6 || length + word.length > 36) break
+    if (picked.length >= limits.words || length + word.length > limits.chars) break
     if (picked.length >= 2 && clauseStart.has(word.toLowerCase())) break
     picked.push(word)
     length += word.length + 1
@@ -171,6 +182,33 @@ export const titleFromIdea = (idea: string): string => {
   const first = picked[0] ?? ""
   return first === first.toLowerCase() ? title.charAt(0).toUpperCase() + title.slice(1) : title
 }
+
+/**
+ * Dream's placeholder title from the idea, until the agent names the project: its first few words after any request
+ * phrasing, up to any describing clause, in sentence case, and never longer than a project's name may be.
+ */
+export const titleFromIdea = (idea: string): string => placeholderFrom(idea, placeholderLimits)
+
+/**
+ * Whether `title` is a placeholder Dream made from `idea`, by today's rule or an earlier one ("New idea" came
+ * before titles were cut from the idea at all).
+ */
+export const isPlaceholderTitle = (title: string, idea: string): boolean =>
+  title === "New idea" || title === titleFromIdea(idea) || title === placeholderFrom(idea, placeholderLimitsV1)
+
+/**
+ * Who gave the project its name. Projects made before Dream kept track (no `titleBy`) read as Dream's placeholder
+ * while their title is still one, and as the agent's otherwise.
+ */
+export const titleSourceOf = (project: Project): TitleSource =>
+  project.titleBy ?? (isPlaceholderTitle(project.title, project.idea) ? "dream" : "agent")
+
+/** The project's name as the agent hears of it (`ProjectName`). */
+export const projectNameOf = (project: Project): ProjectName => ({
+  title: project.title,
+  by: titleSourceOf(project),
+  ...(project.titledAt === undefined ? {} : { at: project.titledAt })
+})
 
 export class Projects extends Context.Service<
   Projects,
@@ -257,9 +295,10 @@ export class Projects extends Context.Service<
 
       const insert = (project: Project, host: string) =>
         exec(sql`
-          INSERT INTO projects (id, owner_id, title, kind, icon, idea, harness, phase, headline, slug, host, public_url,
-                                published_port, open_asks, created_at, updated_at)
-          VALUES (${project.id}, ${project.ownerId}, ${project.title}, ${orNull(project.kind)}, ${orNull(project.icon)},
+          INSERT INTO projects (id, owner_id, title, title_by, kind, icon, idea, harness, phase, headline, slug, host,
+                                public_url, published_port, open_asks, created_at, updated_at)
+          VALUES (${project.id}, ${project.ownerId}, ${project.title}, ${orNull(project.titleBy)}, ${orNull(project.kind)},
+                  ${orNull(project.icon)},
                   ${project.idea}, ${project.harness}, ${project.phase}, ${orNull(project.headline)}, ${project.slug},
                   ${host}, ${project.publicUrl}, ${orNull(project.publishedPort)}, 0,
                   ${DateTime.formatIso(project.createdAt)}, ${DateTime.formatIso(project.updatedAt)})`)
@@ -353,6 +392,7 @@ export class Projects extends Context.Service<
         const statements = [
           sql`UPDATE projects SET ${sql.update({
             title: p.title,
+            title_by: titleSourceOf(p),
             // A move to another plan changes it (`SwitchPlan`), and Home's rows, the usage pages and limits follow.
             harness: p.harness,
             kind: orNull(p.kind),

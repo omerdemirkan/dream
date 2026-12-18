@@ -25,8 +25,8 @@ import { useAtomSet, useAtomValue } from "@effect/atom-react"
 import { DateTime, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Keyboard, Text, type TextInputInstance, View } from "react-native"
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Keyboard, Pressable, Text, type TextInputInstance, View } from "react-native"
 import { KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { dotOf, headerLine, presenceOf } from "../../data/presence.ts"
@@ -57,6 +57,7 @@ import { samplesFor } from "../../ui/attachmentSamples.ts"
 import { useStagedAttachments } from "../../ui/Attachments.tsx"
 import { ChatComposer } from "../../ui/Composer.tsx"
 import { HoldMenu } from "../../ui/HoldMenu.tsx"
+import { useProjectActions } from "../../ui/ProjectMenu.tsx"
 import { ThreadView } from "../../ui/Thread.tsx"
 import { LayerBoundary } from "../../ui/ErrorBoundary.tsx"
 import { useKeyboardShown, useOpenMessage, usePlanMissing, useProject, useRequestId } from "../../ui/hooks.ts"
@@ -535,10 +536,18 @@ function Identity(props: {
   return (
     <>
       <PresenceTile icon={project?.icon} size="md" dot={dotOf(presence)} />
-      <View style={{ flex: 1 }}>
+      <TitleArea project={project}>
         <Text
           numberOfLines={1}
-          style={{ fontSize: 20, fontWeight: "700", letterSpacing: -0.7, lineHeight: 22, color: color.t1 }}
+          // A long name is set a size smaller before it's cut, so more of it shows beside the bell and the ring.
+          // (iOS's adjustsFontSizeToFit shrank it well past its minimum scale, below the state line, in the Simulator.)
+          style={{
+            fontSize: titleSize(project?.title),
+            fontWeight: "700",
+            letterSpacing: titleSize(project?.title) === 20 ? -0.7 : -0.5,
+            lineHeight: 22,
+            color: color.t1
+          }}
         >
           {project?.title ?? ""}
         </Text>
@@ -547,8 +556,31 @@ function Identity(props: {
         ) : project?.kind ? (
           <Text style={{ fontSize: 13, color: color.t3, marginTop: 1 }}>{project.kind}</Text>
         ) : null}
-      </View>
+      </TitleArea>
     </>
+  )
+}
+
+/** The header title's size: 20 pt, or 17 pt for a name longer than about what fits at 20 beside the ring. */
+const titleSize = (title: string | undefined) => ([...(title ?? "")].length > 18 ? 17 : 20)
+
+/** The header's name and state line; a tap renames the project, as Home's hold menu does. */
+function TitleArea(props: { readonly project: ProjectRecord | undefined; readonly children: ReactNode }) {
+  if (props.project === undefined) return <View style={{ flex: 1 }}>{props.children}</View>
+  return <RenameButton project={props.project}>{props.children}</RenameButton>
+}
+
+function RenameButton(props: { readonly project: ProjectRecord; readonly children: ReactNode }) {
+  const { rename } = useProjectActions(props.project)
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Rename ${props.project.title}`}
+      onPress={rename}
+      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
+    >
+      {props.children}
+    </Pressable>
   )
 }
 

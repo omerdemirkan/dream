@@ -56,13 +56,13 @@ const DaemonHandlers = DaemonRpcs.toLayer(
     const envHash = Option.match(config.envHash, { onNone: () => ({}), onSome: (envHash) => ({ envHash }) })
     const release = Option.match(yield* readRelease(), { onNone: () => ({}), onSome: (release) => ({ release }) })
     return {
-      Deliver: ({ events, timeZone }) =>
+      Deliver: ({ events, timeZone, name }) =>
         Effect.gen(function* () {
           // Accepting now would start a turn the restart is about to interrupt.
           if (yield* shutdown.pending) {
             return yield* new DaemonRestarting({ message: "dreamd is restarting; deliver again once it's back" })
           }
-          const accepted = yield* inbox.deliver(events, timeZone).pipe(Effect.orDie)
+          const accepted = yield* inbox.deliver(events, timeZone, name).pipe(Effect.orDie)
           yield* Effect.logInfo("Delivered", { events: accepted })
           return { accepted }
         }),

@@ -208,6 +208,11 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
       { title: "Cabin · needs you", scenarios: ["reset"], to: "/project/prj_cabin" },
       { title: "Cabin · Status card open", scenarios: ["reset"], to: "/project/prj_cabin?tab=status" },
       { title: "New idea · early", scenarios: ["reset", "activity-new-idea"], to: "/project/prj_newidea" },
+      {
+        title: "Not named yet · Dream’s long placeholder",
+        scenarios: ["reset", "placeholder-title"],
+        to: "/project/prj_podcast"
+      },
       { title: "Cabin · Chat · resolved", scenarios: ["reset", "cabin-resolved"], to: "/project/prj_cabin?tab=chat" },
       {
         title: "Cabin · question withdrawn",

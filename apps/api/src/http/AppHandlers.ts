@@ -18,6 +18,7 @@ import {
   offersModel,
   type Project,
   type ProjectId,
+  projectTitleProblem,
   PublicAppRpcs,
   Routes,
   Unauthorized,
@@ -235,6 +236,15 @@ export const AuthedHandlers = AuthedAppRpcs.toLayer(
           )
         }),
 
+      RenameProject: ({ projectId, title }) =>
+        Effect.gen(function* () {
+          yield* owned(projectId)
+          const name = title.trim().replace(/\s+/g, " ")
+          const problem = projectTitleProblem(name)
+          if (problem !== undefined) return yield* new InvalidRequest({ message: `The name ${problem}.` })
+          return yield* clients.use(projectId, (client) => client.Rename({ title: name }))
+        }),
+
       RestoreProject: ({ projectId }) =>
         Effect.gen(function* () {
           yield* owned(projectId)
@@ -291,6 +301,9 @@ export const AuthedHandlers = AuthedAppRpcs.toLayer(
             id,
             ownerId: userId,
             title: titleFromIdea(idea),
+            // Dream's placeholder until the agent names it, which every turn's prompt reminds it to (`DaemonRpcs.Deliver`).
+            titleBy: "dream",
+            titledAt: now,
             idea,
             harness: chosen,
             ...agentChoice(chosen, { model, effort }),

@@ -5,7 +5,15 @@
  * The prompt, skill and task-prompt text is canonical in the sections in
  * docs/prompts/; `bun run sync-prompts` regenerates ./generated/prompts.ts.
  */
-import { renderAgentEvent, type AgentEvent, familyOf, type Harness, type MediaId, modelName } from "@dream/domain"
+import {
+  renderAgentEvent,
+  type AgentEvent,
+  familyOf,
+  type Harness,
+  type MediaId,
+  modelName,
+  type ProjectName
+} from "@dream/domain"
 import { DateTime, Order } from "effect"
 
 export { skills, systemPrompt, taskPrompt } from "./generated/prompts.ts"
@@ -51,11 +59,16 @@ export interface TurnPromptInput {
   readonly missingAttachments?: ReadonlySet<MediaId> | undefined
   /** What the previous turn used; the prompt says so after the time. */
   readonly lastTurn?: LastTurn | undefined
+  /** The project's name and who gave it, as the last delivery carried it (`renderProjectName`). */
+  readonly name?: ProjectName | undefined
 }
 
 const byTime = Order.mapInput(DateTime.Order, (event: AgentEvent) => event.at)
 
-const render = (heading: string, { events, now, timeZone, missingAttachments, lastTurn }: TurnPromptInput): string => {
+const render = (
+  heading: string,
+  { events, now, timeZone, missingAttachments, lastTurn, name }: TurnPromptInput
+): string => {
   const zone = timeZone ?? "UTC"
   const clock = DateTime.format(now, {
     locale: "en-US",
@@ -69,7 +82,30 @@ const render = (heading: string, { events, now, timeZone, missingAttachments, la
       ? "Nothing new has arrived."
       : sorted.map((event) => renderAgentEvent(event, { timeZone: zone, missingAttachments })).join("\n\n")
   const spent = lastTurn === undefined ? "" : renderLastTurn(lastTurn)
-  return `It's ${clock} where they are (${zone}).\n\n${spent === "" ? "" : `${spent}\n\n`}${heading}:\n\n${body}\n`
+  const named = name === undefined ? "" : renderProjectName(name, lastTurn)
+  const before = [spent, named].filter((part) => part !== "").map((part) => `${part}\n\n`)
+  return `It's ${clock} where they are (${zone}).\n\n${before.join("")}${heading}:\n\n${body}\n`
+}
+
+/**
+ * What a turn's prompt says about the project's name, since the agent sees it nowhere else: while it's still Dream's
+ * placeholder, that it is, on every turn until the agent names it; after they renamed it, that it's theirs, on the
+ * first turn since. Otherwise nothing.
+ */
+export const renderProjectName = (name: ProjectName, lastTurn?: LastTurn | undefined): string => {
+  if (name.by === "dream")
+    return (
+      `The project is still called "${name.title}" on their Home, above Chat and on its notifications: a placeholder ` +
+      "Dream cut from the first words of their idea. Once you know what it is, name it with `dream status --title`, " +
+      "in a few words they'd use for it themselves."
+    )
+  const renamedSince =
+    name.by === "person" &&
+    (lastTurn === undefined || name.at === undefined || DateTime.isGreaterThan(name.at, lastTurn.startedAt))
+  return renamedSince
+    ? `They renamed the project "${name.title}" since your last turn. That's its name now, so use it when you mention ` +
+        "the project; Dream keeps their name whatever `dream status --title` says."
+    : ""
 }
 
 /**
@@ -82,7 +118,7 @@ export const renderTurnPrompt = (input: TurnPromptInput): string => render("What
  * Input given to a turn that's already running (Claude Code and Codex both
  * accept it mid-turn), for events that arrive while the agent works.
  */
-export const renderSteerPrompt = ({ lastTurn: _, ...input }: TurnPromptInput): string =>
+export const renderSteerPrompt = ({ lastTurn: _, name: _name, ...input }: TurnPromptInput): string =>
   render("This arrived while you were working", input)
 
 const tokens = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : `${Math.round(n / 1000)}k`)

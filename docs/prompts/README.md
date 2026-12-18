@@ -85,7 +85,7 @@ The system prompt of the project's agent, for every turn (`systemPrompt`).
 | 18 | [Credentials](system/credentials.md) | That Dream keeps their credentials out of the sandbox, and what makes a request for one easy to fulfil. | 106 |
 | 19 | [Usage](system/usage.md) | Their subscription's limits, what happens when one runs out, deciding with them when it runs low, and the project's own limits. | 96 |
 
-### The `dream-chat` skill, 2,164 words
+### The `dream-chat` skill, 2,303 words
 
 A skill (`SKILL.md`): the harness lists its name and description on every turn, and the agent or a task's session reads the rest when it judges it needs it.
 
@@ -98,7 +98,7 @@ Its description (34 words, in [frontmatter.yaml](skills/dream-chat/frontmatter.y
 | 3 | [Email](skills/dream-chat/email.md) | `dream email`: emailing them markdown you write, what the email looks like, the copy in Chat, and its limits. | 202 |
 | 4 | [Questions](skills/dream-chat/questions.md) | `dream ask`: the question card, options with screenshots, recordings or audio, answers, and withdrawing. | 476 |
 | 5 | [Threads](skills/dream-chat/threads.md) | Threads: their replies on any message, `--reply-to`, when a thread reply beats a new message, and `dream ask revise`. | 330 |
-| 6 | [Your note above Chat](skills/dream-chat/status.md) | `dream note`: the note pinned above Chat, what goes in it and when to change it; `dream status` for Home and older versions of the app. | 405 |
+| 6 | [Your note above Chat](skills/dream-chat/status.md) | `dream note`: the note pinned above Chat, what goes in it and when to change it; naming the project; `dream status` for Home and older versions of the app. | 544 |
 | 7 | [Workstreams](skills/dream-chat/workstreams.md) | `dream work`: starting, updating, finishing and dropping workstreams, labelling what you send, and routing their messages. | 405 |
 | 8 | [Live Activity](skills/dream-chat/live-activity.md) | `dream live`: a Live Activity on their lock screen and Dynamic Island. | 54 |
 

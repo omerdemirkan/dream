@@ -152,6 +152,31 @@ describe("Agent", () => {
     }).pipe(Effect.scoped)
   )
 
+  it.effect("tells the agent while the project still has Dream's placeholder name, and once they renamed it", () =>
+    Effect.gen(function* () {
+      const { turns, inbox, logged, idle } = yield* setup()
+      yield* Queue.offer(turns, () => Effect.succeed(completed()))
+      yield* inbox.deliver([userMessage(1, "Make it daily")], undefined, {
+        title: "Something to show up in Apple podcasts",
+        by: "dream"
+      })
+      const [first] = yield* logged(1)
+      assert.include(first, 'The project is still called "Something to show up in Apple podcasts"')
+      assert.include(first, "`dream status --title`")
+      assert.isTrue(first!.indexOf("still called") < first!.indexOf("What woke you:"))
+      yield* idle
+      yield* Queue.offer(turns, () => Effect.succeed(completed()))
+      yield* inbox.deliver([userMessage(2, "Thanks")], undefined, {
+        title: "Anki podcast",
+        by: "person",
+        at: DateTime.nowUnsafe()
+      })
+      const [, second] = yield* logged(2)
+      assert.include(second, 'They renamed the project "Anki podcast" since your last turn.')
+      assert.notInclude(second, "still called")
+    }).pipe(Effect.scoped)
+  )
+
   it.effect("starts nothing while a usage limit holds the project, and picks up what waited once it's over", () =>
     Effect.gen(function* () {
       const { turns, inbox, logged, hold, agent } = yield* setup()

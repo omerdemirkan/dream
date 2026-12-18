@@ -2,7 +2,7 @@
  * Fakes for every external service the control plane calls. Each records
  * what it was asked so tests can assert on it.
  */
-import { DaemonEnv, DaemonEnvFile, DaemonRestarting, UpstreamFailure } from "@dream/domain"
+import { DaemonEnv, DaemonEnvFile, DaemonRestarting, type ProjectName, UpstreamFailure } from "@dream/domain"
 import { DateTime, Duration, Effect, Layer, Option, Redacted, Stream } from "effect"
 import { Browserbase } from "../../src/brokers/Browserbase.ts"
 import { Namespace } from "../../src/brokers/Namespace.ts"
@@ -56,6 +56,8 @@ export class FakeWorld {
     sandboxId: string
     events: ReadonlyArray<unknown>
     timeZone: string | undefined
+    /** The project's name, as the delivery carried it. */
+    name?: ProjectName | undefined
     /** What the dreamd that took them had read. */
     envHash: string | undefined
   }> = []
@@ -383,7 +385,7 @@ export const fakeDaemon = (world: FakeWorld) =>
   Layer.succeed(
     Daemon,
     Daemon.of({
-      deliver: (sandbox, _token, events, timeZone) =>
+      deliver: (sandbox, _token, events, timeZone, name) =>
         Effect.gen(function* () {
           if (world.deliverFails) return yield* new UpstreamFailure({ service: "dreamd", message: "down" })
           if (world.deliverRestarting > 0) {
@@ -391,7 +393,7 @@ export const fakeDaemon = (world: FakeWorld) =>
             return yield* new DaemonRestarting({ message: "restarting" })
           }
           const { envHash } = runningDaemon(world, sandbox)
-          world.delivered.push({ sandboxId: sandbox.sandboxId, events, timeZone, envHash })
+          world.delivered.push({ sandboxId: sandbox.sandboxId, events, timeZone, name, envHash })
           return events.map((event) => event.id)
         }),
       setWatching: (sandbox, _token, watching) =>

@@ -134,7 +134,8 @@ const bridge = (world: FakeWorld) =>
   Layer.succeed(
     Daemon,
     Daemon.of({
-      deliver: (s, token, events, timeZone) => viaReal(world, s, (d, r) => d.deliver(r, token, events, timeZone)),
+      deliver: (s, token, events, timeZone, name) =>
+        viaReal(world, s, (d, r) => d.deliver(r, token, events, timeZone, name)),
       forwardRelay: (s, token, request) => viaReal(world, s, (d, r) => d.forwardRelay(r, token, request)),
       setWatching: (s, token, watching) => viaReal(world, s, (d, r) => d.setWatching(r, token, watching)),
       holdTurns: (s, token, held) => viaReal(world, s, (d, r) => d.holdTurns(r, token, held)),
