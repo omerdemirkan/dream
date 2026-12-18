@@ -21,6 +21,7 @@ import {
   type NoteInput,
   noteProblems,
   NotFound,
+  projectTitleProblem,
   nowFromNote,
   ProjectLiveRpcs,
   type QuestionAnswer,
@@ -46,7 +47,7 @@ import {
 import { Clock, Cron, DateTime, Effect, Layer, Option, Result } from "effect"
 import { Connections } from "../db/Connections.ts"
 import { Secrets } from "../db/Secrets.ts"
-import { Projects } from "../db/Projects.ts"
+import { projectNameOf, Projects, titleSourceOf } from "../db/Projects.ts"
 import { Users } from "../db/Users.ts"
 import { CredentialStore } from "../integrations/CredentialStore.ts"
 import { newEventId, newMessageId, newNotificationId, newWakeId, newWorkstreamId } from "../lib/Ids.ts"
@@ -549,6 +550,16 @@ export const ProjectHandlers = ProjectRpcs.toLayer(
             model: agentOf(next).model,
             effort: agentOf(next).effort
           })
+          return next
+        }),
+      Rename: ({ title }) =>
+        Effect.gen(function* () {
+          const current = yield* core.project
+          if (current.title === title && current.titleBy === "person") return current
+          const now = yield* DateTime.now
+          const next: Project = { ...current, title, titleBy: "person", titledAt: now, updatedAt: now }
+          yield* core.saveProject(next)
+          yield* Effect.logInfo("they renamed the project", { from: titleSourceOf(current) })
           return next
         }),
       SwitchPlan: ({ to }) => plans.request(to),
@@ -1063,12 +1074,27 @@ export const AgentHandlers = SandboxRpcs.toLayer(
           }
         }),
 
-      GetStatus: () => core.shownStatus,
+      GetStatus: () =>
+        Effect.gen(function* () {
+          const card = yield* core.shownStatus
+          const current = yield* core.projectOption
+          return Option.isNone(current) ? card : { ...card, name: projectNameOf(current.value) }
+        }),
 
       UpdateStatus: (patch) =>
         Effect.gen(function* () {
           const current = yield* project
           const now = yield* DateTime.now
+          const title = patch.title?.trim()
+          const titleProblem = title === undefined ? undefined : projectTitleProblem(title)
+          if (titleProblem !== undefined) {
+            return yield* new InvalidRequest({ message: `--title ${titleProblem}. A few words that name it.` })
+          }
+          // A name they gave it stays; the reply's `name` tells the agent so.
+          const renames =
+            title !== undefined &&
+            titleSourceOf(current) !== "person" &&
+            (title !== current.title || titleSourceOf(current) !== "agent")
           let status = yield* core.status
           if (patch.phase !== undefined && patch.phase !== status.phase)
             status = { ...status, phase: patch.phase, phaseSince: now }
@@ -1092,7 +1118,7 @@ export const AgentHandlers = SandboxRpcs.toLayer(
           const { kind: _k, icon: _i, headline: _h, ...base } = current
           const next = {
             ...base,
-            ...(patch.title === undefined ? {} : { title: patch.title }),
+            ...(renames ? { title, titleBy: "agent" as const, titledAt: now } : {}),
             phase: status.phase,
             ...(headline === undefined ? {} : { headline }),
             ...(patch.kind === undefined
@@ -1113,7 +1139,7 @@ export const AgentHandlers = SandboxRpcs.toLayer(
           }
           yield* core.saveStatus(status)
           yield* core.saveProject(next)
-          return yield* core.shown(status)
+          return { ...(yield* core.shown(status)), name: projectNameOf(next) }
         }),
 
       StartLiveActivity: ({ content }) => notifier.startLive(content),

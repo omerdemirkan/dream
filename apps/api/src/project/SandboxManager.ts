@@ -70,6 +70,7 @@ import {
 import { Tokens } from "../auth/Tokens.ts"
 import { ApiConfig } from "../Config.ts"
 import { Connections } from "../db/Connections.ts"
+import { projectNameOf } from "../db/Projects.ts"
 import { SandboxWakes, type WakeReason } from "../db/SandboxWakes.ts"
 import { TurnUsageLog } from "../db/TurnUsage.ts"
 import { Users } from "../db/Users.ts"
@@ -887,7 +888,9 @@ export class SandboxManager extends Context.Service<
           Option.fromUndefinedOr(user.timeZone)
         )
         const events = pending as unknown as readonly [AgentEvent, ...Array<AgentEvent>]
-        const accepted = yield* daemon.deliver(access, daemonToken, events, Option.getOrUndefined(timeZone)).pipe(
+        // The project's name rides along, so the turn's prompt can say it's still Dream's placeholder, or theirs now.
+        const name = projectNameOf(yield* core.project.pipe(Effect.orDie))
+        const accepted = yield* daemon.deliver(access, daemonToken, events, Option.getOrUndefined(timeZone), name).pipe(
           // A restarting dreamd is fine; the retry finds the new one.
           Effect.tapError((error) => (error._tag === "DaemonRestarting" ? Effect.void : diagnose(access, daemonToken)))
         )

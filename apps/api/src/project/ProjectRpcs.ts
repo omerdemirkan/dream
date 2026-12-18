@@ -26,6 +26,7 @@ import {
   MessageId,
   NotFound,
   Project,
+  ProjectTitle,
   QuestionAnswer,
   ReasoningEffort,
   RelayForward,
@@ -205,6 +206,15 @@ export class ProjectRpcs extends RpcGroup.make(
     payload: { to: Harness },
     success: Project,
     error: Schema.Union([NotFound, InvalidRequest])
+  }),
+  /**
+   * They renamed the project (`AppRpcs.RenameProject`; the Worker checked `title`). Their name stays over the agent's
+   * `dream status --title`, and the agent hears it with its next turn.
+   */
+  Rpc.make("Rename", {
+    payload: { title: ProjectTitle },
+    success: Project,
+    error: NotFound
   }),
   /** The plan's usage moved (a reading from another of their projects): check this project's limits. */
   Rpc.make("CheckUsageLimits", {}),
