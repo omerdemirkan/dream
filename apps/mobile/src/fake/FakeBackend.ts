@@ -47,6 +47,7 @@ import {
   ProjectEvent,
   type ProjectId,
   type ProjectShare,
+  projectTitleProblem,
   type ProjectSummary,
   type PushData,
   safeAttachmentName,
@@ -139,6 +140,7 @@ export const Scenario = [
   "activity-done",
   "activity-home",
   "activity-new-idea",
+  "placeholder-title",
   "archived",
   "ask-series",
   "links-empty",
@@ -915,6 +917,17 @@ export class FakeBackend extends Context.Service<
             )
             return accountCostsOf(costsMode, titles, yield* DateTime.now)
           }),
+        RenameProject: ({ projectId, title }) =>
+          stallable(
+            Effect.gen(function* () {
+              const record = yield* find(projectId)
+              const name = title.trim()
+              const problem = projectTitleProblem(name)
+              if (problem !== undefined) return yield* new InvalidRequest({ message: `The name ${problem}.` })
+              yield* setProject(record, { title: name, titleBy: "person", titledAt: yield* DateTime.now })
+              return record.project
+            })
+          ),
         SetAgentModel: ({ projectId, model, effort }) =>
           Effect.gen(function* () {
             const record = yield* find(projectId)
@@ -2083,6 +2096,54 @@ export class FakeBackend extends Context.Service<
                   ],
                   working: false,
                   activity: { state: "starting", since: now },
+                  events: yield* PubSub.unbounded<ProjectEvent>()
+                }
+              ],
+              ...records
+            ])
+            return
+          }
+          case "placeholder-title": {
+            // A project the agent hasn't named yet: Home and the header show Dream's few words of the idea.
+            const id = "prj_podcast" as ProjectId
+            if (records.has(id)) return
+            const idea =
+              "I want something to show up in Apple podcasts that is a dialog between one or more people in Arabic that pulls from my vocab list in Anki Web."
+            const since = DateTime.subtract(now, { minutes: 20 })
+            const project: Project = {
+              id,
+              ownerId: user.id,
+              title: "Something to show up in Apple podcasts",
+              titleBy: "dream",
+              titledAt: since,
+              idea,
+              harness: "codex",
+              phase: "interviewing",
+              slug: "something-to-show-up",
+              publicUrl: "https://something-to-show-up-p3m8v1.omer.build",
+              createdAt: since,
+              updatedAt: since
+            }
+            records = new Map([
+              [
+                id,
+                {
+                  project,
+                  status: { phase: "interviewing", phaseSince: since, media: [], milestones: [], updatedAt: since },
+                  messages: [
+                    {
+                      _tag: "Text",
+                      id: "msg_podcastidea" as MessageId,
+                      projectId: id,
+                      createdAt: since,
+                      from: "user",
+                      text: idea,
+                      media: [],
+                      seenAt: since
+                    }
+                  ],
+                  working: false,
+                  activity: { state: "idle", since },
                   events: yield* PubSub.unbounded<ProjectEvent>()
                 }
               ],

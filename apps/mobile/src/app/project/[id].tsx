@@ -25,8 +25,8 @@ import { useAtomSet, useAtomValue } from "@effect/atom-react"
 import { DateTime, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Keyboard, Text, type TextInputInstance, View } from "react-native"
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Keyboard, Pressable, Text, type TextInputInstance, View } from "react-native"
 import { KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { dotOf, headerLine, presenceOf } from "../../data/presence.ts"
@@ -57,6 +57,7 @@ import { samplesFor } from "../../ui/attachmentSamples.ts"
 import { useStagedAttachments } from "../../ui/Attachments.tsx"
 import { ChatComposer } from "../../ui/Composer.tsx"
 import { HoldMenu } from "../../ui/HoldMenu.tsx"
+import { useProjectActions } from "../../ui/ProjectMenu.tsx"
 import { ThreadView } from "../../ui/Thread.tsx"
 import { LayerBoundary } from "../../ui/ErrorBoundary.tsx"
 import { useKeyboardShown, useOpenMessage, usePlanMissing, useProject, useRequestId } from "../../ui/hooks.ts"
@@ -535,9 +536,12 @@ function Identity(props: {
   return (
     <>
       <PresenceTile icon={project?.icon} size="md" dot={dotOf(presence)} />
-      <View style={{ flex: 1 }}>
+      <TitleArea project={project}>
         <Text
           numberOfLines={1}
+          // A long name shrinks a little before it's cut, so more of it shows beside the bell and the ring.
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
           style={{ fontSize: 20, fontWeight: "700", letterSpacing: -0.7, lineHeight: 22, color: color.t1 }}
         >
           {project?.title ?? ""}
@@ -547,8 +551,28 @@ function Identity(props: {
         ) : project?.kind ? (
           <Text style={{ fontSize: 13, color: color.t3, marginTop: 1 }}>{project.kind}</Text>
         ) : null}
-      </View>
+      </TitleArea>
     </>
+  )
+}
+
+/** The header's name and state line; a tap renames the project, as Home's hold menu does. */
+function TitleArea(props: { readonly project: ProjectRecord | undefined; readonly children: ReactNode }) {
+  if (props.project === undefined) return <View style={{ flex: 1 }}>{props.children}</View>
+  return <RenameButton project={props.project}>{props.children}</RenameButton>
+}
+
+function RenameButton(props: { readonly project: ProjectRecord; readonly children: ReactNode }) {
+  const { rename } = useProjectActions(props.project)
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Rename ${props.project.title}`}
+      onPress={rename}
+      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
+    >
+      {props.children}
+    </Pressable>
   )
 }
 

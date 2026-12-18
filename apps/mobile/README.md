@@ -148,9 +148,12 @@ one of its apps has asked. Morning Brief's digest app is allowed in the sample w
 history (`msg_briefnotify` is its card). `notify-ask` has Lift Log's app ask (`msg_liftnotify`), and `notify-app`
 delivers a Morning Brief digest as a local notification, as APNs would.
 
-Holding a project on Home opens iOS's context menu (expo-router's `Link.Menu`) with Archive and Delete. Archive
-takes it off Home at once with Undo in the toast; Settings lists archived projects with Restore and Delete. Delete
-asks first and has no Undo.
+Holding a project on Home opens iOS's context menu (expo-router's `Link.Menu`) with Rename, Archive and Delete. Rename
+(also a tap on the name in the project's header) is iOS's text prompt; the name is tidied to one line of 40 characters
+at most and the header shows it at once. Archive takes it off Home at once with Undo in the toast; Settings lists
+archived projects with Restore and Delete. Delete asks first and has no Undo. `placeholder-title` adds a project the
+agent hasn't named yet, still under Dream's few words of the idea ("Something to show up in Apple podcasts"), first on
+Home: `dream://fixtures/signed-in,placeholder-title?to=/project/prj_podcast` shows how a long name fits the header.
 
 The agent's presence (Deck v3 "A+B+C": the row at the bottom of Chat, the dot and state line in the header and on
 Home, the receipt under their latest message) follows the mock's scenario, a new question in Lift

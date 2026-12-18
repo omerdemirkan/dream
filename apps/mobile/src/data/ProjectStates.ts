@@ -14,7 +14,7 @@
  * out a plan stopped working, and the project then says so (`planWaitNote`) without waiting for the app to come back
  * to the foreground.
  */
-import type { Message, ProjectId } from "@dream/domain"
+import type { Message, Project, ProjectId } from "@dream/domain"
 import { Context, Duration, Effect, FiberHandle, Layer, Option, RcMap, Stream, SubscriptionRef } from "effect"
 import { Reactivity } from "effect/reactivity"
 import { AppClient } from "./AppClient.ts"
@@ -44,6 +44,11 @@ export class ProjectStates extends Context.Service<
     readonly loadEarlier: (projectId: ProjectId) => Effect.Effect<void>
     /** Folds in a message returned by an RPC, ahead of the live stream's copy. */
     readonly receive: (message: Message) => Effect.Effect<void>
+    /**
+     * Takes the name from a project an RPC returned (`RenameProject`), ahead of the live stream's `ProjectChanged`.
+     * Only the name: the rest of the live state stays as the stream last had it.
+     */
+    readonly renamed: (project: Project) => Effect.Effect<void>
     /** Drops every open subscription so each starts again from a fresh snapshot (after the app was in the background). */
     readonly reconnect: Effect.Effect<void>
   }
@@ -180,6 +185,32 @@ export class ProjectStates extends Context.Service<
                 : Effect.void
             )
           ),
+        renamed: (project) => {
+          const rename = (state: ProjectState): ProjectState => {
+            const { titleBy: _by, titledAt: _at, ...rest } = state.project
+            return {
+              ...state,
+              project: {
+                ...rest,
+                title: project.title,
+                ...(project.titleBy === undefined ? {} : { titleBy: project.titleBy }),
+                ...(project.titledAt === undefined ? {} : { titledAt: project.titledAt })
+              }
+            }
+          }
+          return RcMap.has(entries, project.id).pipe(
+            Effect.flatMap((open) =>
+              open
+                ? withState(project.id, (ref) =>
+                    SubscriptionRef.update(ref, (state) => remember(project.id, Option.map(state, rename)))
+                  )
+                : Effect.sync(() => {
+                    const held = last.get(project.id)
+                    if (held) last.set(project.id, rename(held))
+                  })
+            )
+          )
+        },
         reconnect: Effect.gen(function* () {
           for (const projectId of yield* RcMap.keys(entries)) {
             yield* RcMap.get(entries, projectId).pipe(
