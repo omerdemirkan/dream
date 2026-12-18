@@ -53,11 +53,67 @@ export const PlanSwitch = Schema.Struct({
 })
 export type PlanSwitch = typeof PlanSwitch.Type
 
+/**
+ * The longest name a project can have, from the agent (`dream status --title`) or the person (`RenameProject`). Home's
+ * row and the project's header show about 30 characters of it.
+ */
+export const ProjectTitleMaxLength = 40
+
+/** Why `text` can't be a project's name, as a phrase ("is empty"), or undefined when it can. */
+export const projectTitleProblem = (text: string): string | undefined =>
+  text.trim().length === 0
+    ? "is empty"
+    : /[\n\r\t]/.test(text)
+      ? "has to be one line"
+      : text.trim() !== text
+        ? "has spaces at either end"
+        : [...text].length > ProjectTitleMaxLength
+          ? `is ${[...text].length} characters; ${ProjectTitleMaxLength} at most`
+          : undefined
+
+/** A project's name: one line, trimmed, not empty, `ProjectTitleMaxLength` characters at most. */
+export const ProjectTitle = Schema.String.check(
+  Schema.makeFilter((text: string) => {
+    const problem = projectTitleProblem(text)
+    return problem === undefined || problem
+  })
+)
+
+/**
+ * Who gave the project the name it has: Dream, from the first words of the idea, until someone names it (`dream`);
+ * the agent (`dream status --title`); or the person (`RenameProject`). A name the person chose stays: the agent's
+ * `--title` doesn't replace it.
+ */
+export const TitleSource = Schema.Literals(["dream", "agent", "person"])
+export type TitleSource = typeof TitleSource.Type
+
+/**
+ * The project's name as the agent hears of it: with each delivery (`DaemonRpcs.Deliver`, for the turn's prompt) and in
+ * `dream status`. Added December 2026.
+ */
+export const ProjectName = Schema.Struct({
+  title: Schema.String,
+  by: TitleSource,
+  /** When it got this name; absent for names given before Dream kept track. */
+  at: Schema.optionalKey(Schema.DateTimeUtc)
+})
+export type ProjectName = typeof ProjectName.Type
+
 export const Project = Schema.Struct({
   id: ProjectId,
   ownerId: UserId,
-  /** Starts as a few words of the idea; the agent names it (`dream status --title`). */
+  /**
+   * Starts as a few words of the idea (Dream's placeholder); the agent names it (`dream status --title`), and they can
+   * rename it (`RenameProject`).
+   */
   title: Schema.String,
+  /**
+   * Who gave it `title`. Absent on projects made before December 2026, whose title the Worker reads as Dream's
+   * placeholder when it still matches the idea's first words, and as the agent's otherwise.
+   */
+  titleBy: Schema.optionalKey(TitleSource),
+  /** When it got `title`. Absent where `titleBy` is. */
+  titledAt: Schema.optionalKey(Schema.DateTimeUtc),
   /** Short label under the title, e.g. "iOS app" or "Background worker". Set by the agent. */
   kind: Schema.optionalKey(Schema.String),
   /** SF Symbol name for the project tile, e.g. "dumbbell" (agents also use an emoji; the app shows either). Set by the agent. */

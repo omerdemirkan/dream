@@ -181,6 +181,18 @@ export class AuthedAppRpcs extends RpcGroup.make(
     payload: { projectId: ProjectId },
     error: NotFound
   }),
+  /**
+   * Rename a project (Home's hold menu, the project's header). `title` is trimmed and must then be a `ProjectTitle`
+   * (one line, not empty, `ProjectTitleMaxLength` characters at most), else `InvalidRequest` says what to change.
+   * Their name stays: the agent's `dream status --title` no longer replaces it, and its next turn hears of the new
+   * name. Phones watching the project get `ProjectChanged`; Home's rows follow. Added December 2026; an older API
+   * answers it with "Unknown request tag".
+   */
+  Rpc.make("RenameProject", {
+    payload: { projectId: ProjectId, title: Schema.String },
+    success: Project,
+    error: Schema.Union([NotFound, InvalidRequest])
+  }),
   /** Their archived projects for Settings, most recently archived first. */
   Rpc.make("ListArchivedProjects", { success: Schema.Array(ArchivedProject) }),
 

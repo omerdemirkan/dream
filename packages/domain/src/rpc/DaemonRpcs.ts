@@ -9,6 +9,7 @@ import { AgentEvent } from "../AgentEvent.ts"
 import { DaemonAuth } from "../Auth.ts"
 import { DaemonRestarting } from "../Errors.ts"
 import { EventId, RelayId } from "../Ids.ts"
+import { ProjectName } from "../Project.ts"
 import { RelayForward, RelayForwardResult, RelayPath, RelayPort } from "../Relay.ts"
 import { TimeZone } from "../User.ts"
 
@@ -24,11 +25,19 @@ export class DaemonRpcs extends RpcGroup.make(
    * `timeZone` is their current time zone; turn prompts show times in it.
    * dreamd keeps the last one it was given.
    *
+   * `name` is the project's name and who gave it, which the next turn's prompt mentions while it's still Dream's
+   * placeholder or after they renamed it (`renderTurnPrompt`); dreamd keeps the last one too. Added December 2026;
+   * older dreamd builds ignore it.
+   *
    * Once dreamd is restarting it refuses with `DaemonRestarting`; nothing was
    * taken, so the DO delivers again after the restart.
    */
   Rpc.make("Deliver", {
-    payload: { events: Schema.NonEmptyArray(AgentEvent), timeZone: Schema.optionalKey(TimeZone) },
+    payload: {
+      events: Schema.NonEmptyArray(AgentEvent),
+      timeZone: Schema.optionalKey(TimeZone),
+      name: Schema.optionalKey(ProjectName)
+    },
     success: Schema.Struct({ accepted: Schema.Array(EventId) }),
     error: DaemonRestarting
   }),
