@@ -10,6 +10,8 @@
  *     (any events, as JSON without their `id` and `at`, which are filled in)
  *   node packages/dreamd/scripts/deliver.ts <daemon-url> <daemon-token> health
  *
+ * With PROJECT_NAME="<title>|dream|agent|person", each delivery carries the project's name as the ProjectDO's do.
+ *
  * `<daemon-url>` is the origin of dreamd's port, e.g. http://127.0.0.1:4747 or
  * https://4747-<sandbox>.e2b.app. Set E2B_TRAFFIC_TOKEN to send the
  * `e2b-traffic-access-token` header.
@@ -37,6 +39,11 @@ if (url === undefined || token === undefined) {
   process.exit(2)
 }
 const trafficToken = process.env.E2B_TRAFFIC_TOKEN
+const [nameTitle, nameBy] = (process.env.PROJECT_NAME ?? "").split("|")
+const name =
+  nameTitle && (nameBy === "dream" || nameBy === "agent" || nameBy === "person")
+    ? { name: { title: nameTitle, by: nameBy } as const }
+    : {}
 
 const program = Effect.gen(function* () {
   const client = yield* RpcClient.make(DaemonRpcs)
@@ -54,7 +61,7 @@ const program = Effect.gen(function* () {
     )
     const [first, ...rest] = events
     if (first === undefined) return yield* Console.log("no events")
-    const result = yield* client.Deliver({ events: [first, ...rest], timeZone: "America/Los_Angeles" })
+    const result = yield* client.Deliver({ events: [first, ...rest], timeZone: "America/Los_Angeles", ...name })
     return yield* Console.log(JSON.stringify(result))
   }
   const event =
@@ -94,7 +101,7 @@ const program = Effect.gen(function* () {
                 }
               : {})
           })
-  const result = yield* client.Deliver({ events: [event], timeZone: "America/Los_Angeles" })
+  const result = yield* client.Deliver({ events: [event], timeZone: "America/Los_Angeles", ...name })
   yield* Console.log(JSON.stringify(result))
 })
 

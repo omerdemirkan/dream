@@ -13,6 +13,10 @@
  * is `FAKE_PUBLIC_URL` (e.g. http://127.0.0.1:8787/gw) when that's set. With `FAKE_DAEMON_URL` and
  * `FAKE_DAEMON_TOKEN`, three server errors outside a turn make it tell the agent once, as the ProjectDO would (an
  * `Alert` with `noticed`). The real rules are the ProjectDO's (`apps/api/src/project/ProjectLog.ts`).
+ *
+ * The project starts with Dream's placeholder name (`FAKE_TITLE`, default "Something to show up in Apple podcasts"),
+ * which `dream status --title` replaces, as the ProjectDO does, unless the person renamed it: `POST /fake/rename?title=…`
+ * stands in for their `RenameProject`. `dream status` shows the name and who gave it.
  */
 import { randomUUID } from "node:crypto"
 import { createServer } from "node:http"
@@ -43,6 +47,8 @@ import {
   type QuestionMessage,
   NotFound,
   type ProjectId,
+  type ProjectName,
+  projectTitleProblem,
   type Relay,
   RelayId,
   Routes,
@@ -81,6 +87,11 @@ let publishedPort: number | undefined
 let turnRunning = false
 let alerted = false
 const gatewayLog: Array<LogEntry> = []
+// The project's name and who gave it, as the ProjectDO keeps it (`apps/api/src/project/Handlers.ts`).
+let projectName: ProjectName = {
+  title: process.env.FAKE_TITLE ?? "Something to show up in Apple podcasts",
+  by: "dream"
+}
 const serverErrors: Array<string> = []
 
 /** Tell dreamd, as the ProjectDO would, once three requests failed with server errors outside a turn. */
@@ -94,7 +105,8 @@ const tellAgent = (reason: string) =>
     yield* client.Deliver({
       events: [
         AgentEvent.cases.Alert.make({ id: EventId.make(`evt_${randomUUID()}`), at, reason, noticed: "server-errors" })
-      ]
+      ],
+      name: projectName
     })
     yield* log("TroubleNoticed", { reason })
   }).pipe(
@@ -424,10 +436,29 @@ const Handlers = SandboxRpcs.toLayer(
             })
           )
         ),
-      GetStatus: () => log("GetStatus", {}).pipe(Effect.andThen(Ref.get(status))),
+      GetStatus: () =>
+        log("GetStatus", {}).pipe(
+          Effect.andThen(Ref.get(status)),
+          Effect.map((card) => ({ ...card, name: projectName }))
+        ),
       UpdateStatus: (payload) =>
         log("UpdateStatus", encode(SandboxRpcs.requests.get("UpdateStatus")!.payloadSchema, payload)).pipe(
+          Effect.andThen(() => {
+            const title = payload.title?.trim()
+            const problem = title === undefined ? undefined : projectTitleProblem(title)
+            return problem === undefined
+              ? Effect.void
+              : Effect.fail(new InvalidRequest({ message: `--title ${problem}. A few words that name it.` }))
+          }),
           Effect.andThen(DateTime.now),
+          // Their name stays; the agent's replaces Dream's placeholder or its own.
+          Effect.tap((now) =>
+            Effect.sync(() => {
+              const title = payload.title?.trim()
+              if (title !== undefined && projectName.by !== "person" && title !== projectName.title)
+                projectName = { title, by: "agent", at: now }
+            })
+          ),
           // The note as the ProjectDO keeps it, roughly: its limits are checked, its media taken as uploaded, and
           // `now` follows its line. Asks aren't checked against Chat here.
           Effect.tap(() => {
@@ -484,7 +515,8 @@ const Handlers = SandboxRpcs.toLayer(
                 ...(note === undefined ? {} : { note })
               }
             })
-          )
+          ),
+          Effect.map((card) => ({ ...card, name: projectName }))
         ),
       StartLiveActivity: (payload) => log("StartLiveActivity", payload),
       UpdateLiveActivity: (payload) => log("UpdateLiveActivity", payload),
@@ -673,12 +705,28 @@ const Auth = Layer.succeed(SandboxAuth, (effect, { headers }) =>
 
 const Uploads = HttpRouter.add("PUT", "/upload/:id", Effect.succeed(HttpServerResponse.empty({ status: 200 })))
 
+/** The person renames the project, as `AppRpcs.RenameProject` would: `POST /fake/rename?title=…`. */
+const Rename = HttpRouter.add(
+  "POST",
+  "/fake/rename",
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest
+    const title = (new URL(request.url, "http://fake").searchParams.get("title") ?? "").trim().replace(/\s+/g, " ")
+    const problem = projectTitleProblem(title)
+    if (problem !== undefined) return HttpServerResponse.text(`The name ${problem}.`, { status: 400 })
+    projectName = { title, by: "person", at: yield* DateTime.now }
+    yield* log("RenameProject", { title })
+    return HttpServerResponse.text(`Renamed "${title}"`)
+  })
+)
+
 HttpRouter.serve(
   Layer.mergeAll(
     RpcServer.layerHttp({ group: SandboxRpcs, path: Routes.sandbox, protocol: "http" }).pipe(
       Layer.provide([Handlers, Auth, HttpRpcSerialization])
     ),
     Uploads,
+    Rename,
     Gateway
   ),
   { disableLogger: true }

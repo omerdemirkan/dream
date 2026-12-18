@@ -9,7 +9,7 @@
  * queues it with the result if it fails. After a restart, events a turn had taken are
  * queued again, so an interrupted turn's events reach the next one.
  */
-import { AgentEvent, EventId, type TaskFailure, TimeZone } from "@dream/domain"
+import { AgentEvent, EventId, ProjectName, type TaskFailure, TimeZone } from "@dream/domain"
 import { Context, Effect, FileSystem, Layer, Option, Path, Schema, Stream, SubscriptionRef } from "effect"
 import { DreamdConfig } from "./Config.ts"
 import * as JsonFile from "./JsonFile.ts"
@@ -29,11 +29,19 @@ export const InboxState = Schema.Struct({
   /** Recently accepted ids, so redeliveries are ignored. */
   seen: Schema.Array(EventId),
   /** Their time zone, as last given with a delivery. */
-  timeZone: Schema.optionalKey(TimeZone)
+  timeZone: Schema.optionalKey(TimeZone),
+  /** The project's name and who gave it, as last given with a delivery (from December 2026). */
+  name: Schema.optionalKey(ProjectName)
 })
 export type InboxState = typeof InboxState.Type
 
 const empty: InboxState = { entries: [], seen: [] }
+
+const sameName = (a: ProjectName, b: ProjectName | undefined) =>
+  b !== undefined &&
+  a.title === b.title &&
+  a.by === b.by &&
+  (a.at === undefined ? b.at === undefined : b.at !== undefined && a.at.epochMilliseconds === b.at.epochMilliseconds)
 const seenLimit = 2000
 /** Turns that may take an event before it's dropped as the likely cause of their failure. */
 export const maxAttempts = 6
@@ -52,7 +60,8 @@ export class Inbox extends Context.Service<
     /** Persist new events and return every id the DO may mark delivered (duplicates included). */
     readonly deliver: (
       events: ReadonlyArray<AgentEvent>,
-      timeZone?: string
+      timeZone?: string,
+      name?: ProjectName
     ) => Effect.Effect<ReadonlyArray<EventId>, JsonFile.StateFileError>
     /** Mark every queued event as taken by a turn and return them. */
     readonly take: Effect.Effect<ReadonlyArray<AgentEvent>, JsonFile.StateFileError>
@@ -117,12 +126,17 @@ export class Inbox extends Context.Service<
         })
 
       return Inbox.of({
-        deliver: (events, timeZone) =>
+        deliver: (events, timeZone, name) =>
           transact((state) => {
             const known = new Set<string>(state.seen)
             const fresh = events.filter((event) => !known.has(event.id))
             const ids = events.map((event) => event.id)
-            if (fresh.length === 0 && (timeZone === undefined || timeZone === state.timeZone)) return [ids, state]
+            if (
+              fresh.length === 0 &&
+              (timeZone === undefined || timeZone === state.timeZone) &&
+              (name === undefined || sameName(name, state.name))
+            )
+              return [ids, state]
             return [
               ids,
               {
@@ -139,7 +153,8 @@ export class Inbox extends Context.Service<
                   ? { timeZone }
                   : state.timeZone !== undefined
                     ? { timeZone: state.timeZone }
-                    : {})
+                    : {}),
+                ...(name !== undefined ? { name } : state.name !== undefined ? { name: state.name } : {})
               }
             ]
           }),

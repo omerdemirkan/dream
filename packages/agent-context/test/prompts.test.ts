@@ -8,6 +8,7 @@ import { buildPrompts, descriptionOf, withMap } from "../src/extract.ts"
 import {
   type LastTurn,
   renderLastTurn,
+  renderProjectName,
   renderSteerPrompt,
   renderTaskPrompt,
   renderTurnPrompt,
@@ -77,6 +78,34 @@ describe("prompts", () => {
 
 describe("renderTurnPrompt", () => {
   const at = (iso: string) => DateTime.makeUnsafe(iso)
+
+  it("says the project's name is still Dream's placeholder, before what woke the agent, on every turn until it's named", () => {
+    const [message] = Fixtures.events
+    const name = { title: "Something to show up in Apple", by: "dream" } as const
+    const prompt = renderTurnPrompt({ events: [message!], now: at("2026-11-04T22:12:00Z"), name })
+    assert.include(
+      prompt,
+      'The project is still called "Something to show up in Apple" on their Home, above Chat and on its notifications: a placeholder Dream cut from the first words of their idea. Once you know what it is, name it with `dream status --title`, in a few words they\'d use for it themselves.\n\nWhat woke you:'
+    )
+    // A turn already running hears only what arrived.
+    assert.notInclude(renderSteerPrompt({ events: [message!], now: at("2026-11-04T22:12:00Z"), name }), "still called")
+    assert.strictEqual(renderProjectName({ title: "Lift Log", by: "agent" }), "")
+  })
+
+  it("says they renamed the project on the first turn since, and not after", () => {
+    const lastTurn: LastTurn = {
+      startedAt: at("2026-12-18T09:00:00Z"),
+      endedAt: at("2026-12-18T09:10:00Z"),
+      priced: true,
+      sessions: []
+    }
+    const renamed = { title: "Anki podcast", by: "person", at: at("2026-12-18T10:00:00Z") } as const
+    assert.strictEqual(
+      renderProjectName(renamed, lastTurn),
+      'They renamed the project "Anki podcast" since your last turn. That\'s its name now, so use it when you mention the project; Dream keeps their name whatever `dream status --title` says.'
+    )
+    assert.strictEqual(renderProjectName(renamed, { ...lastTurn, startedAt: at("2026-12-18T11:00:00Z") }), "")
+  })
 
   it("shows the time where they are, then events oldest first", () => {
     const [message, answer] = Fixtures.events

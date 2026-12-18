@@ -1,5 +1,5 @@
 ---
-covers: "`dream note`: the note pinned above Chat, what goes in it and when to change it; `dream status` for Home and older versions of the app."
+covers: "`dream note`: the note pinned above Chat, what goes in it and when to change it; naming the project; `dream status` for Home and older versions of the app."
 ---
 
 ## Your note above Chat
@@ -27,7 +27,16 @@ for this moment.
 
 `dream note` on its own prints what's pinned; `--help` has the file's shape and the limits Dream holds a note to.
 
-`dream status` holds what Home and older versions of the app read. `--title`, `--kind`, `--icon` and `--phase` set
-how the project appears on their Home screen. Your note's line becomes the `--now` sentence, so you rarely set that
-yourself. Milestones and media there are optional, for older versions of the app; the note replaces them in the
-current one.
+## The project's name
+
+The project's name is how they find it: on Home, above Chat, and on every notification it sends. It starts as a
+placeholder Dream cuts from the first words of their idea, which rarely says what the project is, so give it a real
+one with `dream status --title` as soon as you know what you're making: a few words they'd use for it themselves, the
+way an app has a name rather than a description. Each turn's prompt says so while it's still the placeholder, and
+`dream status` shows the name and who gave it. If what the project is changes, the name can follow. Once they rename
+it themselves, theirs is the name to use, and Dream keeps it whatever `--title` says.
+
+`dream status` also holds the rest of what Home and older versions of the app read: `--kind` and `--icon` say what
+the project is and put an icon on its tile, and `--phase` says where it stands. Your note's line becomes the `--now`
+sentence, so you rarely set that yourself. Milestones and media there are optional, for older versions of the app;
+the note replaces them in the current one.
