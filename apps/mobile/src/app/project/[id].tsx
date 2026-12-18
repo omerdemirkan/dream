@@ -539,10 +539,15 @@ function Identity(props: {
       <TitleArea project={project}>
         <Text
           numberOfLines={1}
-          // A long name shrinks a little before it's cut, so more of it shows beside the bell and the ring.
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-          style={{ fontSize: 20, fontWeight: "700", letterSpacing: -0.7, lineHeight: 22, color: color.t1 }}
+          // A long name is set a size smaller before it's cut, so more of it shows beside the bell and the ring.
+          // (iOS's adjustsFontSizeToFit shrank it well past its minimum scale, below the state line, in the Simulator.)
+          style={{
+            fontSize: titleSize(project?.title),
+            fontWeight: "700",
+            letterSpacing: titleSize(project?.title) === 20 ? -0.7 : -0.5,
+            lineHeight: 22,
+            color: color.t1
+          }}
         >
           {project?.title ?? ""}
         </Text>
@@ -555,6 +560,9 @@ function Identity(props: {
     </>
   )
 }
+
+/** The header title's size: 20 pt, or 17 pt for a name longer than about what fits at 20 beside the ring. */
+const titleSize = (title: string | undefined) => ([...(title ?? "")].length > 18 ? 17 : 20)
 
 /** The header's name and state line; a tap renames the project, as Home's hold menu does. */
 function TitleArea(props: { readonly project: ProjectRecord | undefined; readonly children: ReactNode }) {
