@@ -1,6 +1,7 @@
 /**
  * A project's name in the control plane: Dream's placeholder until the agent names it (and each delivery says which it
  * is, for the turn's prompt), the agent's `dream status --title`, and their own name (`RenameProject`), which wins.
+ * Each delivery also says whether the agent has written its note.
  */
 import { assert, describe, it } from "@effect/vitest"
 import { DaemonEnvFile, type ProjectId, type ProjectName } from "@dream/domain"
@@ -154,6 +155,22 @@ describe("the project's name", () => {
       cloud.session.token = Redacted.value(other.sessionToken)
       const missing = yield* cloud.phone.RenameProject({ projectId: project.id, title: "Mine" }).pipe(Effect.flip)
       assert.strictEqual(missing._tag, "NotFound")
+    })
+  )
+})
+
+describe("whether the agent has written its note", () => {
+  it.live("each delivery says, with the now sentence the app pins until it has", () =>
+    Effect.gen(function* () {
+      const { cloud, dreamd, write } = yield* setup
+      const note = () => cloud.world.delivered.at(-1)?.note
+      assert.deepStrictEqual(note(), { _tag: "Unwritten" })
+      yield* dreamd.UpdateStatus({ now: "Daily at 4:30 AM; today's is out" })
+      yield* write("How's it going?")
+      assert.deepStrictEqual(note(), { _tag: "Unwritten", now: "Daily at 4:30 AM; today's is out" })
+      yield* dreamd.UpdateStatus({ note: { line: "Today's episode is out; the next is at 4:30 tomorrow." } })
+      yield* write("Thanks")
+      assert.deepStrictEqual(note(), { _tag: "Written" })
     })
   )
 })

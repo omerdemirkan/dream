@@ -10,6 +10,7 @@ import {
   DaemonRpcs,
   DefaultDaemonPort,
   HttpRpcSerialization,
+  type NotePresence,
   type ProjectName,
   type RelayForward,
   type RelayForwardResult,
@@ -34,7 +35,9 @@ export class Daemon extends Context.Service<
       events: readonly [AgentEvent, ...Array<AgentEvent>],
       timeZone?: string | undefined,
       /** The project's name and who gave it, for the turn's prompt. */
-      name?: ProjectName | undefined
+      name?: ProjectName | undefined,
+      /** Whether the agent has written its note, and if not, what's above Chat instead, for the turn's prompt. */
+      note?: NotePresence | undefined
     ) => Effect.Effect<ReadonlyArray<string>, UpstreamFailure | DaemonRestarting>
     /** Hands a relay's events to dreamd, which posts them to the app on `port`. Waits until the app has answered. */
     readonly forwardRelay: (
@@ -114,13 +117,15 @@ export class Daemon extends Context.Service<
         daemonToken: string,
         events: readonly [AgentEvent, ...Array<AgentEvent>],
         timeZone?: string | undefined,
-        name?: ProjectName | undefined
+        name?: ProjectName | undefined,
+        note?: NotePresence | undefined
       ) =>
         withClient(sandbox, daemonToken, (client) =>
           client.Deliver({
             events,
             ...(timeZone === undefined ? {} : { timeZone }),
-            ...(name === undefined ? {} : { name })
+            ...(name === undefined ? {} : { name }),
+            ...(note === undefined ? {} : { note })
           })
         ).pipe(
           Effect.map((result) => result.accepted as ReadonlyArray<string>),
