@@ -9,6 +9,7 @@ import { AgentEvent } from "../AgentEvent.ts"
 import { DaemonAuth } from "../Auth.ts"
 import { DaemonRestarting } from "../Errors.ts"
 import { EventId, RelayId } from "../Ids.ts"
+import { NotePresence } from "../Note.ts"
 import { ProjectName } from "../Project.ts"
 import { RelayForward, RelayForwardResult, RelayPath, RelayPort } from "../Relay.ts"
 import { TimeZone } from "../User.ts"
@@ -29,6 +30,10 @@ export class DaemonRpcs extends RpcGroup.make(
    * placeholder or after they renamed it (`renderTurnPrompt`); dreamd keeps the last one too. Added December 2026;
    * older dreamd builds ignore it.
    *
+   * `note` says whether the agent has written its note, and if not, what the app pins above Chat instead, which the
+   * next turn's prompt mentions; dreamd keeps the last one, and marks it written when `dream note` sets one. Added
+   * December 2026; older dreamd builds ignore it.
+   *
    * Once dreamd is restarting it refuses with `DaemonRestarting`; nothing was
    * taken, so the DO delivers again after the restart.
    */
@@ -36,7 +41,8 @@ export class DaemonRpcs extends RpcGroup.make(
     payload: {
       events: Schema.NonEmptyArray(AgentEvent),
       timeZone: Schema.optionalKey(TimeZone),
-      name: Schema.optionalKey(ProjectName)
+      name: Schema.optionalKey(ProjectName),
+      note: Schema.optionalKey(NotePresence)
     },
     success: Schema.Struct({ accepted: Schema.Array(EventId) }),
     error: DaemonRestarting

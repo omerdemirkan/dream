@@ -7,8 +7,8 @@
  * that stands for the open question or access request in Chat, a "next at …" line, and links that each carry the
  * agent's reason for being there. A calm project's note is a quiet line; a note with no line pins nothing.
  *
- * It lives on the Status card (`StatusCard.note`). Absent there means the agent hasn't written one, and apps show the
- * card as before. The agent writes the whole note at once (`dream note`, `UpdateStatus.note`); Dream checks it against
+ * It lives on the Status card (`StatusCard.note`). Absent there means the agent hasn't written one: apps from December
+ * 2026 then pin the card's `now` sentence in its place (nothing without one), and older ones show the card. The agent writes the whole note at once (`dream note`, `UpdateStatus.note`); Dream checks it against
  * `NoteLimits` (`noteProblems` in Status.ts) and stamps `writtenAt`.
  *
  * Forward compatibility: a phone can be a build behind, so a block it can't decode (a kind added later, or a shape
@@ -105,6 +105,17 @@ export const StatusNote = Schema.Struct({
   writtenAt: Schema.DateTimeUtc
 })
 export type StatusNote = typeof StatusNote.Type
+
+/**
+ * Whether the agent has written a note, as each delivery to dreamd carries it (`DaemonRpcs.Deliver`), so a turn's
+ * prompt can say what's above Chat while it hasn't: `Unwritten` with the card's `now` sentence, which apps pin in the
+ * note's place, or without one when nothing is pinned (`notePresenceOf` in Status.ts). Added December 2026.
+ */
+export const NotePresence = Schema.TaggedUnion({
+  Written: {},
+  Unwritten: { now: Schema.optionalKey(Schema.String) }
+})
+export type NotePresence = typeof NotePresence.Type
 
 // ---------------------------------------------------------------------------
 // What the agent sends (`UpdateStatus.note`)
