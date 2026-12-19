@@ -1,6 +1,7 @@
 /**
  * The agent's note (mocks/screens/status-directions/a-note.html): folded above Chat, its line; opened over Chat (in
- * `RoadmapSheet`), the blocks the agent chose, in order, and when it wrote them. What it says is `noteView.ts`'s.
+ * `RoadmapSheet`), the blocks the agent chose, in order, and when it wrote them (not for the note made from its card
+ * before it wrote one). What it says is `noteView.ts`'s.
  */
 import { type AppLink, linkHost, type NoteMedia, type PlanStep, type WorkstreamId } from "@dream/domain"
 import { useAtomValue } from "@effect/atom-react"
@@ -17,7 +18,7 @@ import { Dot, Icon } from "./kit.tsx"
 import { LinkTile } from "./LinkTile.tsx"
 import { MediaTile } from "./Media.tsx"
 import type { NoteBlockView, NoteView } from "./noteView.ts"
-import type { RowView } from "./statusView.ts"
+import type { RowView } from "./workstreamRows.ts"
 import { bigTextScale, color } from "./theme.ts"
 
 type Shown = Extract<NoteView, { _tag: "Note" }>
@@ -575,7 +576,9 @@ export function NoteOpen(props: {
           Update Dream to see the rest of this note.
         </Text>
       ) : null}
-      <Text style={{ marginTop: 18, fontSize: 12.5, lineHeight: 17, color: color.t3 }}>{note.written}</Text>
+      {note.written ? (
+        <Text style={{ marginTop: 18, fontSize: 12.5, lineHeight: 17, color: color.t3 }}>{note.written}</Text>
+      ) : null}
     </View>
   )
 }

@@ -15,7 +15,7 @@ import { appLine, historyRows, historyTag, startOfTomorrow } from "../src/data/a
 import { SecureStorage } from "../src/data/SecureStorage.ts"
 import { Session } from "../src/data/Session.ts"
 import { PhoneAppRpcs } from "../src/data/Tolerant.ts"
-import { askLine } from "../src/ui/statusView.ts"
+import { askLine } from "../src/ui/workstreamRows.ts"
 import { FakeBackend } from "../src/fake/FakeBackend.ts"
 
 const zone = "America/Los_Angeles"

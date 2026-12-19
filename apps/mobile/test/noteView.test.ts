@@ -1,4 +1,4 @@
-import { NoteBlock, type StatusNote } from "@dream/domain"
+import { type Message, NoteBlock, type StatusNote } from "@dream/domain"
 import * as Fx from "@dream/domain/fixtures"
 import { assert, describe, it } from "@effect/vitest"
 import { DateTime } from "effect"
@@ -48,10 +48,6 @@ const withBlocks = (state: ProjectState, change: Partial<StatusNote>): ProjectSt
 })
 
 describe("the agent's note above Chat", () => {
-  it("no note yet: the Status card, as before", () => {
-    assert.isUndefined(noteOf(stateOf("prj_liftlog"), mockNow))
-  })
-
   it("a note that pins nothing pins nothing", () => {
     assert.deepStrictEqual(noteOf(inScene("interview"), mockNow), { _tag: "None" })
   })
@@ -166,6 +162,103 @@ describe("the agent's note above Chat", () => {
     )
     assert.isTrue(note.skipped)
     assert.isFalse(shown(inScene("building")).skipped)
+  })
+})
+
+describe("before the agent writes a note", () => {
+  const liftIn = (stage: "waiting" | "three"): ProjectState => {
+    const lift = stateOf("prj_liftlog")
+    const { workstreams, labels, added } = liftWorkstreams(stage, lift.project.id, lift.messages.at(-1)!.createdAt)
+    return {
+      ...lift,
+      status: { ...lift.status, workstreams },
+      messages: [
+        ...lift.messages.map((m) => {
+          const label = labels.get(m.id)
+          return label === undefined ? m : { ...m, workstream: label }
+        }),
+        ...added
+      ]
+    }
+  }
+
+  it("its now sentence is the line, quiet when that's all there is, and no milestone shows anywhere", () => {
+    const lift = stateOf("prj_liftlog")
+    assert.isAbove(lift.status.milestones.length, 1)
+    const note = shown(lift)
+    assert.strictEqual(note.line, "Charting your estimated 1RM")
+    assert.isTrue(note.quiet)
+    assert.isFalse(note.ask)
+    assert.deepStrictEqual(note.blocks, [])
+    // The agent didn't write it, so it doesn't say it did.
+    assert.isUndefined(note.written)
+  })
+
+  it("without a now sentence, nothing is pinned", () => {
+    for (const id of ["prj_morningbrief", "prj_recipescaler"]) {
+      assert.isUndefined(stateOf(id).status.now)
+      assert.deepStrictEqual(noteOf(stateOf(id), mockNow), { _tag: "None" })
+    }
+  })
+
+  it("something waiting on them: the first open ask, headed from its message, and the note is amber", () => {
+    const note = shown(stateOf("prj_cabin"))
+    assert.strictEqual(note.line, "Three prototypes are ready for your reaction.")
+    assert.isFalse(note.quiet)
+    assert.isTrue(note.ask)
+    assert.deepStrictEqual(
+      note.blocks.map((b) => (b._tag === "Ask" ? [b._tag, b.messageId, b.heading] : [b._tag])),
+      [["Ask", "msg_cabinrule", Fx.cabinQuestion.question]]
+    )
+  })
+
+  it("an answered ask goes, and the amber with it", () => {
+    const cabin = stateOf("prj_cabin")
+    const withdrawn = { _tag: "Withdrawn" as const, withdrawnAt: mockNow }
+    const closed = {
+      ...cabin,
+      messages: cabin.messages.map(
+        (m): Message =>
+          m._tag === "Question"
+            ? { ...m, state: withdrawn }
+            : m._tag === "Access"
+              ? { ...m, state: { _tag: "Declined", declinedAt: mockNow } }
+              : m
+      )
+    }
+    const note = shown(closed)
+    assert.isFalse(note.ask)
+    assert.deepStrictEqual(note.blocks, [])
+  })
+
+  it("several at once: a row per workstream, and an ask no row stands for after them", () => {
+    const waiting = shown(liftIn("waiting"))
+    assert.deepStrictEqual(
+      waiting.blocks.map((b) => b._tag),
+      ["Workstreams"]
+    )
+    assert.isTrue(waiting.ask)
+    assert.isFalse(waiting.quiet)
+    const three = liftIn("three")
+    const loose = { ...Fx.cabinQuestion, projectId: three.project.id, createdAt: mockNow }
+    const note = shown({ ...three, messages: [...three.messages, loose] })
+    assert.deepStrictEqual(
+      note.blocks.map((b) => (b._tag === "Ask" ? b.messageId : b._tag)),
+      ["Workstreams", loose.id]
+    )
+  })
+
+  it("paused: Dream says so, and the line isn't quiet while it lasts", () => {
+    const lift = stateOf("prj_liftlog")
+    const note = shown({ ...lift, status: { ...lift.status, pausedUntil: DateTime.add(mockNow, { hours: 2 }) } })
+    assert.match(note.pause?.text ?? "", /^Paused until/)
+    assert.isFalse(note.quiet)
+  })
+
+  it("a line too long for one quiet line gets the note's two", () => {
+    const lift = stateOf("prj_liftlog")
+    const now = "Charting your estimated one-rep max for squat, bench and deadlift, from every session since August"
+    assert.isFalse(shown({ ...lift, status: { ...lift.status, now } }).quiet)
   })
 })
 
