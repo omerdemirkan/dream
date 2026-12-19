@@ -35,6 +35,7 @@ import {
   type MachineMove,
   machineInfo,
   NotFound,
+  notePresenceOf,
   type Project,
   type ProjectId,
   ProjectEvent,
@@ -890,10 +891,16 @@ export class SandboxManager extends Context.Service<
         const events = pending as unknown as readonly [AgentEvent, ...Array<AgentEvent>]
         // The project's name rides along, so the turn's prompt can say it's still Dream's placeholder, or theirs now.
         const name = projectNameOf(yield* core.project.pipe(Effect.orDie))
-        const accepted = yield* daemon.deliver(access, daemonToken, events, Option.getOrUndefined(timeZone), name).pipe(
-          // A restarting dreamd is fine; the retry finds the new one.
-          Effect.tapError((error) => (error._tag === "DaemonRestarting" ? Effect.void : diagnose(access, daemonToken)))
-        )
+        // So does whether the agent has written its note, so the prompt can say what's above Chat until it does.
+        const note = notePresenceOf(yield* core.status)
+        const accepted = yield* daemon
+          .deliver(access, daemonToken, events, Option.getOrUndefined(timeZone), name, note)
+          .pipe(
+            // A restarting dreamd is fine; the retry finds the new one.
+            Effect.tapError((error) =>
+              error._tag === "DaemonRestarting" ? Effect.void : diagnose(access, daemonToken)
+            )
+          )
         yield* store.markDelivered(accepted as ReadonlyArray<EventId>, DateTime.formatIso(yield* DateTime.now))
         yield* handedOff
         // A scheduled command or task that succeeds never reaches the agent, so it starts no turn: stop saying

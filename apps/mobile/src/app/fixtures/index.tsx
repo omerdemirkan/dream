@@ -87,15 +87,23 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
     title: "Projects",
     jumps: [
       { title: "Lift Log · working", scenarios: ["reset"], to: "/project/prj_liftlog" },
-      { title: "Lift Log · Status card open", scenarios: ["reset"], to: "/project/prj_liftlog?tab=status" },
+      { title: "Lift Log · no note, opened", scenarios: ["reset"], to: "/project/prj_liftlog?tab=status" },
       { title: "Lift Log · paused", scenarios: ["reset", "paused"], to: "/project/prj_liftlog" },
       {
         title: "Lift Log · its plan ended",
         scenarios: ["reset", "two-plans", "plan-ended"],
         to: "/project/prj_liftlog?tab=chat"
       },
-      { title: "Lift Log · now on two lines", scenarios: ["reset", "now-two-lines"], to: "/project/prj_liftlog" },
-      { title: "Lift Log · now cut at two lines", scenarios: ["reset", "now-three-lines"], to: "/project/prj_liftlog" },
+      {
+        title: "Lift Log · no note, now on two lines",
+        scenarios: ["reset", "now-two-lines"],
+        to: "/project/prj_liftlog"
+      },
+      {
+        title: "Lift Log · no note, now cut at two lines",
+        scenarios: ["reset", "now-three-lines"],
+        to: "/project/prj_liftlog"
+      },
       { title: "Lift Log · usage sheet", scenarios: ["reset"], to: "/project/prj_liftlog?sheet=usage" },
       {
         title: "Lift Log · usage sheet, two plans",
@@ -203,10 +211,18 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
         scenarios: ["reset", "attachments-sent"],
         to: "/project/prj_liftlog?tab=chat"
       },
-      { title: "Morning Brief", scenarios: ["reset"], to: "/project/prj_morningbrief" },
-      { title: "Morning Brief · Status card open", scenarios: ["reset"], to: "/project/prj_morningbrief?tab=status" },
-      { title: "Cabin · needs you", scenarios: ["reset"], to: "/project/prj_cabin" },
-      { title: "Cabin · Status card open", scenarios: ["reset"], to: "/project/prj_cabin?tab=status" },
+      {
+        title: "Morning Brief · no note or now, nothing pinned",
+        scenarios: ["reset"],
+        to: "/project/prj_morningbrief"
+      },
+      { title: "Cabin · no note, needs you", scenarios: ["reset"], to: "/project/prj_cabin" },
+      { title: "Cabin · no note, needs you, opened", scenarios: ["reset"], to: "/project/prj_cabin?tab=status" },
+      {
+        title: "Lift Log · no note, several at once",
+        scenarios: ["reset", "workstreams-waiting"],
+        to: "/project/prj_liftlog?tab=status"
+      },
       { title: "New idea · early", scenarios: ["reset", "activity-new-idea"], to: "/project/prj_newidea" },
       {
         title: "Not named yet · Dream’s long placeholder",

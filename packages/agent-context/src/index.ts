@@ -12,6 +12,7 @@ import {
   type Harness,
   type MediaId,
   modelName,
+  type NotePresence,
   type ProjectName
 } from "@dream/domain"
 import { DateTime, Order } from "effect"
@@ -61,13 +62,15 @@ export interface TurnPromptInput {
   readonly lastTurn?: LastTurn | undefined
   /** The project's name and who gave it, as the last delivery carried it (`renderProjectName`). */
   readonly name?: ProjectName | undefined
+  /** Whether the agent has written its note, as the last delivery carried it (`renderNotePresence`). */
+  readonly note?: NotePresence | undefined
 }
 
 const byTime = Order.mapInput(DateTime.Order, (event: AgentEvent) => event.at)
 
 const render = (
   heading: string,
-  { events, now, timeZone, missingAttachments, lastTurn, name }: TurnPromptInput
+  { events, now, timeZone, missingAttachments, lastTurn, name, note }: TurnPromptInput
 ): string => {
   const zone = timeZone ?? "UTC"
   const clock = DateTime.format(now, {
@@ -83,7 +86,8 @@ const render = (
       : sorted.map((event) => renderAgentEvent(event, { timeZone: zone, missingAttachments })).join("\n\n")
   const spent = lastTurn === undefined ? "" : renderLastTurn(lastTurn)
   const named = name === undefined ? "" : renderProjectName(name, lastTurn)
-  const before = [spent, named].filter((part) => part !== "").map((part) => `${part}\n\n`)
+  const noted = note === undefined ? "" : renderNotePresence(note)
+  const before = [spent, named, noted].filter((part) => part !== "").map((part) => `${part}\n\n`)
   return `It's ${clock} where they are (${zone}).\n\n${before.join("")}${heading}:\n\n${body}\n`
 }
 
@@ -109,6 +113,23 @@ export const renderProjectName = (name: ProjectName, lastTurn?: LastTurn | undef
 }
 
 /**
+ * What a turn's prompt says while the agent hasn't written its note: what they see above Chat in its place (the
+ * `now` sentence, or nothing), and what a note is for. Once it has, nothing.
+ */
+export const renderNotePresence = (note: NotePresence): string => {
+  if (note._tag === "Written") return ""
+  const end = note.now !== undefined && /[.!?…]$/.test(note.now) ? "" : "."
+  const pinned =
+    note.now === undefined
+      ? "nothing is pinned above their Chat."
+      : `above their Chat they see only your \`dream status --now\` sentence, "${note.now}"${end}`
+  return (
+    `You haven't written a note yet, so ${pinned} A note (\`dream note\`) is where you tell them where things ` +
+    "stand, in your words."
+  )
+}
+
+/**
  * The user-turn prompt that starts a turn: the current time where they are, what the last turn used, then what
  * woke the agent.
  */
@@ -118,7 +139,7 @@ export const renderTurnPrompt = (input: TurnPromptInput): string => render("What
  * Input given to a turn that's already running (Claude Code and Codex both
  * accept it mid-turn), for events that arrive while the agent works.
  */
-export const renderSteerPrompt = ({ lastTurn: _, name: _name, ...input }: TurnPromptInput): string =>
+export const renderSteerPrompt = ({ lastTurn: _, name: _name, note: _note, ...input }: TurnPromptInput): string =>
   render("This arrived while you were working", input)
 
 const tokens = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : `${Math.round(n / 1000)}k`)

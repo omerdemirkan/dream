@@ -182,37 +182,6 @@ export function MediaTile(props: {
   )
 }
 
-/** A horizontal strip of tiles (`.media`), bleeding to the screen edge. */
-export function MediaStrip(props: {
-  readonly media: ReadonlyArray<MediaRef>
-  readonly inset: number
-  readonly tile?: { readonly width: number; readonly height: number }
-}) {
-  const tile = props.tile ?? { width: 136, height: 240 }
-  if (props.media.length === 0) return null
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={{ marginTop: 14, marginLeft: -props.inset, marginRight: -gutter }}
-      contentContainerStyle={{ gap: 10, paddingLeft: props.inset, paddingRight: gutter }}
-    >
-      {props.media.map((media) => (
-        <MediaTile
-          key={media.id}
-          media={media}
-          width={tile.width}
-          height={
-            media.width && media.height
-              ? Math.min(tile.height, Math.round((tile.width * media.height) / media.width))
-              : tile.height
-          }
-        />
-      ))}
-    </ScrollView>
-  )
-}
-
 function FullVideo(props: { readonly source: Source }) {
   const player = useVideoPlayer(props.source, (p) => {
     p.loop = false

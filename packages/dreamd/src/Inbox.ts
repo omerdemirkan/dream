@@ -9,7 +9,7 @@
  * queues it with the result if it fails. After a restart, events a turn had taken are
  * queued again, so an interrupted turn's events reach the next one.
  */
-import { AgentEvent, EventId, ProjectName, type TaskFailure, TimeZone } from "@dream/domain"
+import { AgentEvent, EventId, NotePresence, ProjectName, type TaskFailure, TimeZone } from "@dream/domain"
 import { Context, Effect, FileSystem, Layer, Option, Path, Schema, Stream, SubscriptionRef } from "effect"
 import { DreamdConfig } from "./Config.ts"
 import * as JsonFile from "./JsonFile.ts"
@@ -31,7 +31,9 @@ export const InboxState = Schema.Struct({
   /** Their time zone, as last given with a delivery. */
   timeZone: Schema.optionalKey(TimeZone),
   /** The project's name and who gave it, as last given with a delivery (from December 2026). */
-  name: Schema.optionalKey(ProjectName)
+  name: Schema.optionalKey(ProjectName),
+  /** Whether the agent has written its note, as last given with a delivery or seen in `dream note` (December 2026). */
+  note: Schema.optionalKey(NotePresence)
 })
 export type InboxState = typeof InboxState.Type
 
@@ -42,6 +44,8 @@ const sameName = (a: ProjectName, b: ProjectName | undefined) =>
   a.title === b.title &&
   a.by === b.by &&
   (a.at === undefined ? b.at === undefined : b.at !== undefined && a.at.epochMilliseconds === b.at.epochMilliseconds)
+const sameNote = (a: NotePresence, b: NotePresence | undefined) =>
+  b !== undefined && a._tag === b._tag && (a._tag === "Written" || (b._tag === "Unwritten" && a.now === b.now))
 const seenLimit = 2000
 /** Turns that may take an event before it's dropped as the likely cause of their failure. */
 export const maxAttempts = 6
@@ -61,8 +65,14 @@ export class Inbox extends Context.Service<
     readonly deliver: (
       events: ReadonlyArray<AgentEvent>,
       timeZone?: string,
-      name?: ProjectName
+      name?: ProjectName,
+      note?: NotePresence
     ) => Effect.Effect<ReadonlyArray<EventId>, JsonFile.StateFileError>
+    /**
+     * The agent wrote its note (`dream note`): the next turn's prompt shouldn't say it hasn't, even when the events
+     * it takes were delivered before.
+     */
+    readonly noteWritten: Effect.Effect<void, JsonFile.StateFileError>
     /** Mark every queued event as taken by a turn and return them. */
     readonly take: Effect.Effect<ReadonlyArray<AgentEvent>, JsonFile.StateFileError>
     /**
@@ -126,7 +136,7 @@ export class Inbox extends Context.Service<
         })
 
       return Inbox.of({
-        deliver: (events, timeZone, name) =>
+        deliver: (events, timeZone, name, note) =>
           transact((state) => {
             const known = new Set<string>(state.seen)
             const fresh = events.filter((event) => !known.has(event.id))
@@ -134,7 +144,8 @@ export class Inbox extends Context.Service<
             if (
               fresh.length === 0 &&
               (timeZone === undefined || timeZone === state.timeZone) &&
-              (name === undefined || sameName(name, state.name))
+              (name === undefined || sameName(name, state.name)) &&
+              (note === undefined || sameNote(note, state.note))
             )
               return [ids, state]
             return [
@@ -154,10 +165,16 @@ export class Inbox extends Context.Service<
                   : state.timeZone !== undefined
                     ? { timeZone: state.timeZone }
                     : {}),
-                ...(name !== undefined ? { name } : state.name !== undefined ? { name: state.name } : {})
+                ...(name !== undefined ? { name } : state.name !== undefined ? { name: state.name } : {}),
+                ...(note !== undefined ? { note } : state.note !== undefined ? { note: state.note } : {})
               }
             ]
           }),
+        noteWritten: transact((state) =>
+          state.note === undefined || state.note._tag === "Written"
+            ? [undefined, state]
+            : [undefined, { ...state, note: NotePresence.cases.Written.make({}) }]
+        ),
         take: transact((state) => {
           const queued = state.entries.filter((entry) => entry.state === "queued")
           if (queued.length === 0) return [[], state]

@@ -1,14 +1,14 @@
 /**
- * A project: Chat (only what Dream chose to send) with the Status card pinned
- * under the header, which opens over Chat into the whole roadmap.
+ * A project: Chat (only what Dream chose to send) with the agent's note pinned
+ * under the header, which opens over Chat.
  *
- * `?tab=status` opens the roadmap and `?tab=chat` folds it; `?focus=<messageId>`
+ * `?tab=status` opens the note and `?tab=chat` folds it; `?focus=<messageId>`
  * opens that question or access request expanded (deep links and notifications
  * use these). `?sheet=usage` opens the usage sheet, as tapping the ring in the header does (`?sheet=limits`,
  * `?sheet=agent`, `?sheet=plans` and `?sheet=costs` at one of its pages, `?sheet=plan` at its Plan page asking to
  * move the project to their other plan), and
  * `?sheet=notifications` the Notifications sheet, as the bell does (shown once one of its apps has asked to notify
- * them). `?work=<workstream id>` writes to that workstream, as tapping its row on the card does.
+ * them). `?work=<workstream id>` writes to that workstream, as tapping its row in the note does.
  * `?options=<messageId>&option=<n>` opens a question's option previews full screen at option n.
  * `?thread=<messageId>` opens that message's thread (`&compose=1` gives its composer the keyboard), and
  * `?hold=<messageId>` holds that message, bringing up its menu.
@@ -65,7 +65,7 @@ import { useOpenOptions } from "../../ui/Options.tsx"
 import { hideKeyboard, IconButton } from "../../ui/kit.tsx"
 import { PresenceTile, StateLineText, useTickingNow } from "../../ui/Presence.tsx"
 import { RoadmapSheet, StatusCardPin } from "../../ui/StatusCard.tsx"
-import { labelsOf } from "../../ui/statusView.ts"
+import { labelsOf } from "../../ui/workstreamRows.ts"
 import { UsageBadge } from "../../ui/Usage.tsx"
 import { UsageSheet, type UsageSheetStart } from "../../ui/UsageSheet.tsx"
 import { WaitingCard, WaitingLine } from "../../ui/Waiting.tsx"
@@ -232,7 +232,7 @@ function Project(props: {
     )
   )
 
-  // The roadmap opens over Chat (`?tab=status`) and folds back (`?tab=chat`, or an ask expanding from anywhere,
+  // The note opens over Chat (`?tab=status`) and folds back (`?tab=chat`, or an ask expanding from anywhere,
   // so Back from the expanded view returns to Chat).
   const [roadmap, setRoadmap] = useState(false)
   useEffect(() => {
@@ -281,7 +281,7 @@ function Project(props: {
   // The card folds to one line while they read back through Chat, or type.
   const [away, setAway] = useState(false)
   const typing = useKeyboardShown()
-  // Unknown until the card (or the note) is laid out; a note that pins nothing leaves only a hairline.
+  // Unknown until the note is laid out; a note that pins nothing leaves only a hairline.
   const [cardHeight, setCardHeight] = useState<number | undefined>(undefined)
   const onCardHeight = useCallback(
     (height: number) => setCardHeight((h) => (h === undefined || Math.abs(h - height) > 1 ? height : h)),
@@ -289,7 +289,7 @@ function Project(props: {
   )
 
   const top = insets.top + 4
-  // Messages scrolling up fade out before they reach the Status card, so a line never sits flush against it.
+  // Messages scrolling up fade out before they reach the note, so a line never sits flush against it.
   // Chat starts just below the fade, so its first message isn't dimmed at rest.
   const fade = 28
   const cardTop = top + header + gap
@@ -299,7 +299,7 @@ function Project(props: {
 
   const summary = summaries?.find((s) => s.project.id === props.projectId)
 
-  // Writing to one workstream: from its row on the card, or `?work=`. Only while the card shows rows, and only to one
+  // Writing to one workstream: from its row in the note, or `?work=`. Only while two or more are active, and only to one
   // that's still active. (Replying to one of its messages goes in that message's thread, and so into it too.)
   const status = state?.status
   const labels = useMemo(() => (status ? labelsOf(status) : undefined), [status])
@@ -416,14 +416,7 @@ function Project(props: {
         </View>
         {state ? (
           <View style={{ marginTop: gap }}>
-            <StatusCardPin
-              state={state}
-              compact={away || typing}
-              onRoadmap={openRoadmap}
-              onHeight={onCardHeight}
-              scope={scope?.id}
-              onScope={writeTo}
-            />
+            <StatusCardPin state={state} compact={away || typing} onRoadmap={openRoadmap} onHeight={onCardHeight} />
           </View>
         ) : (
           <View style={{ marginTop: gap }}>

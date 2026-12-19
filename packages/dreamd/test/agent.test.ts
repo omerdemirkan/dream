@@ -11,6 +11,7 @@ import {
   DaemonEnv,
   EventId,
   type MediaId,
+  NotePresence,
   type TurnUsage,
   type WakeId
 } from "@dream/domain"
@@ -174,6 +175,28 @@ describe("Agent", () => {
       const [, second] = yield* logged(2)
       assert.include(second, 'They renamed the project "Anki podcast" since your last turn.')
       assert.notInclude(second, "still called")
+    }).pipe(Effect.scoped)
+  )
+
+  it.effect("tells the agent what's above Chat while it hasn't written a note, until it writes one", () =>
+    Effect.gen(function* () {
+      const { turns, inbox, logged, idle, hold } = yield* setup()
+      const unwritten = NotePresence.cases.Unwritten.make({ now: "Daily at 4:30 AM; today's is out" })
+      yield* Queue.offer(turns, () => Effect.succeed(completed()))
+      yield* inbox.deliver([userMessage(1, "Is it working?")], undefined, undefined, unwritten)
+      const [first] = yield* logged(1)
+      assert.include(first, `your \`dream status --now\` sentence, "Daily at 4:30 AM; today's is out".`)
+      assert.isTrue(first!.indexOf("haven't written a note") < first!.indexOf("What woke you:"))
+      yield* idle
+      // A delivery made before the agent wrote its note doesn't bring the sentence back on the next turn.
+      yield* hold.set(true)
+      yield* inbox.deliver([userMessage(2, "Thanks")], undefined, undefined, unwritten)
+      yield* inbox.noteWritten
+      yield* hold.set(false)
+      yield* Queue.offer(turns, () => Effect.succeed(completed()))
+      const [, second] = yield* logged(2)
+      assert.notInclude(second, "haven't written a note")
+      assert.deepStrictEqual((yield* inbox.state).note, { _tag: "Written" })
     }).pipe(Effect.scoped)
   )
 

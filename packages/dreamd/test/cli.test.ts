@@ -40,7 +40,7 @@ import {
 } from "../src/cli/Parse.ts"
 import { requestedSecret } from "../src/cli/Secrets.ts"
 import { invalidInvocation } from "../src/cli/Usage.ts"
-import { dreamdOnly, publishedPorts, requestedTags } from "../src/Servers.ts"
+import { dreamdOnly, publishedPorts, requestedTags, writesNote } from "../src/Servers.ts"
 import * as Skill from "../src/harness/Skill.ts"
 import { parseSkill } from "../src/harness/Skill.ts"
 import { agentEnv, commandEnv, harnessAuth, harnessEnv, sessionEnv } from "../src/harness/HarnessEnv.ts"
@@ -143,6 +143,15 @@ describe("the CLI socket", () => {
       JSON.stringify({ _tag: "Request", id: "3", tag: "Publish", payload: { port: "x" }, headers: [] })
     ].join("\n")
     assert.deepStrictEqual(publishedPorts(body), [5173])
+  })
+
+  it("sees when a request body writes the agent's note, and not when it clears it or sets only now", () => {
+    const request = (payload: unknown) => JSON.stringify({ _tag: "Request", id: "1", tag: "UpdateStatus", payload })
+    assert.isTrue(writesNote(request({ note: { line: "Charts are in." } })))
+    assert.isTrue(writesNote(request({ note: {} })))
+    assert.isFalse(writesNote(request({ note: null })))
+    assert.isFalse(writesNote(request({ now: "Charting" })))
+    assert.isFalse(writesNote(JSON.stringify({ _tag: "Request", id: "1", tag: "SendMessage", payload: { note: {} } })))
   })
 })
 

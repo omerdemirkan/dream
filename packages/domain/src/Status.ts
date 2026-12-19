@@ -2,7 +2,8 @@
  * The Status card: what the agent keeps current with `dream status` and `dream note`.
  *
  * Since December 2026 the agent writes a note (`note`, Note.ts): apps that know it show the note above Chat in place
- * of the card below, and the card's other fields stay for Home (`now`), older builds and projects without a note.
+ * of the card below, and the card's other fields stay for Home (`now`) and older builds. Until the agent writes one,
+ * those apps pin `now` alone in the note's place; they show no milestones.
  *
  * The app shows it pinned above Chat: the `now` sentence on one line and the milestone track, and an amber line
  * while a need's question or access request is open. Opened, it shows `now` large, that need, the media with their
@@ -13,7 +14,7 @@ import { Schema } from "effect"
 import { MessageId } from "./Ids.ts"
 import { fitLine, linkUrlProblem, wrapLines } from "./Links.ts"
 import { MediaRef } from "./Media.ts"
-import { type NoteBlockInput, type NoteInput, NoteLimits, StatusNote } from "./Note.ts"
+import { type NoteBlockInput, type NoteInput, NoteLimits, NotePresence, StatusNote } from "./Note.ts"
 import { ProjectName, ProjectPhase } from "./Project.ts"
 import { UsageLimitReached } from "./Usage.ts"
 import { Workstream } from "./Workstream.ts"
@@ -74,7 +75,7 @@ export const StatusCard = Schema.Struct({
   pausedBy: Schema.optionalKey(UsageLimitReached),
   /**
    * The agent's note (Note.ts), pinned above Chat in place of the card in apps that know it. Absent: the agent hasn't
-   * written one, and apps show the card as before. A note with no `line` pins nothing. Added December 2026; older
+   * written one, and those apps pin `now` in its place (older ones show the card). A note with no `line` pins nothing. Added December 2026; older
    * apps ignore it and keep showing `now`, which Dream fills from the note's line.
    */
   note: Schema.optionalKey(StatusNote),
@@ -132,6 +133,13 @@ export const noteLineOnCard = (
   const kept = lines.slice(0, most - 1)
   const last = fitLine(lines.slice(most - 1).join(" "), width, size).shown
   return { lines: lines.length, shown: [...kept, last].join(" "), whole: false }
+}
+
+/** Whether the card has the agent's note, and if not, the `now` sentence apps pin in its place (if any). */
+export const notePresenceOf = (card: Pick<StatusCard, "note" | "now">): NotePresence => {
+  if (card.note !== undefined) return NotePresence.cases.Written.make({})
+  const now = card.now?.replace(/\s+/g, " ").trim()
+  return NotePresence.cases.Unwritten.make(now === undefined || now === "" ? {} : { now })
 }
 
 /** What `now` becomes when the agent writes `note` without one: its line, or nothing when it pins nothing. */

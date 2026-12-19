@@ -421,7 +421,7 @@ export class Agent extends Context.Service<
         if (events.length === 0) return false
         const taken = yield* Ref.make<ReadonlyArray<EventId>>(events.map((event) => event.id))
         const fromPerson = yield* Ref.make(!events.every(agentOnly))
-        const { timeZone, name } = yield* inbox.state
+        const { timeZone, name, note } = yield* inbox.state
         const startedAt = yield* DateTime.now
         yield* Ref.set(weeklyAtStart, undefined)
         yield* Ref.set(running, true)
@@ -447,7 +447,8 @@ export class Agent extends Context.Service<
           timeZone,
           missingAttachments,
           lastTurn,
-          name
+          name,
+          note
         })
         const reachedBefore = yield* outreach.count
         const exit = yield* Effect.scoped(

@@ -1,7 +1,7 @@
 /**
  * What the agent's note pinned above Chat shows (`StatusCard.note`, mocks/screens/status-directions/a-note.html), from
- * a project's state: its line folded, its blocks opened, and Dream's own word on a pause above both. A project
- * without a note keeps the Status card (`statusView.ts`).
+ * a project's state: its line folded, its blocks opened, and Dream's own word on a pause above both. A project whose
+ * agent hasn't written a note gets one made from what its card already says (`standIn`).
  */
 import {
   type AskMessage,
@@ -11,6 +11,7 @@ import {
   type MessageId,
   type NoteMedia,
   noteBlocksShown,
+  noteLineOnCard,
   notePinned,
   type PlanStep,
   type StatusCard,
@@ -20,7 +21,8 @@ import { DateTime } from "effect"
 import { milestoneDate, sameDay, timeLabel } from "../data/format.ts"
 import { aheadLabel } from "../data/presence.ts"
 import type { ProjectState } from "../data/projectState.ts"
-import { cardOf, type RowsView } from "./statusView.ts"
+import { needsThem } from "./asks.ts"
+import { type RowsView, rowsOf } from "./workstreamRows.ts"
 
 /** One block of the opened note, ready to draw. */
 export type NoteBlockView =
@@ -68,8 +70,11 @@ export type NoteView =
       readonly blocks: ReadonlyArray<NoteBlockView>
       /** Blocks this build can't show were left out ("Update Dream to see the rest of this note."). */
       readonly skipped: boolean
-      /** "I wrote this 6 minutes ago, and I keep it current." */
-      readonly written: string
+      /**
+       * "I wrote this 6 minutes ago, and I keep it current." Absent when the agent didn't write it (`standIn`), so
+       * the note doesn't claim to be its.
+       */
+      readonly written: string | undefined
     }
 
 /** When the agent wrote its note, as the footer says it: "6 minutes ago", "at 7:01 this morning", "on Tuesday". */
@@ -128,14 +133,11 @@ export const pauseText = (
     : `Paused to keep ${by.percent}% of your plan free, until you change that or ${when}.`
 }
 
-/**
- * The note's view, or `undefined` while the agent hasn't written one (the Status card shows, as before).
- * `timeZone` is for tests.
- */
-export const noteOf = (state: ProjectState, now: DateTime.Utc, timeZone?: string): NoteView | undefined => {
+/** The note's view; while the agent hasn't written one, the one `standIn` makes. `timeZone` is for tests. */
+export const noteOf = (state: ProjectState, now: DateTime.Utc, timeZone?: string): NoteView => {
   const { status, messages } = state
   const note = status.note
-  if (note === undefined) return undefined
+  if (note === undefined) return standIn(state, now, timeZone)
   if (!notePinned(note)) return { _tag: "None" }
   const blocks: Array<NoteBlockView> = []
   let skipped = false
@@ -175,7 +177,7 @@ export const noteOf = (state: ProjectState, now: DateTime.Utc, timeZone?: string
         break
       }
       case "Workstreams": {
-        const rows = cardOf(state, now).rows
+        const rows = rowsOf(status, messages, now)
         if (rows !== undefined) blocks.push({ _tag: "Workstreams", rows })
         break
       }
@@ -189,11 +191,53 @@ export const noteOf = (state: ProjectState, now: DateTime.Utc, timeZone?: string
     _tag: "Note",
     line: note.line.replace(/\s+/g, " ").trim(),
     quiet: note.quiet === true && pause === undefined,
-    ask: blocks.some((b) => b._tag === "Ask" || (b._tag === "Workstreams" && b.rows.all.some((r) => r.waiting))),
+    ask: asksOf(blocks),
     pause,
     blocks,
     skipped,
     written: `I wrote this ${writtenWhen(note.writtenAt, now, timeZone)}, and I keep it current.`
+  }
+}
+
+const asksOf = (blocks: ReadonlyArray<NoteBlockView>) =>
+  blocks.some((b) => b._tag === "Ask" || (b._tag === "Workstreams" && b.rows.all.some((r) => r.waiting)))
+
+const askBlock = (message: AskMessage): NoteBlockView => ({
+  _tag: "Ask",
+  messageId: message.id,
+  message,
+  heading: askHeadline(message),
+  text: undefined,
+  later: undefined
+})
+
+/**
+ * The note for a project whose agent hasn't written one, from what its card already says, so nothing above Chat is
+ * the old card's milestone track: the card's `now` as the line (nothing pinned without one), and opened, only what
+ * maps honestly onto a note: a row per workstream while two or more are active, and the first question or access
+ * request waiting on them (one no waiting row already stands for). Small and plain when that's all there is and
+ * the line fits one line. It carries no "I wrote this", since the agent didn't.
+ */
+const standIn = (state: ProjectState, now: DateTime.Utc, timeZone: string | undefined): NoteView => {
+  const { status, messages } = state
+  const line = status.now?.replace(/\s+/g, " ").trim()
+  if (line === undefined || line === "") return { _tag: "None" }
+  const blocks: Array<NoteBlockView> = []
+  const rows = rowsOf(status, messages, now)
+  if (rows !== undefined) blocks.push({ _tag: "Workstreams", rows })
+  const shown = new Set(rows?.all.flatMap((r) => (r.waiting ? [r.waiting.id] : [])) ?? [])
+  const ask = messages.find((m): m is AskMessage => needsThem(m) && !shown.has(m.id))
+  if (ask !== undefined) blocks.push(askBlock(ask))
+  const pause = pauseOf(status, state.project.harness, now, timeZone)
+  return {
+    _tag: "Note",
+    line,
+    quiet: blocks.length === 0 && pause === undefined && noteLineOnCard(line, true).whole,
+    ask: asksOf(blocks),
+    pause,
+    blocks,
+    skipped: false,
+    written: undefined
   }
 }
 
