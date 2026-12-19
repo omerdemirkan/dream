@@ -56,13 +56,13 @@ const DaemonHandlers = DaemonRpcs.toLayer(
     const envHash = Option.match(config.envHash, { onNone: () => ({}), onSome: (envHash) => ({ envHash }) })
     const release = Option.match(yield* readRelease(), { onNone: () => ({}), onSome: (release) => ({ release }) })
     return {
-      Deliver: ({ events, timeZone, name }) =>
+      Deliver: ({ events, timeZone, name, note }) =>
         Effect.gen(function* () {
           // Accepting now would start a turn the restart is about to interrupt.
           if (yield* shutdown.pending) {
             return yield* new DaemonRestarting({ message: "dreamd is restarting; deliver again once it's back" })
           }
-          const accepted = yield* inbox.deliver(events, timeZone, name).pipe(Effect.orDie)
+          const accepted = yield* inbox.deliver(events, timeZone, name, note).pipe(Effect.orDie)
           yield* Effect.logInfo("Delivered", { events: accepted })
           return { accepted }
         }),
@@ -175,6 +175,19 @@ export const nowSentences = (body: string): ReadonlyArray<string> =>
     })
   )
 
+const NoteLine = Schema.fromJsonString(
+  Schema.Struct({
+    _tag: Schema.Literal("Request"),
+    tag: Schema.Literal("UpdateStatus"),
+    payload: Schema.Struct({ note: Schema.Struct({}) })
+  })
+)
+const decodeNoteLine = Schema.decodeUnknownOption(NoteLine)
+
+/** Whether an NDJSON request body writes the agent's note (`dream note`, not `--clear`). */
+export const writesNote = (body: string): boolean =>
+  body.split("\n").some((line) => Option.isSome(decodeNoteLine(line)))
+
 const proxy = HttpRouter.add(
   "POST",
   Routes.sandbox,
@@ -184,6 +197,7 @@ const proxy = HttpRouter.add(
     const outreach = yield* Outreach
     const published = yield* Published
     const progress = yield* Progress
+    const inbox = yield* Inbox
     const request = yield* HttpServerRequest.HttpServerRequest
     const body = yield* request.text
     const tags = requestedTags(body)
@@ -204,7 +218,10 @@ const proxy = HttpRouter.add(
                 outreach.record(tags),
                 Effect.andThen(
                   Effect.forEach(publishedPorts(body), published.noted),
-                  Effect.forEach(nowSentences(body), progress.statusNow)
+                  Effect.andThen(
+                    Effect.forEach(nowSentences(body), progress.statusNow),
+                    writesNote(body) ? inbox.noteWritten.pipe(Effect.ignore) : Effect.void
+                  )
                 )
               )
             : Effect.void

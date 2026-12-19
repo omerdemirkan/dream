@@ -21,11 +21,13 @@ for this moment.
   connected, declined or withdrawn, so the note and Chat never disagree.
 - When all is well and nothing is asked of them, a quiet line (`--quiet`) is enough: what happened, and when it next
   happens. Some moments deserve nothing pinned (`--nothing`), such as your first questions, which Chat already shows.
-- It stays up between your turns, beside "Done for now", so it has to stay true then. It's worth a fresh look when
-  where things stand changes: a step done, something now waiting on them, the project live or quiet again,
-  something broken or fixed.
+- It stays up between your turns, beside "Done for now", so it has to stay true then, scheduled runs included: say
+  what holds from one run to the next, or have the job's brief update it. It's worth a fresh look when where things
+  stand changes: a step done, something now waiting on them, the project live or quiet again, something broken or
+  fixed.
 
-`dream note` on its own prints what's pinned; `--help` has the file's shape and the limits Dream holds a note to.
+`dream note` on its own prints what's pinned; `--help` has the file's shape and the limits Dream holds a note to. Until
+you write one, only your `--now` sentence shows there, and each turn's prompt says so.
 
 ## The project's name
 
