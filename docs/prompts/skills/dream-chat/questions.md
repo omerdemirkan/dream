@@ -27,7 +27,7 @@ the card's heading, in large type, and it's what the notification shows, often w
   - The options are cheap to make with a subagent each, in a worktree of its own (`git worktree add`), with throwaway
     code and the same seed data. Once they pick, build on the chosen one and delete the rest.
 - Their answer arrives as an event. Until they answer, the card stays open in Chat and their Home screen marks the
-  project as waiting for them; your note can point at it too.
+  project as waiting for them; the line under the project's name turns amber.
 - Answers are visible in Chat and arrive in this sandbox, so `dream ask` refuses questions that ask for a token, key,
   password or other credential. Ask for those with `dream access`. `--not-a-secret` sends a question that only
   mentions one.

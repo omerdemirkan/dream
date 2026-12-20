@@ -24,7 +24,6 @@ import type {
   QuestionMessage,
   Relay,
   SandboxSize,
-  NoteBlock,
   StatusCard,
   StatusNote,
   TextMessage,
@@ -36,7 +35,6 @@ import type {
   Workstreams
 } from "@dream/domain"
 import {
-  noteLineOnCard,
   AgentLinksPerProject,
   SandboxSizes,
   AppNotificationLimits,
@@ -48,7 +46,6 @@ import {
   cardRows,
   doneLine,
   moreLine,
-  nowOnCard,
   RelayKeyPath,
   rowOnCard,
   RowsOnCard,
@@ -146,56 +143,17 @@ export const integrations = (list: ReadonlyArray<Integration>): string => {
 
 const quoted = (text: string) => `"${text}"`
 
-const noteBlock = (block: NoteBlock): string => {
-  switch (block._tag) {
-    case "Prose":
-      return `Prose: ${quoted(block.text)}`
-    case "Plan":
-      return `Plan: ${block.steps
-        .map((step) => `${step.state === "done" ? "[x]" : step.state === "current" ? "[>]" : "[ ]"} ${step.title}`)
-        .join(", ")}`
-    case "Media":
-      return `Media: ${block.items
-        .map((item) => `${item.title ?? item.caption ?? item.media.caption ?? item.media.kind} (${item.media.id})`)
-        .join(", ")}`
-    case "Ask":
-      return `Ask: ${block.messageId}, shown while it's open${block.text === undefined ? "" : `: ${quoted(block.text)}`}`
-    case "When":
-      return `When: ${quoted(block.text)}${block.at === undefined ? "" : ` at ${DateTime.formatIso(block.at).replace(/:\d\d\.\d{3}Z$/, "Z")}`}`
-    case "Link":
-      return `Link: ${block.title === undefined ? "" : `${block.title}, `}${block.url}, because ${quoted(block.reason)}`
-    case "Workstreams":
-      return "Workstreams: a row for each active workstream, from `dream work`"
-    case "Unsupported":
-      return "A block this dream doesn't know"
-  }
-}
-
-/** The note, as they see it above Chat and opened, and what Home shows. */
+/** Your note, as they see it under the project's name. */
 export const note = (card: StatusCard, now: DateTime.Utc): string => {
   const current: StatusNote | undefined = card.note
   if (current === undefined)
-    return 'No note yet: their app shows the Status card instead (`dream status`). Pin one with `dream note "…"`.'
-  const home = card.now === undefined ? "the project's phase" : quoted(card.now)
+    return card.now === undefined
+      ? "No note yet: Dream's own state line shows under the project's name. Write one with `dream note \"…\"`."
+      : `No note yet: your --now sentence, ${quoted(card.now)}, shows under the project's name. Write one with \`dream note "…"\`.`
   const written = relative(current.writtenAt, now).replace(/^now$/, "just now")
   if (current.line === undefined)
-    return [
-      `Nothing is pinned above Chat, as you chose ${written}.`,
-      `Home shows ${home} under the project's name.`
-    ].join("\n")
-  const fit = noteLineOnCard(current.line, current.quiet === true)
-  const lines = [
-    `Pinned above Chat${current.quiet === true ? ", quiet (small, one line, no card around it)" : ""}: "${current.line}" (${
-      fit.lines <= 1 ? "one line" : `${fit.lines} lines`
-    })`
-  ]
-  if (current.blocks.length === 0) lines.push("Nothing more when they open it.")
-  else {
-    lines.push("Opened, it shows:")
-    current.blocks.forEach((block, i) => lines.push(`  ${i + 1}. ${noteBlock(block)}`))
-  }
-  lines.push(`Written ${written}. Home shows ${home} under the project's name.`)
-  return lines.join("\n")
+    return `No line pinned, as you chose ${written}: Dream's own state line shows under the project's name.`
+  return `Shows under the project's name, in the project and on Home (written ${written}): ${quoted(current.line)}`
 }
 
 /** The project's name, and who gave it: a placeholder asks to be replaced, and their own name is to be kept. */
@@ -211,35 +169,21 @@ export const keptName = (theirs: string, asked: string, others: boolean): string
   `They named this project "${theirs}" themselves, so it keeps their name and "${asked}" wasn't applied.` +
   (others ? " Everything else you passed was." : " Use their name when you mention the project.")
 
-/** The card, and what of it they see: what fits on its one line, the opened view. */
+/** The card, and what of it they see: the line under the project's name, then the rest, for older apps. */
 export const status = (card: StatusCard & { readonly name?: ProjectName | undefined }, now: DateTime.Utc): string => {
   const lines = [
     ...(card.name === undefined ? [] : [projectName(card.name)]),
     `Phase: ${card.phase} since ${time(card.phaseSince, now)}`
   ]
   if (card.pausedUntil !== undefined) lines.push(`Paused for usage until ${time(card.pausedUntil, now)}`)
-  if (card.note !== undefined) {
-    lines.push(note(card, now))
-    lines.push(
-      "Their app shows your note in place of the card below, which Home and older versions of the app still read:"
-    )
-  }
-  if (card.now === undefined) lines.push("Now: (none; the card shows the last thing you said in Chat instead)")
+  lines.push(note(card, now))
+  if (card.now === undefined) lines.push("Now: (none)")
   else if (card.note?.line !== undefined && card.now === card.note.line)
     lines.push(`Now: "${card.now}" (your note's line)`)
-  else {
-    const line = nowOnCard(card.now)
-    lines.push(
-      line.lines <= 1
-        ? `Now: "${card.now}" (fits the card's one line)`
-        : line.whole
-          ? `Now: "${card.now}"\n  It takes two lines on the card above their Chat; still readable, but one line reads at a glance.`
-          : `Now: "${card.now}"\n  Too long: the card above their Chat cuts it to two lines, "${line.shown}". It's whole only when they open the card.`
-    )
-  }
+  else lines.push(`Now: "${card.now}"`)
   if (card.media.length > 0)
     lines.push(
-      `Media when they open the card: ${card.media.map((ref) => (ref.caption ? `"${ref.caption}"` : ref.id)).join(", ")}`
+      `Media, for older versions of the app: ${card.media.map((ref) => (ref.caption ? `"${ref.caption}"` : ref.id)).join(", ")}`
     )
   const unseen = [
     card.justDid === undefined ? undefined : "just did",
@@ -251,6 +195,10 @@ export const status = (card: StatusCard & { readonly name?: ProjectName | undefi
 
 /** Printed when an older script passes `dream status --milestones`, which no longer does anything. */
 export const milestonesIgnored = "Ignored --milestones: Dream no longer shows milestones anywhere."
+
+/** Printed when an older script passes what a note no longer shows: `--quiet`, or a file's `quiet` or blocks. */
+export const noteExtrasIgnored = (what: ReadonlyArray<string>): string =>
+  `Ignored ${what.join(" and ")}: only the note's line shows now, under the project's name.`
 
 /** Printed when an older script passes `dream live … --step`, which no longer does anything. */
 export const stepIgnored = "Ignored --step: the Live Activity no longer shows steps."

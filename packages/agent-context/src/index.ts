@@ -113,18 +113,18 @@ export const renderProjectName = (name: ProjectName, lastTurn?: LastTurn | undef
 }
 
 /**
- * What a turn's prompt says while the agent hasn't written its note: what they see above Chat in its place (the
- * `now` sentence, or nothing), and what a note is for. Once it has, nothing.
+ * What a turn's prompt says while the agent hasn't written its note: what they see under the project's name in its
+ * place (the `now` sentence, or Dream's own state line), and what a note is for. Once it has, nothing.
  */
 export const renderNotePresence = (note: NotePresence): string => {
   if (note._tag === "Written") return ""
   const end = note.now !== undefined && /[.!?…]$/.test(note.now) ? "" : "."
-  const pinned =
+  const shown =
     note.now === undefined
-      ? "nothing is pinned above their Chat."
-      : `above their Chat they see only your \`dream status --now\` sentence, "${note.now}"${end}`
+      ? "the line under the project's name is Dream's own."
+      : `under the project's name they see your \`dream status --now\` sentence, "${note.now}"${end}`
   return (
-    `You haven't written a note yet, so ${pinned} A note (\`dream note\`) is where you tell them where things ` +
+    `You haven't written a note yet, so ${shown} A note (\`dream note\`) is where you tell them where things ` +
     "stand, in your words."
   )
 }
