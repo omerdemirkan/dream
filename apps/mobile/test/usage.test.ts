@@ -26,7 +26,7 @@ import {
   planCard,
   profileHint,
   ringArcs,
-  usageBadge,
+  usageRow,
   usageIndex,
   withLimit
 } from "../src/data/usage.ts"
@@ -41,38 +41,45 @@ const glance = (weekly: ProjectUsageGlance["weekly"], iso = "2026-11-04T22:10:00
   observedAt: DateTime.makeUnsafe(iso)
 })
 
-describe("usageBadge", () => {
-  it("shows nothing without the week: no usage known, or none of it this project's", () => {
-    assert.isUndefined(usageBadge(undefined))
-    assert.isUndefined(usageBadge(glance(undefined)))
+describe("usageRow", () => {
+  it("without the week, says Usage and limits and draws no ring: never a fake 0%", () => {
+    assert.deepStrictEqual(usageRow(undefined), { arcs: undefined, attention: false, line: "Usage and limits" })
+    assert.deepStrictEqual(usageRow(glance(undefined)), { arcs: undefined, attention: false, line: "Usage and limits" })
   })
 
-  it("shows this project's share, with an arc long enough to see", () => {
-    const badge = usageBadge(glance({ usedPercent: 38, projectPercent: 4 }))
-    assert.strictEqual(badge?.value, "4%")
-    assert.strictEqual(badge?.caption, "of week")
-    assert.isFalse(badge?.nearLimit)
-    assert.strictEqual(badge?.arcs.project, 0.08)
-    assert.closeTo(badge?.arcs.others ?? 0, 0.34, 1e-9)
+  it("shows this project's share of the plan's week, with an arc long enough to see", () => {
+    const row = usageRow(glance({ usedPercent: 38, projectPercent: 4 }))
+    assert.strictEqual(row.line, "4% of your ChatGPT week")
+    assert.isFalse(row.attention)
+    assert.strictEqual(row.arcs?.project, 0.08)
+    assert.closeTo(row.arcs?.others ?? 0, 0.34, 1e-9)
+    assert.strictEqual(
+      usageRow({ ...glance({ usedPercent: 38, projectPercent: 1 }), provider: "claude" }).line,
+      "1% of your Claude week"
+    )
   })
 
   it("says it's paused, in amber, while a limit they set holds the project", () => {
-    const paused = usageBadge(glance({ usedPercent: 40, projectPercent: 25 }), { limit: "project", percent: 25 })
-    assert.deepStrictEqual([paused?.value, paused?.caption, paused?.nearLimit], ["25%", "paused", true])
-    assert.strictEqual(usageBadge(undefined, { limit: "planLeft", percent: 10 })?.value, "—")
+    const paused = usageRow(glance({ usedPercent: 40, projectPercent: 25 }), { limit: "project", percent: 25 })
+    assert.deepStrictEqual([paused.line, paused.attention], ["25% of your ChatGPT week, paused", true])
+    const unknown = usageRow(undefined, { limit: "planLeft", percent: 10 })
+    assert.deepStrictEqual(
+      [unknown.line, unknown.attention, unknown.arcs],
+      ["Paused at a limit you set", true, undefined]
+    )
   })
 
-  it("near the limit, says what's left of the week", () => {
-    const badge = usageBadge(glance({ usedPercent: 92, projectPercent: 31 }))
-    assert.isTrue(badge?.nearLimit)
-    assert.strictEqual(badge?.value, "8% left")
-    assert.closeTo(badge?.arcs.project ?? 0, 0.31, 1e-9)
-    assert.closeTo(badge?.arcs.others ?? 0, 0.61, 1e-9)
-    assert.isFalse(usageBadge(glance({ usedPercent: 84, projectPercent: 31 }))?.nearLimit)
+  it("near the limit, says what's left of the week, in amber", () => {
+    const row = usageRow(glance({ usedPercent: 92, projectPercent: 31 }))
+    assert.isTrue(row.attention)
+    assert.strictEqual(row.line, "8% of your ChatGPT week left")
+    assert.closeTo(row.arcs?.project ?? 0, 0.31, 1e-9)
+    assert.closeTo(row.arcs?.others ?? 0, 0.61, 1e-9)
+    assert.isFalse(usageRow(glance({ usedPercent: 84, projectPercent: 31 })).attention)
   })
 
   it("a share too small to round reads <1%, never 0%", () => {
-    assert.strictEqual(usageBadge(glance({ usedPercent: 12, projectPercent: 0.2 }))?.value, "<1%")
+    assert.strictEqual(usageRow(glance({ usedPercent: 12, projectPercent: 0.2 })).line, "<1% of your ChatGPT week")
     assert.strictEqual(percentLabel(0), "<1%")
     assert.strictEqual(percentLabel(3.6), "4%")
   })

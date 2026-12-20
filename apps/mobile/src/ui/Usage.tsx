@@ -1,5 +1,5 @@
 /**
- * Project usage, Deck v3 option A: a small ring of the subscription's week on the right of the project header
+ * Project usage: a row at the foot of the project's expanded header with a small ring of the subscription's week
  * (this project's share, everything else, what's left), which opens the usage sheet (`UsageSheet.tsx`). What they
  * say comes from `data/usage.ts`; sizes and colours follow mocks/screens/project-usage (`.hr-u.ring`). Its pieces
  * (UsageRing, LimitField, WindowBar, ShareRow, LimitCallout, Footnote, SectionHeading) also draw the sheet and a
@@ -19,10 +19,12 @@ import {
   parseLimit,
   type RingArcs,
   type ShareRowView,
-  usageBadge,
+  type UsageRowView,
+  usageRow,
   type WindowBarView
 } from "../data/usage.ts"
 import { usageGlanceAtom } from "../state/atoms.ts"
+import { Icon } from "./kit.tsx"
 import { color, tracking } from "./theme.ts"
 
 const others = "rgba(255,255,255,0.34)"
@@ -66,51 +68,42 @@ export function UsageRing(props: {
   )
 }
 
+/** The usage row's view for a project, from its glance on the live stream (`usageRow`). */
+export const useUsageRow = (projectId: ProjectId, pausedBy: UsageLimitReached | undefined): UsageRowView =>
+  usageRow(Option.getOrUndefined(AsyncResult.value(useAtomValue(usageGlanceAtom(projectId)))), pausedBy)
+
 /**
- * The header's right side: the ring and "4%" over "of week", or nothing while no usage is known; "paused" in amber
- * while a limit they set holds the project.
+ * The foot of the expanded header: the week's small ring and one line ("4% of your ChatGPT week"), amber near the
+ * limit or while a limit they set holds the project. It opens the usage sheet.
  */
-export function UsageBadge(props: {
-  readonly projectId: ProjectId
-  readonly pausedBy?: UsageLimitReached | undefined
-  readonly onPress: () => void
-}) {
-  const glance = Option.getOrUndefined(AsyncResult.value(useAtomValue(usageGlanceAtom(props.projectId))))
-  const badge = usageBadge(glance, props.pausedBy)
-  if (!badge) return null
+export function UsageRow(props: { readonly row: UsageRowView; readonly onPress: () => void }) {
+  const { row } = props
+  const tint = row.attention ? color.need : color.t2
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={badge.accessibilityLabel}
-      accessibilityHint="Opens usage"
+      accessibilityLabel={`Usage: ${row.line}`}
+      accessibilityHint="Opens usage and limits"
       onPress={props.onPress}
-      hitSlop={8}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
-        gap: 7,
-        paddingVertical: 6,
-        paddingLeft: 6,
-        marginRight: -2,
+        gap: 10,
+        marginTop: 16,
+        paddingTop: 13,
+        paddingBottom: 9,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderColor: color.line2,
         opacity: pressed ? 0.6 : 1
       })}
     >
-      <UsageRing size={26} stroke={4} arcs={badge.arcs} focusColor={badge.nearLimit ? color.need : color.t1} />
-      <View style={{ alignItems: "flex-end" }}>
-        <Text
-          style={{
-            fontSize: 15,
-            lineHeight: 17,
-            fontWeight: "600",
-            letterSpacing: tracking(-0.02, 15),
-            fontVariant: ["tabular-nums"],
-            color: badge.nearLimit ? color.need : color.t1
-          }}
-        >
-          {badge.value}
-        </Text>
-        <Text style={{ fontSize: 12, lineHeight: 14, color: color.t3 }}>{badge.caption}</Text>
-      </View>
+      {row.arcs ? (
+        <UsageRing size={20} stroke={3.5} arcs={row.arcs} focusColor={row.attention ? color.need : color.t1} />
+      ) : null}
+      <Text style={{ flex: 1, fontSize: 14, lineHeight: 19, color: tint, fontVariant: ["tabular-nums"] }}>
+        {row.line}
+      </Text>
+      <Icon name="chev" size={12} color={row.attention ? color.need : color.t3} weight="semibold" />
     </Pressable>
   )
 }

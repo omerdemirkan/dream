@@ -23,18 +23,6 @@ import { bigTextScale, color } from "./theme.ts"
 
 type Shown = Extract<NoteView, { _tag: "Note" }>
 
-export function Chevron(props: { readonly up?: boolean; readonly size?: number }) {
-  return (
-    <Icon
-      name="chevDown"
-      size={props.size ?? 13}
-      color={color.t3}
-      weight="semibold"
-      style={props.up ? { transform: [{ rotate: "180deg" }] } : undefined}
-    />
-  )
-}
-
 // ---------------------------------------------------------------------------
 // Opened
 // ---------------------------------------------------------------------------
@@ -460,12 +448,10 @@ export function NoteOpen(props: {
         accessibilityState={{ expanded: true }}
         accessibilityHint="Folds the note"
         onPress={props.onClose}
-        style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}
       >
         <Text
           maxFontSizeMultiplier={bigTextScale}
           style={{
-            flex: 1,
             fontSize: 20,
             lineHeight: 26,
             fontWeight: "600",
@@ -475,9 +461,6 @@ export function NoteOpen(props: {
         >
           {note.line}
         </Text>
-        <View style={{ marginTop: 6 }}>
-          <Chevron up size={14} />
-        </View>
       </Pressable>
       {note.blocks.map((block, i) => {
         const key = `${block._tag}-${i}`

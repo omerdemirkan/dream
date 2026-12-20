@@ -1,11 +1,11 @@
 /**
  * A project: Chat (only what Dream chose to send) under a header whose subtitle
- * is the agent's note's line; tapping the name opens the whole note over Chat
- * when it has more to show.
+ * is the agent's note's line; tapping the name or the chevron at the right expands
+ * the header over Chat: the whole note, then the project's usage.
  *
- * `?tab=status` opens the note and `?tab=chat` folds it; `?focus=<messageId>`
+ * `?tab=status` expands it and `?tab=chat` folds it; `?focus=<messageId>`
  * opens that question or access request expanded (deep links and notifications
- * use these). `?sheet=usage` opens the usage sheet, as tapping the ring in the header does (`?sheet=limits`,
+ * use these). `?sheet=usage` opens the usage sheet, as the expanded header's usage row does (`?sheet=limits`,
  * `?sheet=agent`, `?sheet=plans` and `?sheet=costs` at one of its pages, `?sheet=plan` at its Plan page asking to
  * move the project to their other plan), and
  * `?sheet=notifications` the Notifications sheet, as the bell does (shown once one of its apps has asked to notify
@@ -30,7 +30,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Keyboard, Pressable, Text, type TextInputInstance, View } from "react-native"
 import { KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { headerLine, presenceOf } from "../../data/presence.ts"
+import { headerLine, presenceOf, type StateLine } from "../../data/presence.ts"
 import type { ProjectState } from "../../data/projectState.ts"
 import { draftKey } from "../../data/Replies.ts"
 import { useViewingProject } from "../../platform/viewing.ts"
@@ -61,14 +61,13 @@ import { HoldMenu } from "../../ui/HoldMenu.tsx"
 import { ThreadView } from "../../ui/Thread.tsx"
 import { LayerBoundary } from "../../ui/ErrorBoundary.tsx"
 import { useKeyboardShown, useOpenMessage, usePlanMissing, useProject, useRequestId } from "../../ui/hooks.ts"
-import { Chevron } from "../../ui/Note.tsx"
 import { NoteSheet } from "../../ui/NoteSheet.tsx"
-import { noteOf, type Subtitle, subtitleOf, subtitleRoom, subtitleSize } from "../../ui/noteView.ts"
+import { noteOf, type Subtitle, subtitleOf, subtitleSize } from "../../ui/noteView.ts"
 import { useOpenOptions } from "../../ui/Options.tsx"
-import { hideKeyboard, IconButton } from "../../ui/kit.tsx"
+import { hideKeyboard, Icon, IconButton } from "../../ui/kit.tsx"
 import { StateLineText, useTickingNow } from "../../ui/Presence.tsx"
 import { labelsOf } from "../../ui/workstreamRows.ts"
-import { UsageBadge } from "../../ui/Usage.tsx"
+import { useUsageRow } from "../../ui/Usage.tsx"
 import { UsageSheet, type UsageSheetStart } from "../../ui/UsageSheet.tsx"
 import { WaitingCard, WaitingLine } from "../../ui/Waiting.tsx"
 import { bigTextScale, color, gutter } from "../../ui/theme.ts"
@@ -236,7 +235,7 @@ function Project(props: {
     )
   )
 
-  // The note opens over Chat (`?tab=status`) and folds back (`?tab=chat`, or an ask expanding from anywhere,
+  // The header expands over Chat (`?tab=status`) and folds back (`?tab=chat`, or an ask expanding from anywhere,
   // so Back from the expanded view returns to Chat).
   const [roadmap, setRoadmap] = useState(false)
   useEffect(() => {
@@ -283,8 +282,10 @@ function Project(props: {
   )
 
   const typing = useKeyboardShown()
-  // The subtitle's width: the bell, when it shows, takes some of it.
-  const room = notifies ? subtitleRoom.bell : subtitleRoom.plain
+  const summary = summaries?.find((s) => s.project.id === props.projectId)
+  const pausedBy = pausedByLimit(state, summary)
+  // Amber on the chevron while the usage row is (near the week's end, or held by a limit they set), so it shows folded.
+  const attention = useUsageRow(props.projectId, pausedBy).attention
 
   const top = insets.top + 4
   // The header ends in a hairline; messages scrolling up fade out under it, so a line never sits flush against it.
@@ -294,8 +295,6 @@ function Project(props: {
   // The composer sits this far above the home indicator, and 10 pt above the keyboard, riding it as it moves.
   const composerBottom = Math.max(insets.bottom, 12) + 2
   const keyboardOffset = composerBottom - 10
-
-  const summary = summaries?.find((s) => s.project.id === props.projectId)
 
   // Writing to one workstream: from its row in the note, or `?work=`. Only while two or more are active, and only to one
   // that's still active. (Replying to one of its messages goes in that message's thread, and so into it too.)
@@ -380,9 +379,9 @@ function Project(props: {
             label="Back"
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
           />
-          <Identity project={project} state={state} summary={summary} room={room} onOpen={openRoadmap} />
+          <Identity project={project} state={state} summary={summary} onOpen={state ? openRoadmap : undefined} />
           {typing ? (
-            // While they type, the keyboard's way down takes the place of the bell and the ring.
+            // While they type, the keyboard's way down takes the place of the bell and the chevron.
             <IconButton
               icon="keyboardDown"
               size={38}
@@ -403,11 +402,7 @@ function Project(props: {
                   }}
                 />
               ) : null}
-              <UsageBadge
-                projectId={props.projectId}
-                pausedBy={pausedByLimit(state, summary)}
-                onPress={() => setUsage(true)}
-              />
+              {state ? <StatusButton open={roadmap} attention={attention} onPress={openRoadmap} /> : null}
             </>
           )}
         </View>
@@ -435,7 +430,8 @@ function Project(props: {
           open={roadmap}
           onClose={() => setRoadmap(false)}
           top={top + header + edge}
-          room={room}
+          idle={<IdleHeading project={state.project} state={state} onClose={() => setRoadmap(false)} />}
+          pausedBy={pausedBy}
           onUsage={() => {
             setRoadmap(false)
             setUsage(true)
@@ -492,20 +488,14 @@ const pausedByLimit = (state: ProjectState | undefined, summary: ProjectSummary 
 }
 
 /**
- * The title and one line under it (`subtitleOf`): the agent's note's line, else
- * Dream's state line, from the live state, else Home's row until the snapshot arrives. Its own component, so the
- * elapsed time ticking each second redraws only this.
+ * Where the project stands as the header says it: its presence, and Dream's state line (`headerLine`), from the live
+ * state, else Home's row until the snapshot arrives. `now` ticks each second while a turn's elapsed time shows.
  */
-function Identity(props: {
-  readonly project: ProjectRecord | undefined
-  readonly state: ProjectState | undefined
-  readonly summary: ProjectSummary | undefined
-  /** The subtitle's width (`subtitleRoom`). */
-  readonly room: number
-  /** Opens the note over Chat. */
-  readonly onOpen: () => void
-}) {
-  const { project, state, summary } = props
+function useHeaderState(
+  project: ProjectRecord | undefined,
+  state: ProjectState | undefined,
+  summary: ProjectSummary | undefined
+) {
   const activity = state ? state.activity : summary?.activity
   const now = useTickingNow(activity?.state === "working" || state?.working === true)
   const missing = usePlanMissing(project?.harness)
@@ -518,24 +508,38 @@ function Identity(props: {
     now
   })
   const messages = state?.messages ?? []
-  const subtitle = project
-    ? subtitleOf({
-        presence,
-        note: state ? noteOf(state, now, undefined, props.room) : undefined,
-        state: headerLine(presence, {
-          now,
-          harness: project.harness,
-          openAsks: state ? state.messages.filter(needsThem).length : (summary?.openAsks ?? 0),
-          messages
-        }),
-        messages,
-        now
+  const line = project
+    ? headerLine(presence, {
+        now,
+        harness: project.harness,
+        openAsks: state ? state.messages.filter(needsThem).length : (summary?.openAsks ?? 0),
+        messages
       })
+    : undefined
+  return { now, presence, line, messages }
+}
+
+/**
+ * The title and one line under it (`subtitleOf`): the agent's note's line, else Dream's state line. Its own
+ * component, so the elapsed time ticking each second redraws only this. Once the project's state is loaded, tapping
+ * it expands the header.
+ */
+function Identity(props: {
+  readonly project: ProjectRecord | undefined
+  readonly state: ProjectState | undefined
+  readonly summary: ProjectSummary | undefined
+  /** Expands the header over Chat; absent until the state is loaded. */
+  readonly onOpen: (() => void) | undefined
+}) {
+  const { project, state, summary } = props
+  const { now, presence, line, messages } = useHeaderState(project, state, summary)
+  const subtitle = project
+    ? subtitleOf({ presence, note: state ? noteOf(state, now) : undefined, state: line, messages, now })
     : undefined
   const title = (
     <Text
       numberOfLines={1}
-      // A long name is set a size smaller before it's cut, so more of it shows beside the bell and the ring.
+      // A long name is set a size smaller before it's cut, so more of it shows beside the bell and the chevron.
       // (iOS's adjustsFontSizeToFit shrank it well past its minimum scale, below the state line, in the Simulator.)
       style={{
         fontSize: titleSize(project?.title),
@@ -548,61 +552,117 @@ function Identity(props: {
       {project?.title ?? ""}
     </Text>
   )
-  const opens = subtitle?._tag === "Note" && subtitle.opens
+  const under = subtitle ? (
+    <SubtitleText subtitle={subtitle} />
+  ) : project?.kind ? (
+    <Text style={{ fontSize: subtitleSize, color: color.t3, marginTop: 1 }}>{project.kind}</Text>
+  ) : null
+  if (!props.onOpen)
+    return (
+      <View style={{ flex: 1 }}>
+        {title}
+        {under}
+      </View>
+    )
   return (
-    <>
-      {opens ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${project?.title ?? ""}, ${spoken(subtitle)}`}
-          accessibilityHint="Opens the note"
-          accessibilityState={{ expanded: false }}
-          onPress={props.onOpen}
-          style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
-        >
-          {title}
-          <SubtitleText subtitle={subtitle} opens />
-        </Pressable>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${project?.title ?? ""}, ${spoken(subtitle)}` : (project?.title ?? "")}
+      accessibilityHint="Opens the project's status"
+      accessibilityState={{ expanded: false }}
+      onPress={props.onOpen}
+      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
+    >
+      {title}
+      {under}
+    </Pressable>
+  )
+}
+
+/**
+ * The expanded header's heading while nothing is pinned: Dream's state line, set as the note's line would be. Tapping
+ * it folds the header.
+ */
+function IdleHeading(props: {
+  readonly project: ProjectRecord
+  readonly state: ProjectState
+  readonly onClose: () => void
+}) {
+  const { line } = useHeaderState(props.project, props.state, undefined)
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={line ? spokenLine(line) : "Nothing pinned yet"}
+      accessibilityState={{ expanded: true }}
+      accessibilityHint="Folds the project's status"
+      onPress={props.onClose}
+    >
+      {line ? (
+        <StateLineText line={line} style={{ fontSize: 20, lineHeight: 26, letterSpacing: -0.5 }} />
       ) : (
-        <View style={{ flex: 1 }}>
-          {title}
-          {subtitle ? (
-            <SubtitleText subtitle={subtitle} opens={false} />
-          ) : project?.kind ? (
-            <Text style={{ fontSize: subtitleSize, color: color.t3, marginTop: 1 }}>{project.kind}</Text>
-          ) : null}
-        </View>
+        <Text style={{ fontSize: 20, lineHeight: 26, letterSpacing: -0.5, color: color.t2 }}>Nothing pinned yet</Text>
       )}
-    </>
+    </Pressable>
+  )
+}
+
+/**
+ * The header's chevron, at its right: expands the header (the note and the project's usage) and points up while it's
+ * open. Amber while the usage row is, so a project near the week's end or held by a limit says so folded.
+ */
+function StatusButton(props: { readonly open: boolean; readonly attention: boolean; readonly onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Project status"
+      accessibilityHint={props.attention ? "Usage needs a look" : undefined}
+      accessibilityState={{ expanded: props.open }}
+      hitSlop={6}
+      onPress={props.onPress}
+      style={({ pressed }) => ({
+        width: 38,
+        height: 38,
+        borderRadius: 19,
+        borderWidth: 1,
+        borderColor: props.attention ? color.needLine : color.line,
+        backgroundColor: pressed ? color.s3 : props.attention ? color.needBg : color.s1,
+        alignItems: "center",
+        justifyContent: "center"
+      })}
+    >
+      <Icon
+        name="chevDown"
+        size={16}
+        color={props.attention ? color.need : color.t1}
+        weight="semibold"
+        style={props.open ? { transform: [{ rotate: "180deg" }] } : undefined}
+      />
+    </Pressable>
   )
 }
 
 /** The subtitle as VoiceOver reads it. */
-const spoken = (subtitle: Subtitle) =>
-  subtitle._tag === "Note"
-    ? subtitle.text
-    : `${subtitle.line.lead}${subtitle.line.rest ? `, ${subtitle.line.rest}` : ""}`
+const spoken = (subtitle: Subtitle) => (subtitle._tag === "Note" ? subtitle.text : spokenLine(subtitle.line))
 
-/** The line under the name, cut to one line; beside it a small chevron when tapping opens the note. */
-function SubtitleText(props: { readonly subtitle: Subtitle; readonly opens: boolean }) {
+const spokenLine = (line: StateLine) => `${line.lead}${line.rest ? `, ${line.rest}` : ""}`
+
+/** The line under the name, cut to one line. */
+function SubtitleText(props: { readonly subtitle: Subtitle }) {
   const { subtitle } = props
   if (subtitle._tag === "State")
     return <StateLineText line={subtitle.line} style={{ fontSize: subtitleSize, marginTop: 1 }} />
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 }}>
-      <Text
-        numberOfLines={1}
-        maxFontSizeMultiplier={bigTextScale}
-        style={{ flexShrink: 1, fontSize: subtitleSize, color: subtitle.need ? color.need : color.t2 }}
-      >
-        {subtitle.text}
-      </Text>
-      {props.opens ? <Chevron size={10} /> : null}
-    </View>
+    <Text
+      numberOfLines={1}
+      maxFontSizeMultiplier={bigTextScale}
+      style={{ fontSize: subtitleSize, marginTop: 1, color: subtitle.need ? color.need : color.t2 }}
+    >
+      {subtitle.text}
+    </Text>
   )
 }
 
-/** The header title's size: 20 pt, or 17 pt for a name longer than about what fits at 20 beside the ring. */
+/** The header title's size: 20 pt, or 17 pt for a name longer than about what fits at 20 beside the chevron. */
 const titleSize = (title: string | undefined) => ([...(title ?? "")].length > 24 ? 17 : 20)
 
 const needsThem = (m: Message) => m._tag !== "Text" && m.state._tag === "Open" && !(m._tag === "Access" && m.when)

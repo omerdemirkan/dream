@@ -1,9 +1,10 @@
 /**
- * The agent's note opened over Chat, growing down from the project's header, whose subtitle is its line
- * (`noteView.ts`, `Note.tsx`); while the agent hasn't written one, the note made from what its card says.
+ * The project's header expanded over Chat, growing down from it: the agent's note, whose line is the header's
+ * subtitle (`noteView.ts`, `Note.tsx`; while the agent hasn't written one, the note made from what its card says),
+ * then the project's usage, which opens the usage sheet. It opens for every project, pinned note or not.
  */
-import type { WorkstreamId } from "@dream/domain"
-import { useEffect, useState } from "react"
+import type { UsageLimitReached, WorkstreamId } from "@dream/domain"
+import { type ReactNode, useEffect, useState } from "react"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -11,14 +12,15 @@ import { scheduleOnRN } from "react-native-worklets"
 import type { ProjectState } from "../data/projectState.ts"
 import { useNow } from "./hooks.ts"
 import { NoteOpen } from "./Note.tsx"
-import { type NoteView, noteOf } from "./noteView.ts"
+import { noteOf } from "./noteView.ts"
 import { color, needGlow } from "./theme.ts"
+import { UsageRow, useUsageRow } from "./Usage.tsx"
 
 const easing = Easing.bezier(0.22, 0.8, 0.2, 1)
 
 /**
- * The note grown into its whole self, over dimmed Chat and the header. Tapping its line, the grabber, the header or
- * Chat folds it back. What it holds is `NoteOpen`'s, so the contents can change without touching this.
+ * The header grown into its whole self, over dimmed Chat and the header. Tapping the note's line, the grabber, the
+ * header or Chat folds it back. What the note holds is `NoteOpen`'s, so the contents can change without touching this.
  */
 export function NoteSheet(props: {
   readonly state: ProjectState
@@ -26,31 +28,20 @@ export function NoteSheet(props: {
   readonly onClose: () => void
   /** Where it grows from: the bottom of the header's row. */
   readonly top: number
-  /** The subtitle's width (`subtitleRoom`), so it opens exactly when the header offers to. */
-  readonly room: number
-  /** From a pause in the note: the usage sheet, where a move to their other plan is offered. */
+  /** What it says in place of a note while nothing is pinned: Dream's state line. */
+  readonly idle: ReactNode
+  /** The limit they set that holds the project now, which the usage row says. */
+  readonly pausedBy: UsageLimitReached | undefined
+  /** The usage row, or a pause in the note: the usage sheet, where a move to their other plan is offered. */
   readonly onUsage: () => void
   /** From a workstream's row in the note: write to it. */
   readonly onScope: (id: WorkstreamId) => void
 }) {
   const now = useNow()
-  const note = noteOf(props.state, now, undefined, props.room)
-  // A note that pins nothing, or is only its line, has nothing to open.
-  if (note._tag === "None" || !note.opens) return null
-  return <Sheet {...props} note={note} />
-}
-
-function Sheet(props: {
-  readonly state: ProjectState
-  readonly note: Extract<NoteView, { _tag: "Note" }>
-  readonly open: boolean
-  readonly onClose: () => void
-  readonly top: number
-  readonly onUsage: () => void
-  readonly onScope: (id: WorkstreamId) => void
-}) {
-  const { note } = props
-  const closeLabel = "Close the note"
+  const note = noteOf(props.state, now)
+  const usage = useUsageRow(props.state.project.id, props.pausedBy)
+  const ask = note._tag === "Note" && note.ask
+  const closeLabel = "Close project status"
   const { height: H } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const [mounted, setMounted] = useState(props.open)
@@ -101,8 +92,8 @@ function Sheet(props: {
           {
             borderRadius: 24,
             borderWidth: 1,
-            borderColor: note.ask ? color.needLine : color.line2,
-            ...(note.ask ? { experimental_backgroundImage: needGlow } : {}),
+            borderColor: ask ? color.needLine : color.line2,
+            ...(ask ? { experimental_backgroundImage: needGlow } : {}),
             position: "absolute",
             top: props.top,
             left: 20,
@@ -120,13 +111,18 @@ function Sheet(props: {
               onLayout={(e) => setContent(Math.ceil(e.nativeEvent.layout.height))}
               style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 4 }}
             >
-              <NoteOpen
-                state={props.state}
-                note={note}
-                onClose={props.onClose}
-                onUsage={props.onUsage}
-                onScope={props.onScope}
-              />
+              {note._tag === "Note" ? (
+                <NoteOpen
+                  state={props.state}
+                  note={note}
+                  onClose={props.onClose}
+                  onUsage={props.onUsage}
+                  onScope={props.onScope}
+                />
+              ) : (
+                props.idle
+              )}
+              <UsageRow row={usage} onPress={props.onUsage} />
             </View>
           </ScrollView>
           <Pressable

@@ -82,7 +82,7 @@ xcrun simctl launch --terminate-running-process booted build.omer.dream \
 | `/new?advanced=open` | New idea with its Advanced sheet open: the plan (with `two-plans`), the agent's model and effort, usage limits |
 | `/new?starter=run-club-bot` | New idea filled with a starter's draft, the cursor after it. Ids are in `src/data/ideas.ts` |
 | `/project/<id>?options=<messageId>&option=<n>` | A question's option previews full screen, at option n (from 0): `msg_cabinpick` (Cabin: phone screens, a desktop page, a recording), `msg_timersound` (Lift Log, after `options-sounds`: three sounds) |
-| `/project/<id>?sheet=usage` | The usage sheet over the project (the ring in its header opens it): the week's ring with one line beside it, then rows for Limits, Agent, Plan (with `two-plans`) and Dream usage. `?sheet=limits`, `?sheet=agent`, `?sheet=plans` and `?sheet=costs` open one of its pages, `?sheet=plan` the Plan page asking to move it to the other plan, and `?sheet=adjust` (B's page, gone) the index |
+| `/project/<id>?sheet=usage` | The usage sheet over the project (the usage row in its expanded header opens it): the week's ring with one line beside it, then rows for Limits, Agent, Plan (with `two-plans`) and Dream usage. `?sheet=limits`, `?sheet=agent`, `?sheet=plans` and `?sheet=costs` open one of its pages, `?sheet=plan` the Plan page asking to move it to the other plan, and `?sheet=adjust` (B's page, gone) the index |
 | `/project/<id>?sheet=notifications` | The Notifications sheet: the project's apps that notify, their controls, what they sent (the bell opens it) |
 | `/project/<id>?tab=chat&attach=sample` · `/new?attach=sample` | Chat's composer, or a new idea, with two photos and a PDF attached (uploading, then ready) |
 | `/connect` · `/settings` | Subscription connect flow; Settings, the index of one-line rows (see "Settings" below) |
@@ -119,7 +119,7 @@ Spotify), `spotify-stopped` (Lift Log's Spotify connection stopped working: its 
 `long-question`, `desktop-sent` and `desktop-opened` (Cabin's Google Calendar card, emailed to finish on a
 computer, then opened there), `vague-access`, `question-context` (see the message ids above), `options-sounds` (Lift Log asks
 which rest-timer sound to use, with the sounds to play),
-`unsupported-message`, `now-two-lines` and `now-three-lines` (Lift Log's now sentence long enough to be cut in the subtitle, so tapping the name opens it), `long-chat` (an afternoon of Lift Log messages to read back through: open
+`unsupported-message`, `now-two-lines` and `now-three-lines` (Lift Log's now sentence long enough to be cut in the subtitle; expanding the header shows it whole), `long-chat` (an afternoon of Lift Log messages to read back through: open
 `/project/prj_liftlog?land=msg_long8`), `stall-next-write` (the next answer, message, new idea, key or decline hangs until the app
 gives up after 25 s; the retry goes through), `live-slow` (each live connection takes 6 s to send its snapshot: a project
 opened for the first time shows the waiting card, one opened before shows what it showed last and "Catching up"),
@@ -201,9 +201,10 @@ The agent's note (mocks/screens/status-directions/a-note.html, direction A), in 
 is the one subtitle under the project's name, cut to one line, amber while an ask in it is open, and Dream's pause
 sentence while a pause holds the project. Dream's own state line ("Done for now · wakes 4:30 AM", "Working · 2m")
 shows instead only when nothing is pinned or the snapshot hasn't arrived, when the plan is missing, and for the
-minute after they send something while it starts, wakes or picks it up (`subtitleOf`). When the note has more than
-the subtitle shows (blocks, a pause, a line cut), a small chevron sits beside it and tapping the name opens the whole
-note over Chat (`NoteSheet`); otherwise the name isn't a button. Until the agent writes a note, the app makes one
+minute after they send something while it starts, wakes or picks it up (`subtitleOf`). A chevron button at the
+right of the header (amber while the project's usage needs a look: near the week's end, or held by a limit they set)
+and tapping the name both expand the header over Chat (`NoteSheet`), for every project: the whole note (or, while
+nothing is pinned, Dream's state line), then a usage row ("4% of your ChatGPT week") that opens the usage sheet. Until the agent writes a note, the app makes one
 from the card: its `now` sentence as the line (nothing pinned without one), with the first question or access
 request waiting on them, or the workstreams' rows; it doesn't say the agent wrote it. Each of the mock's nine
 states puts its note on a sample project, as Dream would send it (`now` and Home's line follow the note's line):
@@ -234,23 +235,24 @@ xcrun simctl launch --terminate-running-process booted build.omer.dream \
   -dreamScenario signed-in,activity-working -dreamRoute "/project/prj_liftlog?tab=chat"
 ```
 
-Project usage (Deck v3 option A, the ring): the right of the project header has a ring of the subscription's week,
-this project's share in white over everything else in grey, with "4%" over "of week"; tapping it opens the usage
-sheet (`…?sheet=usage`; usage sheet direction A, "Index", mocks/screens/usage-sheet-directions). It shows the week as
+Project usage: the foot of the project's expanded header (its chevron, or tapping its name) has a row with a small
+ring of the subscription's week, this project's share in white over everything else in grey, and "4% of your ChatGPT
+week"; tapping it opens the usage sheet (`…?sheet=usage`; usage sheet direction A, "Index", mocks/screens/usage-sheet-directions). It shows the week as
 a ring with this project's share in it and one line beside it ("62% of your week is left." over when it resets),
 then rows laid out like Settings: Limits ("None", "Up to 25%"), Agent (the model), Plan (with both plans connected,
 or a move to speak of) and, under Dream usage, this month so far. Each row opens a page of its own in the sheet:
 the two limits ("This project may use up to N% of the week", "Stop when the plan has N% left", saved as each field
 loses focus); the agent's model and effort; both plans with what's left of each and the move between them (asking
 first); and the lines Dream paid for. By default the sample world's ChatGPT Pro week is 38% used, Lift Log about 4%
-of it, and each of the simulated agent's turns adds a little (the header follows `ProjectEvent.Usage`).
-`usage-near-limit` is the heavy week: 92% used, the ring's arc and "8% left" in amber, and the sheet's line in amber
+of it, and each of the simulated agent's turns adds a little (the usage row follows `ProjectEvent.Usage`).
+`usage-near-limit` is the heavy week: 92% used, the row's arc and "8% of your ChatGPT week left" in amber, the header's chevron
+amber, and the sheet's line in amber
 saying what happens if it runs out; with `two-plans`, the Plan row says how much of Claude's week is left.
-`usage-limit` gives Lift Log a limit at its share, so it's paused by it: "Paused · at its 4% limit" in the header,
-"paused" under the ring, the sheet's line and Limits row in amber, and Clear the limit on the Limits page.
+`usage-limit` gives Lift Log a limit at its share, so it's paused by it: "Paused · at its 4% limit" in the header, the chevron amber,
+the usage row "4% of your ChatGPT week, paused" in amber, the sheet's line and Limits row in amber, and Clear the limit on the Limits page.
 `plan-limited` with `paused` is the plan's own pause: the five hours ran out, so the line says until when (the five
 hours show only then), and `plan-week-out` the same for the week. `usage-none` is a world where no usage is known:
-the header shows nothing, and the sheet has no ring. `usage-deleted` adds two deleted projects' shares to the plan's
+the usage row says "Usage and limits" with no ring, and the sheet has no ring. `usage-deleted` adds two deleted projects' shares to the plan's
 week. `usage-normal` goes back to the default. `screenshots/usage-sheet-a/` has each of the sheet's states and pages
 from the Simulator.
 
