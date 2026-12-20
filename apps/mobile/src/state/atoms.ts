@@ -221,7 +221,7 @@ export const refreshHomeFn = appRuntime.fn(
   Effect.fn(function* () {
     yield* Effect.void
   }),
-  { reactivityKeys: ["projects", "connections", "links"] }
+  { reactivityKeys: ["projects", "connections", "links", "archived"] }
 )
 
 /** `requestId` stays the same when they retry the same idea, so a retry can't start a second project. */
