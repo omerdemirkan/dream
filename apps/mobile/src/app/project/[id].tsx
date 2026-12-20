@@ -77,9 +77,9 @@ const decodeMessageId = Schema.decodeUnknownOption(MessageId)
 
 /** The back button, icon and title row. */
 const header = 48
-/** Between the header's row and the hairline under it. */
+/** Under the header's row, before the fade. */
 const edge = 6
-/** Between the hairline and the waiting card, before the snapshot. */
+/** Between the header and the waiting card, before the snapshot. */
 const gap = 8
 /** `?sheet=` values that open the usage sheet, and where. `adjust` (a page that's gone) opens the index it was split into. */
 const usageStarts: Readonly<Record<string, UsageSheetStart>> = {
@@ -288,10 +288,10 @@ function Project(props: {
   const attention = useUsageRow(props.projectId, pausedBy).attention
 
   const top = insets.top + 4
-  // The header ends in a hairline; messages scrolling up fade out under it, so a line never sits flush against it.
+  // The header has no border; messages scrolling up fade out under it, so a line never sits flush against it.
   // Chat starts just below the fade, so its first message isn't dimmed at rest.
   const fade = 28
-  const headerBottom = top + header + edge + 1
+  const headerBottom = top + header + edge
   // The composer sits this far above the home indicator, and 10 pt above the keyboard, riding it as it moves.
   const composerBottom = Math.max(insets.bottom, 12) + 2
   const keyboardOffset = composerBottom - 10
@@ -406,7 +406,7 @@ function Project(props: {
             </>
           )}
         </View>
-        <View style={{ height: 1, marginTop: edge, marginHorizontal: -gutter, backgroundColor: color.line }} />
+        <View style={{ height: edge }} />
         {state ? null : (
           <View style={{ marginTop: gap }}>
             <WaitingCard connection={connection} title={project?.title} onRetry={() => retry()} />
