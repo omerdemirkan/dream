@@ -246,8 +246,8 @@ against an API without it the page shows the connection's own windows and no sha
 and Home's profile button gets an amber dot, only then. Dream usage is this month so far, opening `/costs` (below).
 Connected services say who can use each (all projects, or one for a key file) or that it stopped working, and each
 opens `/service/<id>`: what it is and since when, who can use it in a sentence (a key file links to its project),
-Replace for a pasted key or key file, and Disconnect (Remove, for a key file), which asks first. Archived projects
-and the account open their own pages; a restart when an update waits, and the version, come last.
+Replace for a pasted key or key file, and Disconnect (Remove, for a key file), which asks first. The account
+opens its own page (archived projects are reached from under Home's list); a restart when an update waits, and the version, come last.
 
 ```sh
 xcrun simctl launch --terminate-running-process booted build.omer.dream \
