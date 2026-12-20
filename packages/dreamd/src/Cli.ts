@@ -8,6 +8,7 @@ import {
   AgentLinksPerProject,
   AgentStatusCard,
   ProjectTitleMaxLength,
+  projectIconProblem,
   projectTitleProblem,
   agentEmailProblem,
   AccessMessage,
@@ -1025,7 +1026,10 @@ const status = Command.make(
       Flag.optional
     ),
     kind: lineFlag("kind", "What it is, e.g. Web app, iOS app, Background worker."),
-    icon: lineFlag("icon", "SF Symbol name for the project tile, e.g. dumbbell."),
+    icon: lineFlag(
+      "icon",
+      "The project's icon on their Home: an SF Symbol name (dumbbell, sun.horizon.fill) or one emoji. Once they've chosen one themselves, theirs stays."
+    ),
     now: lineFlag(
       "now",
       "One sentence on what you're doing now: the line under the project's name, in the project and on Home, until you write a note (`dream note`), whose line takes its place. One short line shows whole."
@@ -1043,13 +1047,16 @@ const status = Command.make(
       const title = Option.getOrUndefined(input.title)?.trim()
       const titleProblem = title === undefined ? undefined : projectTitleProblem(title)
       if (titleProblem !== undefined) return yield* fail(`--title ${titleProblem}. A few words that name it.`)
+      const icon = Option.getOrUndefined(input.icon)?.trim()
+      const iconProblem = icon === undefined || icon === "" ? undefined : projectIconProblem(icon)
+      if (iconProblem !== undefined) return yield* fail(`--icon ${iconProblem}.`)
       const media: Array<MediaId> = []
       for (const file of input.media) media.push((yield* upload(file)).id)
       const update = defined({
         phase: Option.getOrUndefined(input.phase),
         title,
         kind: patch(input.kind),
-        icon: patch(input.icon),
+        icon: icon === undefined ? undefined : icon === "" ? null : icon,
         now: patch(input.now),
         justDid: patch(input.justDid),
         next: patch(input.next),
@@ -1063,8 +1070,12 @@ const status = Command.make(
         title !== undefined && card.name?.by === "person" && card.name.title !== title
           ? `${Format.keptName(card.name.title, title, Object.keys(update).length > 1)}\n`
           : ""
+      const keptIcon =
+        icon !== undefined && card.icon?.by === "person" && card.icon.icon !== icon
+          ? `${Format.keptIcon(card.icon.icon, Object.keys(update).length > 1)}\n`
+          : ""
       const ignored = Option.isSome(input.milestones) ? `${Format.milestonesIgnored}\n` : ""
-      yield* show(input.json, AgentStatusCard, card, `${ignored}${kept}${Format.status(card, yield* now)}`)
+      yield* show(input.json, AgentStatusCard, card, `${ignored}${kept}${keptIcon}${Format.status(card, yield* now)}`)
     })
 ).pipe(
   Command.withDescription(

@@ -27,6 +27,7 @@ import type {
   StatusCard,
   StatusNote,
   TextMessage,
+  ProjectIconChoice,
   ProjectName,
   UsageSnapshot,
   UsageWindow,
@@ -169,10 +170,23 @@ export const keptName = (theirs: string, asked: string, others: boolean): string
   `They named this project "${theirs}" themselves, so it keeps their name and "${asked}" wasn't applied.` +
   (others ? " Everything else you passed was." : " Use their name when you mention the project.")
 
+/** The project's icon, and who chose it: theirs stays. */
+export const projectIcon = (icon: ProjectIconChoice): string =>
+  icon.by === "person" ? `Icon: ${icon.icon}, which they chose; --icon doesn't change it.` : `Icon: ${icon.icon}`
+
+/** `dream status --icon` met an icon they chose, and left it. */
+export const keptIcon = (theirs: string, others: boolean): string =>
+  `They chose the project's icon (${theirs}) themselves, so it stays and your --icon wasn't applied.` +
+  (others ? " Everything else you passed was." : "")
+
 /** The card, and what of it they see: the line under the project's name, then the rest, for older apps. */
-export const status = (card: StatusCard & { readonly name?: ProjectName | undefined }, now: DateTime.Utc): string => {
+export const status = (
+  card: StatusCard & { readonly name?: ProjectName | undefined; readonly icon?: ProjectIconChoice | undefined },
+  now: DateTime.Utc
+): string => {
   const lines = [
     ...(card.name === undefined ? [] : [projectName(card.name)]),
+    ...(card.icon === undefined ? [] : [projectIcon(card.icon)]),
     `Phase: ${card.phase} since ${time(card.phaseSince, now)}`
   ]
   if (card.pausedUntil !== undefined) lines.push(`Paused for usage until ${time(card.pausedUntil, now)}`)

@@ -10,7 +10,7 @@ import { CliOutput, Command } from "effect/cli"
 import { FetchHttpClient } from "effect/http"
 import { dream } from "../src/Cli.ts"
 import { Dream } from "../src/cli/Client.ts"
-import { keptName, projectName, status } from "../src/cli/Format.ts"
+import { keptIcon, keptName, projectIcon, projectName, status } from "../src/cli/Format.ts"
 import { PageCheck } from "../src/cli/PageCheck.ts"
 import { invalidInvocation } from "../src/cli/Usage.ts"
 
@@ -87,6 +87,31 @@ describe("the project's name in dream status", () => {
       const help = yield* run(["status", "--help"])
       assert.include(help, "placeholder Dream cut from their idea")
       assert.include(help, "their name stays")
+    })
+  )
+})
+
+describe("the project's icon in dream status", () => {
+  it("shows the icon, and says when it's theirs", () => {
+    const text = status({ ...Fx.liftLogStatus, icon: { icon: "🏋️", by: "person" } }, now)
+    assert.strictEqual(text.split("\n")[0], "Icon: 🏋️, which they chose; --icon doesn't change it.")
+    assert.strictEqual(projectIcon({ icon: "dumbbell", by: "agent" }), "Icon: dumbbell")
+  })
+
+  it("says plainly when --icon met theirs and was left", () => {
+    assert.strictEqual(
+      keptIcon("🏋️", true),
+      "They chose the project's icon (🏋️) themselves, so it stays and your --icon wasn't applied. Everything else you passed was."
+    )
+  })
+
+  it.effect("checks --icon before sending anything", () =>
+    Effect.gen(function* () {
+      assert.strictEqual(
+        yield* run(["status", "--icon", "Dumbbell"]),
+        '--icon "Dumbbell" isn\'t an SF Symbol name (lowercase, dotted: dumbbell, sun.horizon.fill) or one emoji.'
+      )
+      assert.include(yield* run(["status", "--help"]), "Once they've chosen one themselves, theirs stays.")
     })
   )
 })
