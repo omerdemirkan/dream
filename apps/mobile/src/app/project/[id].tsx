@@ -1,33 +1,23 @@
 /**
- * A project: Chat (only what Dream chose to send) under a header whose subtitle
- * is the agent's note's line; tapping the name or the chevron at the right expands
- * the header over Chat: the whole note, then the project's usage.
+ * A project: Chat (only what Dream chose to send) under a header with the project's name, one line under it (the
+ * agent's, `subtitle.ts`), and at the right the settings button, which opens the project's settings sheet
+ * (`ProjectSettings.tsx`). Tapping the name renames the project.
  *
- * `?tab=status` expands it and `?tab=chat` folds it; `?focus=<messageId>`
- * opens that question or access request expanded (deep links and notifications
- * use these). `?sheet=usage` opens the usage sheet, as the expanded header's usage row does (`?sheet=limits`,
- * `?sheet=agent`, `?sheet=plans` and `?sheet=costs` at one of its pages, `?sheet=plan` at its Plan page asking to
- * move the project to their other plan), and
- * `?sheet=notifications` the Notifications sheet, as the bell does (shown once one of its apps has asked to notify
- * them). `?work=<workstream id>` writes to that workstream, as tapping its row in the note does.
- * `?options=<messageId>&option=<n>` opens a question's option previews full screen at option n.
+ * `?focus=<messageId>` opens that question or access request expanded (deep links and notifications use it).
+ * `?sheet=settings` (or `usage`) opens the settings sheet, as the settings button does (`?sheet=limits`,
+ * `?sheet=agent` and `?sheet=plans` at one of its pages, `?sheet=plan` at its Plan page asking to move the project to
+ * their other plan), and `?sheet=notifications` the Notifications sheet, as the bell does (shown once one of its apps has asked
+ * to notify them). `?options=<messageId>&option=<n>` opens a question's option previews full screen at option n.
  * `?thread=<messageId>` opens that message's thread (`&compose=1` gives its composer the keyboard), and
  * `?hold=<messageId>` holds that message, bringing up its menu.
  */
-import {
-  type Message,
-  MessageId,
-  type Project as ProjectRecord,
-  ProjectId,
-  type ProjectSummary,
-  type WorkstreamId
-} from "@dream/domain"
+import { MessageId, type Project as ProjectRecord, ProjectId, type ProjectSummary } from "@dream/domain"
 import { useAtomSet, useAtomValue } from "@effect/atom-react"
 import { DateTime, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Keyboard, Pressable, Text, type TextInputInstance, View } from "react-native"
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react"
+import { Keyboard, Pressable, Text, View } from "react-native"
 import { KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { headerLine, presenceOf, type StateLine } from "../../data/presence.ts"
@@ -45,7 +35,6 @@ import {
 import {
   appNotificationsSheetAtom,
   declineAtom,
-  focusAtom,
   heldAtom,
   holdRequestAtom,
   landingAtom,
@@ -53,6 +42,7 @@ import {
 } from "../../state/ui.ts"
 import { useAction } from "../../ui/actions.ts"
 import { AppNotificationsSheet, useOpenAppNotifications } from "../../ui/AppNotifications.tsx"
+import { needsThem } from "../../ui/asks.ts"
 import { ChatTab } from "../../ui/Chat.tsx"
 import { samplesFor } from "../../ui/attachmentSamples.ts"
 import { useStagedAttachments } from "../../ui/Attachments.tsx"
@@ -61,46 +51,48 @@ import { HoldMenu } from "../../ui/HoldMenu.tsx"
 import { ThreadView } from "../../ui/Thread.tsx"
 import { LayerBoundary } from "../../ui/ErrorBoundary.tsx"
 import { useKeyboardShown, useOpenMessage, usePlanMissing, useProject, useRequestId } from "../../ui/hooks.ts"
-import { NoteSheet } from "../../ui/NoteSheet.tsx"
-import { noteOf, type Subtitle, subtitleOf, subtitleSize } from "../../ui/noteView.ts"
 import { useOpenOptions } from "../../ui/Options.tsx"
-import { hideKeyboard, Icon, IconButton } from "../../ui/kit.tsx"
+import { ProjectSettingsSheet, type SettingsStart } from "../../ui/ProjectSettings.tsx"
+import { hideKeyboard, IconButton } from "../../ui/kit.tsx"
 import { StateLineText, useTickingNow } from "../../ui/Presence.tsx"
-import { labelsOf } from "../../ui/workstreamRows.ts"
-import { useUsageRow } from "../../ui/Usage.tsx"
-import { UsageSheet, type UsageSheetStart } from "../../ui/UsageSheet.tsx"
+import { useProjectActions } from "../../ui/ProjectMenu.tsx"
+import { type Subtitle, subtitleOf, subtitleSize } from "../../ui/subtitle.ts"
+import { useUsageAttention } from "../../ui/Usage.tsx"
 import { WaitingCard, WaitingLine } from "../../ui/Waiting.tsx"
+import { labelOf, labelsOf } from "../../ui/workstreamLabels.ts"
 import { bigTextScale, color, gutter } from "../../ui/theme.ts"
 
 const decodeProjectId = Schema.decodeUnknownOption(ProjectId)
 const decodeMessageId = Schema.decodeUnknownOption(MessageId)
 
-/** The back button, icon and title row. */
+/** The back button, title and settings row. */
 const header = 48
 /** Under the header's row, before the fade. */
 const edge = 6
 /** Between the header and the waiting card, before the snapshot. */
 const gap = 8
-/** `?sheet=` values that open the usage sheet, and where. `adjust` (a page that's gone) opens the index it was split into. */
-const usageStarts: Readonly<Record<string, UsageSheetStart>> = {
+/**
+ * `?sheet=` values that open the project's settings sheet, and where. `usage` and `adjust` (names it had) open its
+ * index; `costs`, a page that moved to Settings' Dream usage, opens the index too.
+ */
+const settingsStarts: Readonly<Record<string, SettingsStart>> = {
+  settings: "index",
   usage: "index",
   adjust: "index",
+  costs: "index",
   limits: "limits",
   agent: "agent",
   plans: "plan",
-  plan: "move",
-  costs: "dream"
+  plan: "move"
 }
 
 export default function ProjectScreen() {
   const params = useLocalSearchParams<{
     id: string
-    tab?: string
     focus?: string
     land?: string
     decline?: string
     sheet?: string
-    work?: string
     options?: string
     option?: string
     thread?: string
@@ -114,12 +106,10 @@ export default function ProjectScreen() {
   return (
     <Project
       projectId={projectId}
-      tab={params.tab === "chat" || params.tab === "status" ? params.tab : undefined}
       focus={params.focus}
       land={params.land}
       decline={params.decline}
       sheet={params.sheet}
-      work={params.work}
       options={params.options}
       option={params.option}
       thread={params.thread}
@@ -132,12 +122,10 @@ export default function ProjectScreen() {
 
 function Project(props: {
   readonly projectId: ProjectId
-  readonly tab: "status" | "chat" | undefined
   readonly focus: string | undefined
   readonly land: string | undefined
   readonly decline: string | undefined
   readonly sheet: string | undefined
-  readonly work: string | undefined
   readonly options: string | undefined
   readonly option: string | undefined
   readonly thread: string | undefined
@@ -235,32 +223,14 @@ function Project(props: {
     )
   )
 
-  // The header expands over Chat (`?tab=status`) and folds back (`?tab=chat`, or an ask expanding from anywhere,
-  // so Back from the expanded view returns to Chat).
-  const [roadmap, setRoadmap] = useState(false)
-  useEffect(() => {
-    if (!props.tab) return
-    setRoadmap(props.tab === "status")
-    router.setParams({ tab: undefined })
-  }, [props.tab, router])
-  const focus = Option.getOrUndefined(useAtomValue(focusAtom))
-  const expanded = focus?.projectId === props.projectId
-  useEffect(() => {
-    if (expanded) setRoadmap(false)
-  }, [expanded])
-  const openRoadmap = useCallback(() => {
-    Keyboard.dismiss()
-    setRoadmap(true)
-  }, [])
-
-  const [usage, setUsage] = useState(false)
-  const [usageStart, setUsageStart] = useState<UsageSheetStart>("index")
+  const [settings, setSettings] = useState(false)
+  const [settingsStart, setSettingsStart] = useState<SettingsStart>("index")
   const openNotifications = useOpenAppNotifications()
   useEffect(() => {
-    const start = usageStarts[props.sheet ?? ""]
+    const start = settingsStarts[props.sheet ?? ""]
     if (start) {
-      setUsageStart(start)
-      setUsage(true)
+      setSettingsStart(start)
+      setSettings(true)
     } else if (props.sheet === "notifications") openNotifications(props.projectId)
     else return
     router.setParams({ sheet: undefined })
@@ -273,7 +243,7 @@ function Project(props: {
   useFocusEffect(
     useCallback(
       () => () => {
-        setUsage(false)
+        setSettings(false)
         // Only this project's: the screen a link opens over this one may have just opened its own.
         setNotificationsSheet((shown) => (Option.contains(shown, props.projectId) ? Option.none() : shown))
       },
@@ -284,8 +254,8 @@ function Project(props: {
   const typing = useKeyboardShown()
   const summary = summaries?.find((s) => s.project.id === props.projectId)
   const pausedBy = pausedByLimit(state, summary)
-  // Amber on the chevron while the usage row is (near the week's end, or held by a limit they set), so it shows folded.
-  const attention = useUsageRow(props.projectId, pausedBy).attention
+  // Amber on the settings button near the week's end, or while a limit they set holds the project.
+  const attention = useUsageAttention(props.projectId, pausedBy)
 
   const top = insets.top + 4
   // The header has no border; messages scrolling up fade out under it, so a line never sits flush against it.
@@ -296,23 +266,8 @@ function Project(props: {
   const composerBottom = Math.max(insets.bottom, 12) + 2
   const keyboardOffset = composerBottom - 10
 
-  // Writing to one workstream: from its row in the note, or `?work=`. Only while two or more are active, and only to one
-  // that's still active. (Replying to one of its messages goes in that message's thread, and so into it too.)
   const status = state?.status
   const labels = useMemo(() => (status ? labelsOf(status) : undefined), [status])
-  const [scopeId, setScopeId] = useState<WorkstreamId | undefined>(undefined)
-  useEffect(() => {
-    if (props.work === undefined) return
-    setScopeId(props.work as WorkstreamId)
-    router.setParams({ work: undefined })
-  }, [props.work, router])
-  const scoped = scopeId === undefined ? undefined : status?.workstreams?.find((w) => w.id === scopeId)
-  const scope = labels !== undefined && scoped?.state === "active" ? scoped : undefined
-  const input = useRef<TextInputInstance>(null)
-  const writeTo = useCallback((id: WorkstreamId) => {
-    setScopeId(id)
-    input.current?.focus()
-  }, [])
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
@@ -324,7 +279,6 @@ function Project(props: {
             bottomInset={24}
             keyboardOffset={keyboardOffset}
             labels={labels}
-            scope={scope?.id}
           />
           <KeyboardStickyView
             offset={{ opened: keyboardOffset }}
@@ -334,8 +288,6 @@ function Project(props: {
             <ChatComposer
               busy={send.busy}
               draft={draft?.text}
-              inputRef={input}
-              scope={scope ? { title: scope.title, onClear: () => setScopeId(undefined) } : undefined}
               attachments={attachments}
               onSend={(text, sent, attached) =>
                 send.run(
@@ -344,14 +296,12 @@ function Project(props: {
                     text,
                     // The same text with other attachments is another message.
                     requestId: requestId.for(attached.length === 0 ? text : `${text}\n${attached.join(",")}`),
-                    ...(scope ? { workstream: scope.id } : {}),
                     ...(attached.length === 0 ? {} : { attachments: attached })
                   },
                   {
                     onSuccess: () => {
                       requestId.done()
                       if (draft) clearDraft(chat)
-                      setScopeId(undefined)
                       sent()
                     }
                   }
@@ -379,9 +329,9 @@ function Project(props: {
             label="Back"
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
           />
-          <Identity project={project} state={state} summary={summary} onOpen={state ? openRoadmap : undefined} />
+          <Identity project={project} state={state} summary={summary} />
           {typing ? (
-            // While they type, the keyboard's way down takes the place of the bell and the chevron.
+            // While they type, the keyboard's way down takes the place of the bell and the settings button.
             <IconButton
               icon="keyboardDown"
               size={38}
@@ -402,7 +352,19 @@ function Project(props: {
                   }}
                 />
               ) : null}
-              {state ? <StatusButton open={roadmap} attention={attention} onPress={openRoadmap} /> : null}
+              {project ? (
+                <IconButton
+                  icon="gear"
+                  size={38}
+                  tone={attention ? "attention" : "plain"}
+                  label="Settings"
+                  accessibilityHint={attention ? "Usage needs a look" : undefined}
+                  onPress={() => {
+                    Keyboard.dismiss()
+                    setSettings(true)
+                  }}
+                />
+              ) : null}
             </>
           )}
         </View>
@@ -424,33 +386,15 @@ function Project(props: {
           }}
         />
       </View>
-      {state ? (
-        <NoteSheet
-          state={state}
-          open={roadmap}
-          onClose={() => setRoadmap(false)}
-          top={top + header + edge}
-          idle={<IdleHeading project={state.project} state={state} onClose={() => setRoadmap(false)} />}
-          pausedBy={pausedBy}
-          onUsage={() => {
-            setRoadmap(false)
-            setUsage(true)
-          }}
-          onScope={(id) => {
-            setRoadmap(false)
-            writeTo(id)
-          }}
-        />
-      ) : null}
-      <UsageSheet
+      <ProjectSettingsSheet
         projectId={props.projectId}
         title={project?.title ?? ""}
         project={project}
-        open={usage}
-        start={usageStart}
+        open={settings}
+        start={settingsStart}
         onClose={() => {
-          setUsage(false)
-          setUsageStart("index")
+          setSettings(false)
+          setSettingsStart("index")
         }}
       />
       <AppNotificationsSheet projectId={props.projectId} title={project?.title ?? ""} />
@@ -470,16 +414,6 @@ function Project(props: {
   )
 }
 
-/** The workstream label of a thread's first message, while the card shows rows. */
-const labelOf = (
-  messages: ReadonlyArray<Message>,
-  messageId: MessageId,
-  labels: ReadonlyMap<WorkstreamId, string> | undefined
-): string | undefined => {
-  const workstream = messages.find((m) => m.id === messageId)?.workstream
-  return workstream === undefined ? undefined : labels?.get(workstream)
-}
-
 /** The limit they set that holds the project now, from the live state, else Home's row. */
 const pausedByLimit = (state: ProjectState | undefined, summary: ProjectSummary | undefined) => {
   const until = state ? state.status.pausedUntil : summary?.pausedUntil
@@ -488,14 +422,16 @@ const pausedByLimit = (state: ProjectState | undefined, summary: ProjectSummary 
 }
 
 /**
- * Where the project stands as the header says it: its presence, and Dream's state line (`headerLine`), from the live
- * state, else Home's row until the snapshot arrives. `now` ticks each second while a turn's elapsed time shows.
+ * The title and one line under it (`subtitleOf`): the agent's, else Dream's state line (`headerLine`), from the live
+ * state, else Home's row until the snapshot arrives. Its own component, so the elapsed time ticking each second
+ * redraws only this. Tapping it renames the project, as Home's hold menu does.
  */
-function useHeaderState(
-  project: ProjectRecord | undefined,
-  state: ProjectState | undefined,
-  summary: ProjectSummary | undefined
-) {
+function Identity(props: {
+  readonly project: ProjectRecord | undefined
+  readonly state: ProjectState | undefined
+  readonly summary: ProjectSummary | undefined
+}) {
+  const { project, state, summary } = props
   const activity = state ? state.activity : summary?.activity
   const now = useTickingNow(activity?.state === "working" || state?.working === true)
   const missing = usePlanMissing(project?.harness)
@@ -507,44 +443,25 @@ function useHeaderState(
     pausedBy: state ? state.status.pausedBy : summary?.pausedBy,
     now
   })
-  const messages = state?.messages ?? []
   const line = project
     ? headerLine(presence, {
         now,
         harness: project.harness,
         openAsks: state ? state.messages.filter(needsThem).length : (summary?.openAsks ?? 0),
-        messages
+        messages: state?.messages ?? []
       })
     : undefined
-  return { now, presence, line, messages }
-}
-
-/**
- * The title and one line under it (`subtitleOf`): the agent's note's line, else Dream's state line. Its own
- * component, so the elapsed time ticking each second redraws only this. Once the project's state is loaded, tapping
- * it expands the header.
- */
-function Identity(props: {
-  readonly project: ProjectRecord | undefined
-  readonly state: ProjectState | undefined
-  readonly summary: ProjectSummary | undefined
-  /** Expands the header over Chat; absent until the state is loaded. */
-  readonly onOpen: (() => void) | undefined
-}) {
-  const { project, state, summary } = props
-  const { now, presence, line, messages } = useHeaderState(project, state, summary)
-  const subtitle = project
-    ? subtitleOf({ presence, note: state ? noteOf(state, now) : undefined, state: line, messages, now })
-    : undefined
+  const subtitle = project ? subtitleOf({ presence, project: state, state: line, now }) : undefined
+  const size = titleSize(project?.title)
   const title = (
     <Text
       numberOfLines={1}
-      // A long name is set a size smaller before it's cut, so more of it shows beside the bell and the chevron.
+      // A long name is set a size smaller before it's cut, so more of it shows beside the buttons at the right.
       // (iOS's adjustsFontSizeToFit shrank it well past its minimum scale, below the state line, in the Simulator.)
       style={{
-        fontSize: titleSize(project?.title),
+        fontSize: size,
         fontWeight: "700",
-        letterSpacing: titleSize(project?.title) === 20 ? -0.7 : -0.5,
+        letterSpacing: size === 20 ? -0.7 : -0.5,
         lineHeight: 22,
         color: color.t1
       }}
@@ -557,7 +474,7 @@ function Identity(props: {
   ) : project?.kind ? (
     <Text style={{ fontSize: subtitleSize, color: color.t3, marginTop: 1 }}>{project.kind}</Text>
   ) : null
-  if (!props.onOpen)
+  if (!project)
     return (
       <View style={{ flex: 1 }}>
         {title}
@@ -565,84 +482,34 @@ function Identity(props: {
       </View>
     )
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={subtitle ? `${project?.title ?? ""}, ${spoken(subtitle)}` : (project?.title ?? "")}
-      accessibilityHint="Opens the project's status"
-      accessibilityState={{ expanded: false }}
-      onPress={props.onOpen}
-      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
-    >
+    <RenameButton project={project} label={subtitle ? `${project.title}, ${spoken(subtitle)}` : project.title}>
       {title}
       {under}
-    </Pressable>
+    </RenameButton>
   )
 }
 
-/**
- * The expanded header's heading while nothing is pinned: Dream's state line, set as the note's line would be. Tapping
- * it folds the header.
- */
-function IdleHeading(props: {
+function RenameButton(props: {
   readonly project: ProjectRecord
-  readonly state: ProjectState
-  readonly onClose: () => void
+  readonly label: string
+  readonly children: ReactNode
 }) {
-  const { line } = useHeaderState(props.project, props.state, undefined)
+  const { rename } = useProjectActions(props.project)
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={line ? spokenLine(line) : "Nothing pinned yet"}
-      accessibilityState={{ expanded: true }}
-      accessibilityHint="Folds the project's status"
-      onPress={props.onClose}
+      accessibilityLabel={props.label}
+      accessibilityHint="Renames the project"
+      onPress={rename}
+      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
     >
-      {line ? (
-        <StateLineText line={line} style={{ fontSize: 20, lineHeight: 26, letterSpacing: -0.5 }} />
-      ) : (
-        <Text style={{ fontSize: 20, lineHeight: 26, letterSpacing: -0.5, color: color.t2 }}>Nothing pinned yet</Text>
-      )}
-    </Pressable>
-  )
-}
-
-/**
- * The header's chevron, at its right: expands the header (the note and the project's usage) and points up while it's
- * open. Amber while the usage row is, so a project near the week's end or held by a limit says so folded.
- */
-function StatusButton(props: { readonly open: boolean; readonly attention: boolean; readonly onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Project status"
-      accessibilityHint={props.attention ? "Usage needs a look" : undefined}
-      accessibilityState={{ expanded: props.open }}
-      hitSlop={6}
-      onPress={props.onPress}
-      style={({ pressed }) => ({
-        width: 38,
-        height: 38,
-        borderRadius: 19,
-        borderWidth: 1,
-        borderColor: props.attention ? color.needLine : color.line,
-        backgroundColor: pressed ? color.s3 : props.attention ? color.needBg : color.s1,
-        alignItems: "center",
-        justifyContent: "center"
-      })}
-    >
-      <Icon
-        name="chevDown"
-        size={16}
-        color={props.attention ? color.need : color.t1}
-        weight="semibold"
-        style={props.open ? { transform: [{ rotate: "180deg" }] } : undefined}
-      />
+      {props.children}
     </Pressable>
   )
 }
 
 /** The subtitle as VoiceOver reads it. */
-const spoken = (subtitle: Subtitle) => (subtitle._tag === "Note" ? subtitle.text : spokenLine(subtitle.line))
+const spoken = (subtitle: Subtitle) => (subtitle._tag === "Line" ? subtitle.text : spokenLine(subtitle.line))
 
 const spokenLine = (line: StateLine) => `${line.lead}${line.rest ? `, ${line.rest}` : ""}`
 
@@ -662,7 +529,5 @@ function SubtitleText(props: { readonly subtitle: Subtitle }) {
   )
 }
 
-/** The header title's size: 20 pt, or 17 pt for a name longer than about what fits at 20 beside the chevron. */
+/** The header title's size: 20 pt, or 17 pt for a name longer than about what fits at 20 beside the buttons. */
 const titleSize = (title: string | undefined) => ([...(title ?? "")].length > 24 ? 17 : 20)
-
-const needsThem = (m: Message) => m._tag !== "Text" && m.state._tag === "Open" && !(m._tag === "Access" && m.when)

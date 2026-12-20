@@ -9,12 +9,12 @@ card, notifications); Home's project rows say which projects are waiting for the
 
 | Path | What |
 | --- | --- |
-| `src/app` | Routes: Home (`index`), `project/[id]` (Chat under a header whose subtitle is the agent's note's line), `new`, `sign-in`, `connect`, `settings`, `oauth/google`, `oauth/[provider]`, `fixtures/[scenario]` |
+| `src/app` | Routes: Home (`index`), `project/[id]` (Chat under a header with the project's name, the agent's line under it and a settings button), `new`, `sign-in`, `connect`, `settings`, `oauth/google`, `oauth/[provider]`, `fixtures/[scenario]` |
 | `src/data` | Services (no React Native): `AppClient` (AppRpcs over HTTP), `LiveProjects` (ProjectLiveRpcs over WebSocket, re-subscribing with a fresh ticket), `ProjectStates`, `Answers`, `Session`, formatting |
 | `src/fake` | The fixtures backend: `AppRpcs` handlers and live events over the Deck v3 sample world, with a small simulated agent |
 | `src/state` | The atom runtime and the atoms screens use |
 | `src/platform` | Expo/iOS pieces: keychain, streaming fetch, push, dictation, Google Sign-In |
-| `src/ui` | Components: the note opened over Chat (`NoteSheet`), Chat messages, the expanded view and its grow/shrink animation |
+| `src/ui` | Components: the header's subtitle (`subtitle.ts`), Chat messages, the expanded view and its grow/shrink animation |
 | `modules/dream-native` | Local Expo module (Swift): Live Activity push-to-start and update tokens, launch arguments |
 | `targets/widget` | The Live Activity widget (lock screen + Dynamic Island), via `@bacons/apple-targets` |
 | `scripts/build-ios.sh` | `expo prebuild` + CocoaPods + `xcodebuild`, for the Simulator or TestFlight |
@@ -67,27 +67,26 @@ acknowledges answers, replies, and asks a new project its first question (shown 
 Reach any state from a link, or from launch arguments in the Simulator (no taps needed):
 
 ```sh
-xcrun simctl openurl booted "dream://project/prj_cabin?tab=chat&focus=msg_cabinrule"
+xcrun simctl openurl booted "dream://project/prj_cabin?focus=msg_cabinrule"
 xcrun simctl launch --terminate-running-process booted build.omer.dream \
-  -dreamScenario signed-in,cabin-resolved -dreamRoute "/project/prj_cabin?tab=chat"
+  -dreamScenario signed-in,cabin-resolved -dreamRoute "/project/prj_cabin"
 ```
 
 | Route | Screen |
 | --- | --- |
 | `/` | Home: the projects; one waiting for them has an amber dot and "Waiting for you" |
-| `/project/prj_liftlog` · `prj_morningbrief` · `prj_cabin` · `prj_recipescaler` | Chat, under the header, whose subtitle is the note's line (none of these has written one, so each shows the line made from its card: Lift Log working, Cabin needing them in amber; Morning Brief and Recipe Scaler pin nothing, so their headers say Dream's state line) |
-| `…?tab=status` | The note opened over Chat, as tapping the name does when the subtitle has a chevron; `?tab=chat` folds it |
+| `/project/prj_liftlog` · `prj_morningbrief` · `prj_cabin` · `prj_recipescaler` | Chat, under the header, whose subtitle is the agent's line (none of these has written a note, so each shows its card's `now`: Lift Log working, Cabin needing them in amber; Morning Brief and Recipe Scaler have none, so their headers say Dream's state line) |
 | `…?focus=<messageId>` · `…?land=<messageId>` | Expand a message; land on it in Chat, highlighted |
 | `/new` · `/new?sample=long` · add `dictate=1` | New idea (the page), with a long brain dump, dictating at the cursor (simulated in the Simulator) |
 | `/new?advanced=open` | New idea with its Advanced sheet open: the plan (with `two-plans`), the agent's model and effort, usage limits |
 | `/new?starter=run-club-bot` | New idea filled with a starter's draft, the cursor after it. Ids are in `src/data/ideas.ts` |
 | `/project/<id>?options=<messageId>&option=<n>` | A question's option previews full screen, at option n (from 0): `msg_cabinpick` (Cabin: phone screens, a desktop page, a recording), `msg_timersound` (Lift Log, after `options-sounds`: three sounds) |
-| `/project/<id>?sheet=usage` | The usage sheet over the project (the usage row in its expanded header opens it): the week's ring with one line beside it, then rows for Limits, Agent, Plan (with `two-plans`) and Dream usage. `?sheet=limits`, `?sheet=agent`, `?sheet=plans` and `?sheet=costs` open one of its pages, `?sheet=plan` the Plan page asking to move it to the other plan, and `?sheet=adjust` (B's page, gone) the index |
+| `/project/<id>?sheet=settings` | The project's settings sheet (the settings button in its header opens it): what this project used of the week, then rows for Limits, Agent and Plan (with `two-plans`). `?sheet=limits`, `?sheet=agent` and `?sheet=plans` open one of its pages, `?sheet=plan` the Plan page asking to move it to the other plan; `?sheet=usage`, `?sheet=adjust` and `?sheet=costs` (names and pages it had) open the index |
 | `/project/<id>?sheet=notifications` | The Notifications sheet: the project's apps that notify, their controls, what they sent (the bell opens it) |
-| `/project/<id>?tab=chat&attach=sample` · `/new?attach=sample` | Chat's composer, or a new idea, with two photos and a PDF attached (uploading, then ready) |
+| `/project/<id>?attach=sample` · `/new?attach=sample` | Chat's composer, or a new idea, with two photos and a PDF attached (uploading, then ready) |
 | `/connect` · `/settings` | Subscription connect flow; Settings, the index of one-line rows (see "Settings" below) |
 | `/plan/chatgpt` · `/plan/claude` | A plan's page: what's left of the week, each project's share, Reconnect and Remove; `/plan/claude` with `two-plans`; `?show=remove` opens the Remove warning |
-| `/costs` · `/costs/everyone` | Dream usage, full screen (Settings' Dream usage row); everyone's, with `costs-operator` |
+| `/costs` · `/costs/<projectId>` · `/costs/everyone` | Dream usage, full screen (Settings' Dream usage row); one project's (tap it there); everyone's, with `costs-operator` |
 | `/service/<id>` · `?replace=1` | A connected service's page, with the paste field open: `int_google` (Gmail), and with `services` `int_openai` (a pasted key), `int_telegram` (a key file), `int_apple`; with `spotify-stopped` `int_spotify` (stopped working) |
 | `/archived` · `/account` | Archived projects (Restore; swipe to delete), with `archived`; the account and Sign out |
 
@@ -106,7 +105,7 @@ Scenarios (`dream://fixtures/<name>?to=/path`, or `-dreamScenario a,b`): `signed
 the plan in Advanced), `plan-removed` (the same with Claude removed: those two wait for it, and Home says so; with `two-plans`,
 `/plan/claude?show=remove` opens a plan's Remove warning, and `/new?advanced=open` the Advanced sheet with its plan switch),
 `plan-moving`, `plan-moved` and `plan-move-failed` (after `two-plans`: Lift Log waiting to move from ChatGPT to Claude,
-moved, or the move not working; the usage sheet's Plan row and page, and Chat's line, say so),
+moved, or the move not working; the settings sheet's Plan row and page, and Chat's line, say so),
 `services` (beside Gmail, a pasted OpenAI key, Morning Brief's Telegram key file and an App Store Connect key),
 `week-unknown` (ChatGPT connected with no week known yet: "Connected", no ring), `plan-expired` and `plan-pending` (Claude's
 sign-in expired, or still finishing, beside ChatGPT), `plan-ended` (ChatGPT turned Lift Log's turn away because the plan no
@@ -149,38 +148,29 @@ history (`msg_briefnotify` is its card). `notify-ask` has Lift Log's app ask (`m
 delivers a Morning Brief digest as a local notification, as APNs would.
 
 Holding a project on Home opens iOS's context menu (expo-router's `Link.Menu`) with Rename, Archive and Delete. Rename
-is iOS's text prompt; the name is tidied to one line of 40 characters
+is iOS's text prompt, which tapping the name in a project's header opens too; the name is tidied to one line of 40 characters
 at most and the header shows it at once. Archive takes it off Home at once with Undo in the toast; Settings lists
 archived projects with Restore and Delete. Delete asks first and has no Undo. `placeholder-title` adds a project the
 agent hasn't named yet, still under Dream's few words of the idea ("Something to show up in Apple podcasts"), first on
 Home: `dream://fixtures/signed-in,placeholder-title?to=/project/prj_podcast` shows how a long name fits the header.
 
 The agent's presence (Deck v3 "A+B+C": the row at the bottom of Chat, the dot in the header and on Home, the state
-line on Home and in the header while the agent pins no note line, the receipt under their latest message) follows the mock's scenario, a new question in Lift
+line on Home and in the header while the agent has no line there, the receipt under their latest message) follows the mock's scenario, a new question in Lift
 Log (`msg_askrest`, reply `msg_replyrest`): `activity-sent` (Sent, typing dots, "Asleep · waking up"),
 `activity-starting` ("Starting its computer…", Seen), `activity-working` ("Working · 2m"), `activity-done` (the
 reply, "Done for now", a green dot), `activity-home` (Home with every state: done, done for now until 6:55 AM, waiting
 for you, paused until 4 PM), and `activity-new-idea` (a new idea's first half-minute, at
-`/project/prj_newidea?tab=chat`). Without a scenario, Lift Log is working, Cabin is awake and Morning Brief sleeps
+`/project/prj_newidea`). Without a scenario, Lift Log is working, Cabin is awake and Morning Brief sleeps
 until 6:55 AM; a message to any project goes through Sent, then Seen as delivery begins (with "starting" if it was asleep), working, then the
 reply and "Done for now". "Done for now" means the agent finished what it was doing and nothing of it is running (a
 turn lasts while its background work does, so that's still Working); the header and Chat say it alike whether its
 computer is up or asleep, which only the dot shows, with when it wakes next if it's scheduled. "Asleep" is said only
 before a project's first turn has ended.
 
-Workstreams (mocks/screens/workstreams, option A): while two or more of a project's workstreams are active, the
-opened note lists a row for each (a note the agent wrote, where it puts a `Workstreams` block), a row waiting on
-them in amber at the top, and what finished lately folded into one line; messages carry their workstream's label.
-Tapping a row puts its tag on the composer and dims the other messages; what they send goes to that workstream
-(replying to one of its messages, in that message's thread, does too). `workstreams` puts Lift Log in A1 (three rows, the Health import
-folded), `workstreams-waiting` in A2 (the rest timer waits on `msg_wssound`), `workstreams-many` runs five, and
-`workstreams-one` leaves one active, which looks like a project without any. `?work=ws_android` opens the project
-writing to that workstream (A3):
-
-```sh
-xcrun simctl launch --terminate-running-process booted build.omer.dream \
-  -dreamScenario signed-in,workstreams -dreamRoute "/project/prj_liftlog?tab=chat&work=ws_android"
-```
+Workstreams: while two or more of a project's workstreams are active, messages carry their workstream's label, and
+replying to one in its thread goes to that workstream. `workstreams` puts Lift Log in three, `workstreams-waiting`
+has the rest timer wait on `msg_wssound`, `workstreams-many` runs five, and `workstreams-one` leaves one active, which
+looks like a project without any.
 
 Threads (mocks/screens/replies, direction B): holding any message brings up its menu (Reply, Copy, and a card's
 Open and Don't connect); Reply, a swipe to the right, or the line a thread folds into ("2 replies · Dream: …")
@@ -193,33 +183,23 @@ question's thread has the agent add the reply as its first option.
 
 ```sh
 xcrun simctl launch --terminate-running-process booted build.omer.dream \
-  -dreamScenario signed-in,threads -dreamRoute "/project/prj_liftlog?tab=chat&thread=msg_thsound"
+  -dreamScenario signed-in,threads -dreamRoute "/project/prj_liftlog?thread=msg_thsound"
 ```
 
-The agent's note (mocks/screens/status-directions/a-note.html, direction A), in place of the old Status card
-(`StatusCard.note`, `packages/domain/src/Note.ts`; drawn by `src/ui/Note.tsx` from `src/ui/noteView.ts`). Its line
-is the one subtitle under the project's name, cut to one line, amber while an ask in it is open, and Dream's pause
-sentence while a pause holds the project. Dream's own state line ("Done for now · wakes 4:30 AM", "Working · 2m")
-shows instead only when nothing is pinned or the snapshot hasn't arrived, when the plan is missing, and for the
-minute after they send something while it starts, wakes or picks it up (`subtitleOf`). A chevron button at the
-right of the header (amber while the project's usage needs a look: near the week's end, or held by a limit they set)
-and tapping the name both expand the header over Chat (`NoteSheet`), for every project: the whole note (or, while
-nothing is pinned, Dream's state line), then a usage row ("4% of your ChatGPT week") that opens the usage sheet. Until the agent writes a note, the app makes one
-from the card: its `now` sentence as the line (nothing pinned without one), with the first question or access
-request waiting on them, or the workstreams' rows; it doesn't say the agent wrote it. Each of the mock's nine
-states puts its note on a sample project, as Dream would send it (`now` and Home's line follow the note's line):
-`note-interview` (Recipe Scaler pins nothing), `note-exploring` (Cabin's three prototypes and an ask for
-`msg_cabinpick`), `note-building` (Lift Log: a paragraph, the Health import recording and a plan),
-`note-building-needs` (Lift Log: an ask for the Apple account around Thursday, `msg_apple`, and the plan),
-`note-paused` (Lift Log paused for usage, with when it's back), `note-live-quiet` (Morning Brief's short line, a link
-with its reason, and the next run), `note-live-fixed` (Morning Brief fixed overnight: an account, a picture, a link),
-`note-shipped-tweak` (Cabin live months later, one small change and a link to the site) and `note-workstreams`
-(Lift Log in `workstreams-waiting`, with a `Workstreams` block). The notes are `noteScenes` in
-`@dream/domain/fixtures`.
+The project's header: Back, the project's name (tapping it renames the project), one line under it, the bell once one
+of its apps has asked to notify them, and a settings button that opens the project's settings sheet, amber while the project's
+usage needs a look (near the week's end, or held by a limit they set). The line is the agent's note's
+(`StatusCard.note`, `dream note`; its card's `now` until it writes one), amber while a question or access request
+waits on them, and Dream's pause sentence while a pause holds the project. Dream's own state line ("Done for now ·
+wakes 4:30 AM", "Working · 2m") shows instead when the agent has no line, before the snapshot, when the plan is
+missing, and for the minute after they send something while it starts, wakes or picks it up (`src/ui/subtitle.ts`).
+`note-interview` (Recipe Scaler pins nothing), `note-exploring` (Cabin, waiting on them), `note-building` (Lift
+Log), `note-paused` (Lift Log paused for usage) and `note-live-quiet` (Morning Brief) put a note on a sample project
+as Dream would send it (`now` and Home's line follow its line); they're `noteScenes` in `@dream/domain/fixtures`.
 
 ```sh
 xcrun simctl launch --terminate-running-process booted build.omer.dream \
-  -dreamScenario signed-in,note-building-needs -dreamRoute "/project/prj_liftlog?tab=chat"
+  -dreamScenario signed-in,note-building -dreamRoute "/project/prj_liftlog"
 ```
 
 Answering moves on: `ask-series` gives Cabin three open questions and the calendar request (`msg_cabinrule`,
@@ -232,29 +212,26 @@ request; `declined-reason` shows that request declined with a reason.
 
 ```sh
 xcrun simctl launch --terminate-running-process booted build.omer.dream \
-  -dreamScenario signed-in,activity-working -dreamRoute "/project/prj_liftlog?tab=chat"
+  -dreamScenario signed-in,activity-working -dreamRoute "/project/prj_liftlog"
 ```
 
-Project usage: the foot of the project's expanded header (its chevron, or tapping its name) has a row with a small
-ring of the subscription's week, this project's share in white over everything else in grey, and "4% of your ChatGPT
-week"; tapping it opens the usage sheet (`…?sheet=usage`; usage sheet direction A, "Index", mocks/screens/usage-sheet-directions). It shows the week as
-a ring with this project's share in it and one line beside it ("62% of your week is left." over when it resets),
-then rows laid out like Settings: Limits ("None", "Up to 25%"), Agent (the model), Plan (with both plans connected,
-or a move to speak of) and, under Dream usage, this month so far. Each row opens a page of its own in the sheet:
-the two limits ("This project may use up to N% of the week", "Stop when the plan has N% left", saved as each field
-loses focus); the agent's model and effort; both plans with what's left of each and the move between them (asking
-first); and the lines Dream paid for. By default the sample world's ChatGPT Pro week is 38% used, Lift Log about 4%
-of it, and each of the simulated agent's turns adds a little (the usage row follows `ProjectEvent.Usage`).
-`usage-near-limit` is the heavy week: 92% used, the row's arc and "8% of your ChatGPT week left" in amber, the header's chevron
-amber, and the sheet's line in amber
-saying what happens if it runs out; with `two-plans`, the Plan row says how much of Claude's week is left.
-`usage-limit` gives Lift Log a limit at its share, so it's paused by it: "Paused · at its 4% limit" in the header, the chevron amber,
-the usage row "4% of your ChatGPT week, paused" in amber, the sheet's line and Limits row in amber, and Clear the limit on the Limits page.
-`plan-limited` with `paused` is the plan's own pause: the five hours ran out, so the line says until when (the five
-hours show only then), and `plan-week-out` the same for the week. `usage-none` is a world where no usage is known:
-the usage row says "Usage and limits" with no ring, and the sheet has no ring. `usage-deleted` adds two deleted projects' shares to the plan's
-week. `usage-normal` goes back to the default. `screenshots/usage-sheet-a/` has each of the sheet's states and pages
-from the Simulator.
+A project's settings (`ui/ProjectSettings.tsx`, `projectSettings` in `data/usage.ts`): the settings button at the
+right of its header opens a sheet over the project. It says what this project used, "This project has used 4% of
+your ChatGPT week" (and of this five-hour session when that's known), and in amber, only when something holds the
+project or its plan runs low, what and the way out. Then one group of rows laid out like Settings: Limits ("None",
+"Up to 25%"), Agent (the model), and Plan (with both plans connected, or a move to speak of), each opening a page of
+its own in the sheet: the two limits ("This project may use up to N% of the week", "Stop when the plan has N% left",
+saved as each field loses focus); the agent's model and effort; and the plan it runs on with the move between them
+(asking first). What's left of the plan's week, when it resets and every project's share are on the plan's page in
+Settings, and what Dream paid on Dream usage. By default the sample world's ChatGPT Pro week is 38% used, Lift Log
+about 4% of it, and each of the simulated agent's turns adds a little (`ProjectEvent.Usage`). `usage-near-limit` is
+the heavy week: 92% used, the header's settings button amber, and the sheet says in amber what happens if it runs
+out; with `two-plans`, the Plan row says how much of Claude's week is left. `usage-limit` gives Lift Log a limit at
+its share, so it's paused by it: "Paused · at its 4% limit" in the header, the settings button amber, the sheet's
+sentence and Limits row in amber, and Clear the limit on the Limits page. `plan-limited` with `paused` is the plan's
+own pause: the five hours ran out, so the sheet says until when, and `plan-week-out` the same for the week.
+`usage-none` is a world where no usage is known. `usage-deleted` adds two deleted projects' shares to the plan's
+week. `usage-normal` goes back to the default.
 
 Settings (direction B, mocks/screens/settings-directions; `data/settings.ts` says what every row and page says,
 `ui/Group.tsx` draws them) is an index of one-line rows, each with its answer on the right, and every row opens a
@@ -274,19 +251,17 @@ and the account open their own pages; a restart when an update waits, and the ve
 
 ```sh
 xcrun simctl launch --terminate-running-process booted build.omer.dream \
-  -dreamScenario signed-in,usage-near-limit -dreamRoute "/project/prj_liftlog?sheet=usage"
+  -dreamScenario signed-in,usage-near-limit -dreamRoute "/project/prj_liftlog?sheet=settings"
 ```
 
 What Dream pays to run their projects (docs/metering.md, `ui/Costs.tsx`, `data/costs.ts`) is dollars, not the
-plan's percentages, and never shares a total or a row with them. The usage sheet has a Dream usage row with
-this month so far, which opens a page with the total, last month beside it, and a line for each thing it paid for
-(machine time, cloud browsers, Macs, OpenAI with its models, storage, email). Settings has a Dream usage row under the plans (this
-month so far) that opens `/costs`: the 30 days (touch a bar
-to read the day), what it paid for with OpenAI by model, each project largest first (tapping one
-opens its usage sheet; archived ones say so, deleted ones are one row, sign-ins are Outside your projects). An
+plan's percentages, and never shares a total or a row with them. Settings has a Dream usage row under the plans (this
+month so far) that opens `/costs`: the 30 days (touch a bar to read the day), what it paid for with OpenAI by model,
+each project largest first (archived ones say so, deleted ones are one row, sign-ins are Outside your projects).
+Tapping a project opens `/costs/<projectId>`: its total, last month beside it, and a line for each thing it paid for
+(machine time, cloud browsers, Macs, OpenAI with its models, storage, email). An
 operator (`costs-operator`) also gets "Everyone on this Dream" at the foot, which opens `/costs/everyone`: each
-person's month and the overhead no one caused. `costs-none` is before anything cost anything (no Dream usage row in
-the sheet; `costs-machine` is a month where each project only ran its computer, 2.5 hours; Settings' row says "Nothing yet" and opens nothing); `costs-normal` goes back to the default. Against an API without
+person's month and the overhead no one caused. `costs-none` is before anything cost anything (`costs-machine` is a month where each project only ran its computer, 2.5 hours; Settings' row says "Nothing yet" and opens nothing); `costs-normal` goes back to the default. Against an API without
 the cost RPCs, nothing shows. `screenshots/costs/` has each state from the Simulator, and `screenshots/settings-b/` Settings
 and its pages.
 

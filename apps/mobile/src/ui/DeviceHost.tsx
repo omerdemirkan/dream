@@ -183,7 +183,7 @@ export function DeviceHost() {
       open({ projectId, messageId })
     } else {
       setLanding(Option.some({ projectId, messageId, highlight: true, at: Date.now() }))
-      router.push({ pathname: "/project/[id]", params: { id: projectId, tab: "chat" } })
+      router.push({ pathname: "/project/[id]", params: { id: projectId } })
     }
   }, [lastResponse, reply, toast, open, router, setLanding, updateApp, openPage, opened])
 

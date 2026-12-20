@@ -1,7 +1,7 @@
 /**
  * A project's starting settings, from the new-idea screen's Advanced sheet: which plan it runs on (only with more
  * than one connected), its agent's model and reasoning effort, and its usage limits. Left alone, they are what Dream
- * does anyway, and nothing extra is sent. The model and effort show again in the project's usage sheet, where they
+ * does anyway, and nothing extra is sent. The model and effort show again in the project's settings sheet, where they
  * can be changed.
  */
 import {
@@ -141,6 +141,6 @@ export const effortAbout: Readonly<Record<ReasoningEffort, string>> = {
   max: "Thinks as long as it takes. Uses your plan fastest."
 }
 
-/** The project's model family by name, for the usage sheet's Agent row: "Sol". */
+/** The project's model family by name, for the settings sheet's Agent row: "Sol". */
 export const agentModelName = (project: Pick<Project, "harness" | "agentModel" | "agentEffort">): string =>
   modelName(project.harness, agentOf(project).model)

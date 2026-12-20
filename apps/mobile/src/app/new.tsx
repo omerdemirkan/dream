@@ -211,7 +211,7 @@ export default function NewIdea() {
           // Its first question can take minutes: now is when notifications make sense.
           askPush((n) => n + 1)
           // The page gives way to the new project's Chat, with Home behind it.
-          router.replace({ pathname: "/project/[id]", params: { id: project.id, tab: "chat" } })
+          router.replace({ pathname: "/project/[id]", params: { id: project.id } })
         },
         // The idea stays on the page, so they can send it again.
         onFailure: (message, error) => {

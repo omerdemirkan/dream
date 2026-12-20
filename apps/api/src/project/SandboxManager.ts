@@ -891,7 +891,7 @@ export class SandboxManager extends Context.Service<
         const events = pending as unknown as readonly [AgentEvent, ...Array<AgentEvent>]
         // The project's name rides along, so the turn's prompt can say it's still Dream's placeholder, or theirs now.
         const name = projectNameOf(yield* core.project.pipe(Effect.orDie))
-        // So does whether the agent has written its note, so the prompt can say what's above Chat until it does.
+        // So does whether the agent has written its note, so the prompt can say what's under the project's name until it does.
         const note = notePresenceOf(yield* core.status)
         const accepted = yield* daemon
           .deliver(access, daemonToken, events, Option.getOrUndefined(timeZone), name, note)

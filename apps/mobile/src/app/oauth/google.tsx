@@ -23,7 +23,7 @@ export default function GoogleReturn() {
     if (projectId && messageId) setLanding(Option.some({ projectId, messageId, highlight: true, at: Date.now() }))
   }, [params.status, params.error, projectId, messageId, setLanding, toast])
   return projectId ? (
-    <Redirect href={{ pathname: "/project/[id]", params: { id: projectId, tab: "chat" } }} />
+    <Redirect href={{ pathname: "/project/[id]", params: { id: projectId } }} />
   ) : (
     <Redirect href="/" />
   )

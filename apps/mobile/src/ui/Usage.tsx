@@ -1,10 +1,8 @@
 /**
- * Project usage: a row at the foot of the project's expanded header with a small ring of the subscription's week
- * (this project's share, everything else, what's left), which opens the usage sheet (`UsageSheet.tsx`). What they
- * say comes from `data/usage.ts`; sizes and colours follow mocks/screens/project-usage (`.hr-u.ring`). Its pieces
- * (UsageRing, LimitField, WindowBar, ShareRow, LimitCallout, Footnote, SectionHeading) also draw the sheet and a
- * plan's page from Settings (`app/plan/[provider].tsx`), each taking the colour of what's in focus: white, or amber
- * near the limit.
+ * The pieces of usage (UsageRing, LimitField, WindowBar, ShareRow, LimitCallout, Footnote, SectionHeading) that draw
+ * a project's settings sheet (`ProjectSettings.tsx`, opened from the settings button in its header) and a plan's page from
+ * Settings (`app/plan/[provider].tsx`), each taking the colour of what's in focus: white, or amber near the limit.
+ * What they say comes from `data/usage.ts`; sizes and colours follow mocks/screens/project-usage.
  */
 import type { ProjectId, UsageLimitReached } from "@dream/domain"
 import { useAtomValue } from "@effect/atom-react"
@@ -12,19 +10,17 @@ import { useEffect, useRef, useState } from "react"
 import { Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { SymbolView, type SymbolViewProps } from "expo-symbols"
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
+import { StyleSheet, Text, TextInput, View } from "react-native"
 import Svg, { Circle, G } from "react-native-svg"
 import {
   type LimitRow,
   parseLimit,
   type RingArcs,
   type ShareRowView,
-  type UsageRowView,
-  usageRow,
+  usageAttention,
   type WindowBarView
 } from "../data/usage.ts"
 import { usageGlanceAtom } from "../state/atoms.ts"
-import { Icon } from "./kit.tsx"
 import { color, tracking } from "./theme.ts"
 
 const others = "rgba(255,255,255,0.34)"
@@ -68,45 +64,9 @@ export function UsageRing(props: {
   )
 }
 
-/** The usage row's view for a project, from its glance on the live stream (`usageRow`). */
-export const useUsageRow = (projectId: ProjectId, pausedBy: UsageLimitReached | undefined): UsageRowView =>
-  usageRow(Option.getOrUndefined(AsyncResult.value(useAtomValue(usageGlanceAtom(projectId)))), pausedBy)
-
-/**
- * The foot of the expanded header: the week's small ring and one line ("4% of your ChatGPT week"), amber near the
- * limit or while a limit they set holds the project. It opens the usage sheet.
- */
-export function UsageRow(props: { readonly row: UsageRowView; readonly onPress: () => void }) {
-  const { row } = props
-  const tint = row.attention ? color.need : color.t2
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Usage: ${row.line}`}
-      accessibilityHint="Opens usage and limits"
-      onPress={props.onPress}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        marginTop: 16,
-        paddingTop: 13,
-        paddingBottom: 9,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderColor: color.line2,
-        opacity: pressed ? 0.6 : 1
-      })}
-    >
-      {row.arcs ? (
-        <UsageRing size={20} stroke={3.5} arcs={row.arcs} focusColor={row.attention ? color.need : color.t1} />
-      ) : null}
-      <Text style={{ flex: 1, fontSize: 14, lineHeight: 19, color: tint, fontVariant: ["tabular-nums"] }}>
-        {row.line}
-      </Text>
-      <Icon name="chev" size={12} color={row.attention ? color.need : color.t3} weight="semibold" />
-    </Pressable>
-  )
-}
+/** Whether the project's usage needs a look (`usageAttention`), from its glance on the live stream. */
+export const useUsageAttention = (projectId: ProjectId, pausedBy: UsageLimitReached | undefined): boolean =>
+  usageAttention(Option.getOrUndefined(AsyncResult.value(useAtomValue(usageGlanceAtom(projectId)))), pausedBy)
 
 /**
  * One limit as a sentence with a field in it: "This project may use up to [25]% of the week". Empty means no limit;

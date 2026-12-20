@@ -1,5 +1,5 @@
 /**
- * A project's use of the subscription: the usage sheet (`AppRpcs.GetProjectUsage`), and the header's figures,
+ * A project's use of the subscription: its settings sheet (`AppRpcs.GetProjectUsage`), and the header's figures,
  * which start from that fetch when the project opens and then follow `ProjectEvent.Usage` on the live stream.
  */
 import type { ProjectId, ProjectUsage, ProjectUsageGlance, UsageLimits } from "@dream/domain"
@@ -14,7 +14,7 @@ type LimitsError = Effect.Error<ReturnType<AppRpcClient["SetUsageLimits"]>>
 export class ProjectUsages extends Context.Service<
   ProjectUsages,
   {
-    /** The usage sheet, fetched fresh. */
+    /** What the settings sheet shows, fetched fresh. */
     readonly sheet: (projectId: ProjectId) => Effect.Effect<ProjectUsage, UsageError>
     /** Sets both limits (an absent one is cleared), and returns the sheet as it is now. */
     readonly setLimits: (projectId: ProjectId, limits: UsageLimits) => Effect.Effect<ProjectUsage, LimitsError>

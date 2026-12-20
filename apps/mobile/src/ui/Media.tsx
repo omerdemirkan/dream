@@ -100,7 +100,6 @@ export function MediaTile(props: {
   readonly media: MediaRef
   readonly width: number
   readonly height: number
-  readonly caption?: boolean
   readonly style?: StyleProp<ViewStyle>
 }) {
   const { media, width, height } = props
@@ -173,7 +172,7 @@ export function MediaTile(props: {
           <Image source={source} contentFit="cover" style={{ width: "100%", height: "100%" }} transition={150} />
         )}
       </Pressable>
-      {props.caption !== false && media.caption ? (
+      {media.caption ? (
         <Text style={{ fontSize: 12, color: color.t3, marginTop: 7 }} numberOfLines={1}>
           {media.caption}
         </Text>
