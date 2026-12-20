@@ -193,6 +193,18 @@ describe("JSON codecs", () => {
       observedAt: Fixtures.usage.observedAt
     }
     assert.deepStrictEqual(roundTrip(Domain.AccountUsage, unknown).decoded, unknown)
+    // A week that reset after Dream's last reading (additive, December 2026): old payloads still decode.
+    const resetWeek: Domain.AccountUsage = {
+      ...unknown,
+      weekly: { usedPercent: 0, dreamPercent: 0, resetSinceReading: Fixtures.usage.observedAt }
+    }
+    assert.deepStrictEqual(roundTrip(Domain.AccountUsage, resetWeek).decoded, resetWeek)
+    const resetShare: Domain.WindowShare = {
+      usedPercent: 0,
+      projectPercent: 0,
+      resetSinceReading: Fixtures.usage.observedAt
+    }
+    assert.deepStrictEqual(roundTrip(Domain.WindowShare, resetShare).decoded, resetShare)
     assert.isTrue(
       Exit.isFailure(
         Schema.decodeUnknownExit(Domain.AccountUsage)({
