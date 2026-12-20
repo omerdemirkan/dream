@@ -40,5 +40,5 @@ it themselves, theirs is the name to use, and Dream keeps it whatever `--title` 
 
 `dream status` also holds the rest of what Home and older versions of the app read: `--kind` and `--icon` say what
 the project is and put an icon on its tile, and `--phase` says where it stands. Your note's line becomes the `--now`
-sentence, so you rarely set that yourself. Milestones and media there are optional, for older versions of the app;
-the note replaces them in the current one.
+sentence, so you rarely set that yourself. Its `--media` is for older versions of the app; the note replaces it in
+the current one.

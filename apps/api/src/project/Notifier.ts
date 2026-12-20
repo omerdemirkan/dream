@@ -247,10 +247,13 @@ export class Notifier extends Context.Service<
       const liveRecord = store.getSingleton(...Singletons.liveActivity)
       const saveLive = (record: LiveActivityRecord) => store.putSingleton(...Singletons.liveActivity, record)
 
-      /** The content as shown: the agent's, plus "Needs you" while an ask is open. */
+      /**
+       * The content as shown: the agent's, plus "Needs you" while an ask is open. Never a `step`: the widget drew it as
+       * milestone segments, which are gone, and an agent whose prompt predates that, or a saved activity, may have one.
+       */
       const shown = (content: LiveActivityContent) =>
         Effect.map(core.openAsks, (asks): LiveActivityContent => {
-          const { needsYou: _, ...rest } = content
+          const { needsYou: _, step: _s, ...rest } = content
           const first = asks[0]
           if (first === undefined) return rest
           const prompt = notificationText(askHeadline(first))

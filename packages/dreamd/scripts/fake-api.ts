@@ -506,7 +506,7 @@ const Handlers = SandboxRpcs.toLayer(
                 phase: payload.phase ?? card.phase,
                 phaseSince: payload.phase !== undefined && payload.phase !== card.phase ? now : card.phaseSince,
                 media: card.media,
-                milestones: payload.milestones ?? card.milestones,
+                milestones: [],
                 updatedAt: now,
                 ...(now_ === undefined ? {} : { now: now_ }),
                 ...(justDid === undefined ? {} : { justDid }),

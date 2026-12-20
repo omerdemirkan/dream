@@ -20,7 +20,7 @@ import { MediaId, MessageId } from "./Ids.ts"
 import { isOpenAsk, type Message } from "./Message.ts"
 import { MediaRef } from "./Media.ts"
 
-/** A plan step's state, as a milestone's: done, the one being worked on, or still to come. */
+/** A plan step's state: done, the one being worked on, or still to come. */
 export const PlanStepState = Schema.Literals(["done", "current", "upcoming"])
 export type PlanStepState = typeof PlanStepState.Type
 

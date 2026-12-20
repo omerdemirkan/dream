@@ -565,19 +565,13 @@ export class FakeBackend extends Context.Service<
       const shown = (link: AppLink) =>
         link.projectId === undefined || active().some((r) => r.project.id === link.projectId)
 
-      const summaryOf = (record: ProjectRecord): ProjectSummary => {
-        const milestones = record.status.milestones
-        return {
-          project: record.project,
-          openAsks: record.messages.filter((m) => isOpenAsk(m) && !(m._tag === "Access" && m.when)).length,
-          ...(milestones.length > 0
-            ? { progress: { done: milestones.filter((m) => m.state === "done").length, total: milestones.length } }
-            : {}),
-          ...(record.status.pausedUntil ? { pausedUntil: record.status.pausedUntil } : {}),
-          ...(record.status.pausedUntil && record.status.pausedBy ? { pausedBy: record.status.pausedBy } : {}),
-          activity: record.activity
-        }
-      }
+      const summaryOf = (record: ProjectRecord): ProjectSummary => ({
+        project: record.project,
+        openAsks: record.messages.filter((m) => isOpenAsk(m) && !(m._tag === "Access" && m.when)).length,
+        ...(record.status.pausedUntil ? { pausedUntil: record.status.pausedUntil } : {}),
+        ...(record.status.pausedUntil && record.status.pausedBy ? { pausedBy: record.status.pausedBy } : {}),
+        activity: record.activity
+      })
 
       const connectIntegration = (
         record: ProjectRecord,
@@ -610,7 +604,7 @@ export class FakeBackend extends Context.Service<
             2,
             Effect.gen(function* () {
               yield* agentText(record, `Got it: “${text}”. I’ll build around that and keep going.`)
-              if (record.status.milestones.length === 0 && record.status.phase === "interviewing") {
+              if (record.status.phase === "interviewing") {
                 yield* setStatus(record, { now: `Shaping the first version around “${text}”.` })
                 yield* setProject(record, { headline: `Shaping the first version around “${text}”.` })
               }

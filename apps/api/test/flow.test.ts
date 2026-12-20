@@ -898,7 +898,8 @@ describe("a project, end to end", () => {
       const { project } = yield* setup(cloud)
       yield* cloud.alarm(project.id)
       const dreamd = yield* cloud.sandbox(envFileOf(cloud, project.id).env.DREAM_PROJECT_TOKEN)
-      yield* dreamd.UpdateStatus({
+      // Milestones from a dreamd older than their end are taken and dropped: Home draws no bar.
+      const card = yield* dreamd.UpdateStatus({
         title: "Lift Log",
         kind: "iOS app",
         icon: "dumbbell",
@@ -920,7 +921,8 @@ describe("a project, end to end", () => {
       assert.strictEqual(row?.project.kind, "iOS app")
       assert.strictEqual(row?.project.phase, "building")
       assert.strictEqual(row?.project.headline, "Building progress charts")
-      assert.deepStrictEqual(row?.progress, { done: 2, total: 4 })
+      assert.deepStrictEqual(card.milestones, [])
+      assert.notProperty(row, "progress")
       const cleared = yield* dreamd.UpdateStatus({ now: null, justDid: "Charts are in" })
       assert.isUndefined(cleared.now)
       assert.strictEqual((yield* cloud.phone.ListProjects())[0]?.project.headline, "Charts are in")
@@ -1622,11 +1624,13 @@ describe("a project, end to end", () => {
       const dreamd = yield* cloud.sandbox(envFileOf(cloud, project.id).env.DREAM_PROJECT_TOKEN)
       const noActivity = yield* Effect.flip(dreamd.UpdateLiveActivity({ content: { title: "x" } }))
       assert.strictEqual(noActivity._tag, "InvalidRequest")
+      // An agent whose prompt predates the end of milestones may still send a step; the widget never gets it.
       yield* dreamd.StartLiveActivity({
         content: { title: "Building progress charts", step: { current: 3, total: 5 } }
       })
       const start = cloud.world.pushes.find((p) => p.kind === "live:start")!
       assert.strictEqual(start.token, "start-token-1")
+      assert.deepStrictEqual((start.payload as any).content, { title: "Building progress charts" })
       yield* cloud.phone.RegisterLiveActivity({
         projectId: project.id,
         deviceId: "8f14e45f-ceea-4e7b-9a0c-6a3f1b2c3d4e" as any,
@@ -1637,6 +1641,7 @@ describe("a project, end to end", () => {
       const update = cloud.world.pushes.filter((p) => p.kind === "live:update").at(-1)!
       assert.strictEqual(update.token, "update-token-1")
       assert.deepStrictEqual((update.payload as any).content.needsYou, { prompt: "Kilograms or pounds?" })
+      assert.notProperty((update.payload as any).content, "step")
       yield* dreamd.EndLiveActivity({})
       assert.isDefined(cloud.world.pushes.find((p) => p.kind === "live:end"))
       yield* cloud.close
@@ -2614,7 +2619,7 @@ describe("archiving a project (theirs, reversible)", () => {
         const dreamd = yield* cloud.sandbox(env.DREAM_PROJECT_TOKEN)
         yield* dreamd.AskQuestion({ question: "Kilograms or pounds?", options: ["kg", "lb"] })
         yield* dreamd.Publish({ port: 3000 })
-        yield* dreamd.StartLiveActivity({ content: { title: "Building", step: { current: 1, total: 3 } } })
+        yield* dreamd.StartLiveActivity({ content: { title: "Building" } })
         yield* cloud.phone.RegisterLiveActivity({
           projectId: project.id,
           deviceId: "8f14e45f-ceea-4e7b-9a0c-6a3f1b2c3d4e" as any,
@@ -2768,7 +2773,7 @@ describe("deleting a project (theirs, for good)", () => {
         yield* Effect.promise(() =>
           r2.bucket.put(`projects/${project.id}/media/${upload.media.id}`, new Uint8Array([1, 2, 3]))
         )
-        yield* dreamd.StartLiveActivity({ content: { title: "Building", step: { current: 1, total: 3 } } })
+        yield* dreamd.StartLiveActivity({ content: { title: "Building" } })
         yield* cloud.phone.RegisterLiveActivity({
           projectId: project.id,
           deviceId: "8f14e45f-ceea-4e7b-9a0c-6a3f1b2c3d4e" as any,

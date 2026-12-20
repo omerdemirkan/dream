@@ -124,8 +124,13 @@ export class Core extends Context.Service<
           onSome: Effect.succeed
         })
       )
+      // Milestones are no longer kept (December 2026): a card saved with some reads without them, so nothing shows
+      // one, and the next update saves it so.
       const status = Effect.flatMap(store.getSingleton(...Singletons.status), (found) =>
-        Option.match(found, { onNone: () => Effect.map(DateTime.now, initialStatus), onSome: Effect.succeed })
+        Option.match(found, {
+          onNone: () => Effect.map(DateTime.now, initialStatus),
+          onSome: (card) => Effect.succeed(card.milestones.length === 0 ? card : { ...card, milestones: [] })
+        })
       )
       const shown = (card: StatusCard) =>
         Effect.gen(function* () {
@@ -160,15 +165,12 @@ export class Core extends Context.Service<
         Effect.gen(function* () {
           const current = yield* projectOption
           if (Option.isNone(current)) return
-          const card = yield* status
           const record = yield* sandbox
           const pause = yield* usagePause
           const limits = yield* usageLimits
-          const done = card.milestones.filter((m) => m.state === "done").length
           yield* projects.project({
             project: current.value,
             sandboxId: record.access?.sandboxId,
-            progress: card.milestones.length === 0 ? undefined : { done, total: card.milestones.length },
             pausedUntil: Option.isSome(pause) ? pause.value.until : undefined,
             pausedBy: Option.isSome(pause) ? pause.value.limit : undefined,
             usageLimits: Object.keys(limits).length === 0 ? undefined : limits,

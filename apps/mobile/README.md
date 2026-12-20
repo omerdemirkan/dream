@@ -205,8 +205,7 @@ minute after they send something while it starts, wakes or picks it up (`subtitl
 the subtitle shows (blocks, a pause, a line cut), a small chevron sits beside it and tapping the name opens the whole
 note over Chat (`NoteSheet`); otherwise the name isn't a button. Until the agent writes a note, the app makes one
 from the card: its `now` sentence as the line (nothing pinned without one), with the first question or access
-request waiting on them, or the workstreams' rows; it never shows the milestones, and doesn't say the agent wrote
-it. Each of the mock's nine
+request waiting on them, or the workstreams' rows; it doesn't say the agent wrote it. Each of the mock's nine
 states puts its note on a sample project, as Dream would send it (`now` and Home's line follow the note's line):
 `note-interview` (Recipe Scaler pins nothing), `note-exploring` (Cabin's three prototypes and an ask for
 `msg_cabinpick`), `note-building` (Lift Log: a paragraph, the Health import recording and a plan),

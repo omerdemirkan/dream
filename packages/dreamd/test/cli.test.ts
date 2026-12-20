@@ -28,16 +28,7 @@ import {
 } from "../src/cli/Format.ts"
 import * as Fx from "@dream/domain/fixtures"
 import { PageCheck, PageLoad } from "../src/cli/PageCheck.ts"
-import {
-  checkCron,
-  iconImageProblem,
-  iconInput,
-  imageSize,
-  mediaType,
-  parseAt,
-  parseStep,
-  planCopy
-} from "../src/cli/Parse.ts"
+import { checkCron, iconImageProblem, iconInput, imageSize, mediaType, parseAt, planCopy } from "../src/cli/Parse.ts"
 import { requestedSecret } from "../src/cli/Secrets.ts"
 import { invalidInvocation } from "../src/cli/Usage.ts"
 import { dreamdOnly, publishedPorts, requestedTags, writesNote } from "../src/Servers.ts"
@@ -70,8 +61,7 @@ describe("dream wake --at", () => {
 })
 
 describe("other flags", () => {
-  it("reads steps and media types", () => {
-    assert.deepStrictEqual(parseStep("3/5"), Result.succeed({ current: 3, total: 5 }))
+  it("reads media types", () => {
     assert.deepStrictEqual(mediaType("shot.PNG"), Result.succeed("image/png"))
     assert.isTrue(Result.isFailure(mediaType("notes.txt")))
   })
@@ -636,12 +626,11 @@ describe("dream link", () => {
 })
 
 describe("dream status", () => {
-  it("echoes what the card shows: the now line as cut, the track, needs, and what's not shown", () => {
+  it("echoes what the card shows: the now line as cut, and what's not shown", () => {
     const now = DateTime.makeUnsafe("2026-11-04T22:12:00Z")
     const out = status(Fx.liftLogStatus, now)
     assert.include(out, "It takes two lines on the card above their Chat")
-    assert.include(out, "Track: 3 of 5 (Progress charts)")
-    assert.include(out, 'need: amber "Needs your Apple Developer account" while msg_apple is open')
+    assert.notInclude(out, "ilestone")
     assert.include(out, "Not shown in the app: just did, next.")
     const short = status({ ...Fx.liftLogStatus, now: "Building the charts" }, now)
     assert.include(short, `Now: "Building the charts" (fits the card's one line)`)

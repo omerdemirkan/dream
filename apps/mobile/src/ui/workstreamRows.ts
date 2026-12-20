@@ -3,7 +3,7 @@
  * each, waiting ones in amber with what they ask, and the labels Chat puts on their messages.
  */
 import type { AskMessage, Message, StatusCard, Workstream, WorkstreamId } from "@dream/domain"
-import { cardRows, doneLine, moreLine, needLine, workstreamWaits } from "@dream/domain"
+import { cardRows, doneLine, moreLine, workstreamWaits } from "@dream/domain"
 import type { DateTime } from "effect"
 import { needsThem } from "./asks.ts"
 import { accessLabel } from "./describe.ts"
@@ -53,7 +53,7 @@ export const rowsOf = (
     return {
       id: workstream.id,
       title: workstream.title,
-      line: waiting ? askLine(waiting, status) : workstream.now,
+      line: waiting ? askLine(waiting) : workstream.now,
       waiting
     }
   }
@@ -67,10 +67,8 @@ export const rowsOf = (
   }
 }
 
-/** An ask as one amber line: the need it's pinned to, else what it asks for. */
-export const askLine = (ask: AskMessage, status: StatusCard): string => {
-  const pinned = status.milestones.flatMap((m) => m.needs).find((n) => n.messageId === ask.id)
-  if (pinned) return needLine(pinned.what)
+/** An ask as one amber line: what it asks for. */
+export const askLine = (ask: AskMessage): string => {
   if (ask._tag === "Question") return plainText(ask.question)
   const service = accessLabel(ask.request)
   if (ask.request._tag === "Notifications") return `${service} asks to notify you`

@@ -115,17 +115,7 @@ export const liftLogStatus: StatusCard = {
   justDid: "Apple Health import works in the simulator — 214 workouts from a sample export.",
   next: "Rest timer with its own Live Activity, then a TestFlight build.",
   media: [healthImportRecording],
-  milestones: [
-    { title: "Prototype", state: "done", date: at("2026-10-14T20:00:00Z"), needs: [] },
-    { title: "Health import", state: "done", date: at("2026-11-04T21:40:00Z"), needs: [] },
-    { title: "Progress charts", state: "current", needs: [] },
-    { title: "Rest timer", state: "upcoming", needs: [] },
-    {
-      title: "On your phone",
-      state: "upcoming",
-      needs: [{ what: "Your Apple Developer account", when: "around Thursday", messageId: "msg_apple" as MessageId }]
-    }
-  ],
+  milestones: [],
   updatedAt: at("2026-11-04T22:09:00Z")
 }
 

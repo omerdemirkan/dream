@@ -48,7 +48,6 @@ import {
   cardRows,
   doneLine,
   moreLine,
-  needLine,
   nowOnCard,
   RelayKeyPath,
   rowOnCard,
@@ -212,7 +211,7 @@ export const keptName = (theirs: string, asked: string, others: boolean): string
   `They named this project "${theirs}" themselves, so it keeps their name and "${asked}" wasn't applied.` +
   (others ? " Everything else you passed was." : " Use their name when you mention the project.")
 
-/** The card, and what of it they see: what fits on its one line, the track, the amber needs, the opened view. */
+/** The card, and what of it they see: what fits on its one line, the opened view. */
 export const status = (card: StatusCard & { readonly name?: ProjectName | undefined }, now: DateTime.Utc): string => {
   const lines = [
     ...(card.name === undefined ? [] : [projectName(card.name)]),
@@ -238,41 +237,23 @@ export const status = (card: StatusCard & { readonly name?: ProjectName | undefi
           : `Now: "${card.now}"\n  Too long: the card above their Chat cuts it to two lines, "${line.shown}". It's whole only when they open the card.`
     )
   }
-  const current = card.milestones.findIndex((m) => m.state === "current")
-  if (current !== -1 && card.milestones.length > 1)
-    lines.push(`Track: ${current + 1} of ${card.milestones.length} (${card.milestones[current]?.title})`)
-  if (card.milestones.length > 0) {
-    lines.push("Milestones, shown as title and date:")
-    for (const milestone of card.milestones) {
-      const mark = milestone.state === "done" ? "[x]" : milestone.state === "current" ? "[>]" : "[ ]"
-      const date =
-        milestone.state === "current"
-          ? " · Now"
-          : milestone.date === undefined
-            ? ""
-            : ` · ${DateTime.formatIso(milestone.date).slice(0, 10)}`
-      lines.push(`  ${mark} ${milestone.title}${date}`)
-      for (const need of milestone.needs) {
-        lines.push(
-          need.messageId === undefined
-            ? `      need "${need.what}"${need.when === undefined ? "" : ` (${need.when})`}: not shown until you link it to a question or access request (messageId)`
-            : `      need: amber "${needLine(need.what)}" while ${need.messageId} is open`
-        )
-      }
-    }
-  }
   if (card.media.length > 0)
     lines.push(
       `Media when they open the card: ${card.media.map((ref) => (ref.caption ? `"${ref.caption}"` : ref.id)).join(", ")}`
     )
   const unseen = [
     card.justDid === undefined ? undefined : "just did",
-    card.next === undefined ? undefined : "next",
-    card.milestones.some((m) => m.detail !== undefined) ? "milestone details" : undefined
+    card.next === undefined ? undefined : "next"
   ].filter((x) => x !== undefined)
   if (unseen.length > 0) lines.push(`Not shown in the app: ${unseen.join(", ")}.`)
   return lines.join("\n")
 }
+
+/** Printed when an older script passes `dream status --milestones`, which no longer does anything. */
+export const milestonesIgnored = "Ignored --milestones: Dream no longer shows milestones anywhere."
+
+/** Printed when an older script passes `dream live … --step`, which no longer does anything. */
+export const stepIgnored = "Ignored --step: the Live Activity no longer shows steps."
 
 /** Said when `--work` was given but the message came back without a label: the API predates workstreams. */
 export const unlabeled = (asked: WorkstreamId | undefined, message: { readonly workstream?: WorkstreamId }): string =>
