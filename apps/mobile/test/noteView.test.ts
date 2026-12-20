@@ -4,7 +4,7 @@ import { assert, describe, it } from "@effect/vitest"
 import { DateTime } from "effect"
 import type { ProjectState } from "../src/data/projectState.ts"
 import { liftWorkstreams, makeWorld, mockNow, noteScene, withNote } from "../src/fake/fixtures.ts"
-import { noteOf, pauseText, whenLabel, writtenWhen } from "../src/ui/noteView.ts"
+import { noteOf, pauseText, subtitleOf, subtitleRoom, whenLabel, writtenWhen } from "../src/ui/noteView.ts"
 
 const world = makeWorld(mockNow)
 const zone = "America/Los_Angeles"
@@ -42,12 +42,17 @@ const shown = (state: ProjectState) => {
   return note
 }
 
+const noteOpens = (state: ProjectState, room: number) => {
+  const note = noteOf(state, mockNow, zone, room)
+  return note._tag === "Note" && note.opens
+}
+
 const withBlocks = (state: ProjectState, change: Partial<StatusNote>): ProjectState => ({
   ...state,
   status: { ...state.status, note: { ...state.status.note!, ...change } }
 })
 
-describe("the agent's note above Chat", () => {
+describe("the agent's note", () => {
   it("a note that pins nothing pins nothing", () => {
     assert.deepStrictEqual(noteOf(inScene("interview"), mockNow), { _tag: "None" })
   })
@@ -55,7 +60,6 @@ describe("the agent's note above Chat", () => {
   it("building: the line, then prose, the recording and the plan, in order, and nothing amber", () => {
     const note = shown(inScene("building"))
     assert.strictEqual(note.line, "Building the progress charts for squat, bench and deadlift.")
-    assert.isFalse(note.quiet)
     assert.isFalse(note.ask)
     assert.isUndefined(note.pause)
     assert.deepStrictEqual(
@@ -64,8 +68,9 @@ describe("the agent's note above Chat", () => {
     )
     assert.strictEqual(note.written, "I wrote this 6 minutes ago, and I keep it current.")
     assert.isTrue(note.opens)
-    // Without its blocks it's only its line, written by the agent or not.
-    assert.isFalse(shown(withBlocks(inScene("building"), { blocks: [] })).opens)
+    // Without its blocks it's only its line, written by the agent or not, unless the subtitle cuts the line.
+    assert.isTrue(shown(withBlocks(inScene("building"), { blocks: [] })).opens)
+    assert.isFalse(shown(withBlocks(inScene("building"), { line: "Building the charts.", blocks: [] })).opens)
   })
 
   it("an ask is headed from its message, drawn for later when the access request says when, and is amber", () => {
@@ -101,9 +106,8 @@ describe("the agent's note above Chat", () => {
     assert.isTrue(note.ask)
   })
 
-  it("quiet: one small line, and the next run counted from its time", () => {
+  it("live: a link with its reason, and the next run counted from its time", () => {
     const note = shown(inScene("live-quiet"))
-    assert.isTrue(note.quiet)
     const link = note.blocks.find((b) => b._tag === "Link")
     assert.deepStrictEqual(link?._tag === "Link" ? [link.title, link.reason !== ""] : [], ["Today’s digest", true])
     const when = note.blocks.find((b) => b._tag === "When")
@@ -121,12 +125,12 @@ describe("the agent's note above Chat", () => {
     ])
   })
 
-  it("paused: Dream says so above the note, and a quiet note isn't quiet while it lasts", () => {
+  it("paused: Dream says so above the note, and it opens while that lasts", () => {
     const note = shown(inScene("paused"))
     assert.strictEqual(note.pause?.text, "Paused until 3:22 PM, when your ChatGPT usage resets.")
-    const quiet = inScene("live-quiet")
-    const held = { ...quiet, status: { ...quiet.status, pausedUntil: DateTime.add(mockNow, { hours: 2 }) } }
-    assert.isFalse(shown(held).quiet)
+    const live = withBlocks(inScene("live-quiet"), { blocks: [] })
+    const held = { ...live, status: { ...live.status, pausedUntil: DateTime.add(mockNow, { hours: 2 }) } }
+    assert.isTrue(shown(held).opens)
     // Once the pause is over, the note is the agent's alone again.
     const over = { ...held, status: { ...held.status, pausedUntil: DateTime.subtract(mockNow, { minutes: 1 }) } }
     assert.isUndefined(shown(over).pause)
@@ -185,29 +189,31 @@ describe("before the agent writes a note", () => {
     }
   }
 
-  it("its now sentence is the line, quiet when that's all there is, and no milestone shows anywhere", () => {
+  it("its now sentence is the line, and no milestone shows anywhere", () => {
     const lift = stateOf("prj_liftlog")
     assert.isAbove(lift.status.milestones.length, 1)
     const note = shown(lift)
     assert.strictEqual(note.line, "Charting your estimated 1RM")
-    assert.isTrue(note.quiet)
     assert.isFalse(note.ask)
     assert.deepStrictEqual(note.blocks, [])
     // The agent didn't write it, so it doesn't say it did.
     assert.isUndefined(note.written)
   })
 
-  it("a note that is only its line doesn't open; a block, a pause or a line cut above Chat makes it open", () => {
+  it("a note that is only its line doesn't open; a block, a pause or a line cut in the subtitle makes it open", () => {
     const lift = stateOf("prj_liftlog")
-    assert.isFalse(shown(lift).opens)
+    const short = { ...lift, status: { ...lift.status, now: "Charting your 1RM" } }
+    assert.isFalse(shown(short).opens)
     assert.isTrue(shown(stateOf("prj_cabin")).opens)
     assert.isTrue(
-      shown({ ...lift, status: { ...lift.status, pausedUntil: DateTime.add(mockNow, { hours: 2 }) } }).opens
+      shown({ ...short, status: { ...short.status, pausedUntil: DateTime.add(mockNow, { hours: 2 }) } }).opens
     )
-    // Whole on the card's two lines: nothing more to see. Longer than they hold: the rest is.
-    const two = "Charting your estimated one-rep max for squat and bench"
-    assert.isFalse(shown({ ...lift, status: { ...lift.status, now: two } }).opens)
-    assert.isTrue(shown({ ...lift, status: { ...lift.status, now: `${two}. `.repeat(4) } }).opens)
+    // Longer than the subtitle holds: opening shows the rest.
+    assert.isTrue(shown({ ...lift, status: { ...lift.status, now: "Charting your estimated one-rep max" } }).opens)
+    // The bell beside the ring leaves less room, so a line that fits without it is cut with it.
+    const both = { ...lift, status: { ...lift.status, now: "Charting your 1RM" } }
+    assert.isFalse(noteOpens(both, subtitleRoom.plain))
+    assert.isTrue(noteOpens(both, subtitleRoom.bell))
   })
 
   it("without a now sentence, nothing is pinned", () => {
@@ -220,7 +226,6 @@ describe("before the agent writes a note", () => {
   it("something waiting on them: the first open ask, headed from its message, and the note is amber", () => {
     const note = shown(stateOf("prj_cabin"))
     assert.strictEqual(note.line, "Three prototypes are ready for your reaction.")
-    assert.isFalse(note.quiet)
     assert.isTrue(note.ask)
     assert.deepStrictEqual(
       note.blocks.map((b) => (b._tag === "Ask" ? [b._tag, b.messageId, b.heading] : [b._tag])),
@@ -254,7 +259,6 @@ describe("before the agent writes a note", () => {
       ["Workstreams"]
     )
     assert.isTrue(waiting.ask)
-    assert.isFalse(waiting.quiet)
     const three = liftIn("three")
     const loose = { ...Fx.cabinQuestion, projectId: three.project.id, createdAt: mockNow }
     const note = shown({ ...three, messages: [...three.messages, loose] })
@@ -264,17 +268,10 @@ describe("before the agent writes a note", () => {
     )
   })
 
-  it("paused: Dream says so, and the line isn't quiet while it lasts", () => {
+  it("paused: Dream says so", () => {
     const lift = stateOf("prj_liftlog")
     const note = shown({ ...lift, status: { ...lift.status, pausedUntil: DateTime.add(mockNow, { hours: 2 }) } })
     assert.match(note.pause?.text ?? "", /^Paused until/)
-    assert.isFalse(note.quiet)
-  })
-
-  it("a line too long for one quiet line gets the note's two", () => {
-    const lift = stateOf("prj_liftlog")
-    const now = "Charting your estimated one-rep max for squat, bench and deadlift, from every session since August"
-    assert.isFalse(shown({ ...lift, status: { ...lift.status, now } }).quiet)
   })
 })
 
@@ -316,6 +313,75 @@ describe("the note's times", () => {
     assert.match(
       pauseText(until, { limit: "project", percent: 30 }, "claude-code", now, zone),
       /^Paused at the 30% limit/
+    )
+  })
+})
+
+describe("the header's subtitle", () => {
+  const done = { lead: "Done for now", rest: "wakes 3:30 AM", strong: false }
+  const lift = stateOf("prj_liftlog")
+  const building = inScene("building")
+  const subtitle = (
+    presence: Parameters<typeof subtitleOf>[0]["presence"],
+    state: ProjectState | undefined,
+    messages: ReadonlyArray<Message> = state?.messages ?? []
+  ) =>
+    subtitleOf({
+      presence,
+      note: state ? noteOf(state, mockNow, zone) : undefined,
+      state: done,
+      messages,
+      now: mockNow
+    })
+  const asleep = { _tag: "Asleep", since: DateTime.subtract(mockNow, { hours: 1 }) } as const
+
+  it("is the note's line in place of Dream's, working or done", () => {
+    const line = "Building the progress charts for squat, bench and deadlift."
+    for (const presence of [{ _tag: "Working", since: mockNow } as const, asleep, { _tag: "Awake" } as const]) {
+      assert.deepStrictEqual(subtitle(presence, building), { _tag: "Note", text: line, need: false, opens: true })
+    }
+  })
+
+  it("is amber while an ask in the note is open", () => {
+    const shown = subtitle(asleep, stateOf("prj_cabin"))
+    assert.deepStrictEqual(shown?._tag === "Note" ? [shown.text, shown.need] : [], [
+      "Three prototypes are ready for your reaction.",
+      true
+    ])
+  })
+
+  it("is Dream's pause sentence while a pause holds the project", () => {
+    const shown = subtitle({ _tag: "Paused", until: DateTime.add(mockNow, { hours: 1 }) }, inScene("paused"))
+    assert.deepStrictEqual(shown?._tag === "Note" ? [shown.text, shown.opens] : [], [
+      "Paused until 3:22 PM, when your ChatGPT usage resets.",
+      true
+    ])
+  })
+
+  it("is Dream's line when its plan is missing, or while it starts up", () => {
+    assert.deepStrictEqual(subtitle({ _tag: "NoPlan" }, building), { _tag: "State", line: done })
+    assert.deepStrictEqual(subtitle({ _tag: "Starting", since: mockNow }, building), { _tag: "State", line: done })
+  })
+
+  it("is Dream's line for a minute or two after they send something, while it wakes or picks it up", () => {
+    const theirs = lift.messages.find(
+      (m): m is Extract<Message, { _tag: "Text" }> => m._tag === "Text" && m.from === "user"
+    )
+    assert.isDefined(theirs)
+    if (theirs === undefined) return
+    const { seenAt: _, ...unseen } = theirs
+    const sent = [...building.messages, { ...unseen, createdAt: DateTime.subtract(mockNow, { seconds: 20 }) }]
+    assert.strictEqual(subtitle(asleep, building, sent)?._tag, "State")
+    assert.strictEqual(subtitle({ _tag: "Awake" }, building, sent)?._tag, "State")
+    const later = [...building.messages, { ...unseen, createdAt: DateTime.subtract(mockNow, { minutes: 5 }) }]
+    assert.strictEqual(subtitle(asleep, building, later)?._tag, "Note")
+  })
+
+  it("is Dream's line with no note line, or before the snapshot", () => {
+    assert.deepStrictEqual(subtitle(asleep, inScene("interview")), { _tag: "State", line: done })
+    assert.deepStrictEqual(subtitle(asleep, undefined), { _tag: "State", line: done })
+    assert.isUndefined(
+      subtitleOf({ presence: { _tag: "Unknown" }, note: undefined, state: undefined, messages: [], now: mockNow })
     )
   })
 })

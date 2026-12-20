@@ -95,12 +95,12 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
         to: "/project/prj_liftlog?tab=chat"
       },
       {
-        title: "Lift Log · no note, now on two lines",
+        title: "Lift Log · no note, now cut in the header",
         scenarios: ["reset", "now-two-lines"],
         to: "/project/prj_liftlog"
       },
       {
-        title: "Lift Log · no note, now cut at two lines",
+        title: "Lift Log · no note, now much longer",
         scenarios: ["reset", "now-three-lines"],
         to: "/project/prj_liftlog"
       },
@@ -212,7 +212,7 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
         to: "/project/prj_liftlog?tab=chat"
       },
       {
-        title: "Morning Brief · no note or now, nothing pinned",
+        title: "Morning Brief · no note or now, Dream's line",
         scenarios: ["reset"],
         to: "/project/prj_morningbrief"
       },
@@ -262,7 +262,7 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
     title: "The agent's note",
     jumps: [
       {
-        title: "Recipe Scaler · interview, nothing pinned",
+        title: "Recipe Scaler · interview, Dream's line",
         scenarios: ["reset", "note-interview"],
         to: "/project/prj_recipescaler"
       },
@@ -279,7 +279,7 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
       },
       { title: "Lift Log · paused", scenarios: ["reset", "note-paused"], to: "/project/prj_liftlog" },
       {
-        title: "Morning Brief · live, quiet",
+        title: "Morning Brief · live, a short line",
         scenarios: ["reset", "note-live-quiet"],
         to: "/project/prj_morningbrief"
       },

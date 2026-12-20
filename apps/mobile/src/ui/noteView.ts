@@ -6,12 +6,13 @@
 import {
   type AskMessage,
   askHeadline,
+  fitLine,
   type Harness,
   linkHost,
+  type Message,
   type MessageId,
   type NoteMedia,
   noteBlocksShown,
-  noteLineOnCard,
   notePinned,
   type PlanStep,
   type StatusCard,
@@ -19,7 +20,7 @@ import {
 } from "@dream/domain"
 import { DateTime } from "effect"
 import { milestoneDate, sameDay, timeLabel } from "../data/format.ts"
-import { aheadLabel } from "../data/presence.ts"
+import { aheadLabel, type Presence, type StateLine, sentPending } from "../data/presence.ts"
 import type { ProjectState } from "../data/projectState.ts"
 import { needsThem } from "./asks.ts"
 import { type RowsView, rowsOf } from "./workstreamRows.ts"
@@ -57,13 +58,11 @@ export interface PauseView {
 }
 
 export type NoteView =
-  /** The agent pins nothing: nothing above Chat. */
+  /** The agent pins nothing: the header says Dream's state line. */
   | { readonly _tag: "None" }
   | {
       readonly _tag: "Note"
       readonly line: string
-      /** Small and plain on one line, with no surface (not while paused). */
-      readonly quiet: boolean
       /** An ask in the note (or a workstream in it waiting on them) is still open: the note carries the amber accent. */
       readonly ask: boolean
       readonly pause: PauseView | undefined
@@ -71,8 +70,8 @@ export type NoteView =
       /** Blocks this build can't show were left out ("Update Dream to see the rest of this note."). */
       readonly skipped: boolean
       /**
-       * Opening it shows more than it does above Chat: a block, a pause, the notice of blocks left out, or the rest
-       * of a line that was cut there. Otherwise it's only its line, and doesn't open.
+       * Opening it shows more than the header's subtitle does: a block, a pause, the notice of blocks left out, or
+       * the rest of a line cut there. Otherwise it's only its line, and doesn't open.
        */
       readonly opens: boolean
       /**
@@ -138,20 +137,40 @@ export const pauseText = (
     : `Paused to keep ${by.percent}% of your plan free, until you change that or ${when}.`
 }
 
-/** Whether a note has more to show opened than its line above Chat does (`opens`). */
-const opensOf = (note: {
-  readonly line: string
-  readonly quiet: boolean
-  readonly pause: PauseView | undefined
-  readonly blocks: ReadonlyArray<NoteBlockView>
-  readonly skipped: boolean
-}) => note.blocks.length > 0 || note.pause !== undefined || note.skipped || !noteLineOnCard(note.line, note.quiet).whole
+/** The subtitle's type size, under the project's name. */
+export const subtitleSize = 13
 
-/** The note's view; while the agent hasn't written one, the one `standIn` makes. `timeZone` is for tests. */
-export const noteOf = (state: ProjectState, now: DateTime.Utc, timeZone?: string): NoteView => {
+/**
+ * How wide the subtitle is on a 6.3" iPhone (402 pt): the header's row less Back, the tile, the usage ring and the
+ * chevron beside the subtitle, about 157 pt, and 50 less with the bell beside the ring. Estimates run a little wide
+ * (`fitLine`), so a line this says is cut may just fit, and opens to show only itself; never the other way round.
+ */
+export const subtitleRoom = { plain: 157, bell: 107 } as const
+
+/** Whether a note has more to show opened than the header's subtitle does (`opens`). */
+const opensOf = (
+  note: {
+    readonly line: string
+    readonly pause: PauseView | undefined
+    readonly blocks: ReadonlyArray<NoteBlockView>
+    readonly skipped: boolean
+  },
+  room: number
+) => note.blocks.length > 0 || note.pause !== undefined || note.skipped || !fitLine(note.line, room, subtitleSize).whole
+
+/**
+ * The note's view; while the agent hasn't written one, the one `standIn` makes. `room` is the subtitle's width
+ * (`subtitleRoom`), which decides whether a long line opens; `timeZone` is for tests.
+ */
+export const noteOf = (
+  state: ProjectState,
+  now: DateTime.Utc,
+  timeZone?: string,
+  room: number = subtitleRoom.plain
+): NoteView => {
   const { status, messages } = state
   const note = status.note
-  if (note === undefined) return standIn(state, now, timeZone)
+  if (note === undefined) return standIn(state, now, timeZone, room)
   if (!notePinned(note)) return { _tag: "None" }
   const blocks: Array<NoteBlockView> = []
   let skipped = false
@@ -203,7 +222,6 @@ export const noteOf = (state: ProjectState, now: DateTime.Utc, timeZone?: string
   const pause = pauseOf(status, state.project.harness, now, timeZone)
   const shown = {
     line: note.line.replace(/\s+/g, " ").trim(),
-    quiet: note.quiet === true && pause === undefined,
     pause,
     blocks,
     skipped
@@ -212,7 +230,7 @@ export const noteOf = (state: ProjectState, now: DateTime.Utc, timeZone?: string
     _tag: "Note",
     ...shown,
     ask: asksOf(blocks),
-    opens: opensOf(shown),
+    opens: opensOf(shown, room),
     written: `I wrote this ${writtenWhen(note.writtenAt, now, timeZone)}, and I keep it current.`
   }
 }
@@ -233,10 +251,10 @@ const askBlock = (message: AskMessage): NoteBlockView => ({
  * The note for a project whose agent hasn't written one, from what its card already says, so nothing above Chat is
  * the old card's milestone track: the card's `now` as the line (nothing pinned without one), and opened, only what
  * maps honestly onto a note: a row per workstream while two or more are active, and the first question or access
- * request waiting on them (one no waiting row already stands for). Small and plain when that's all there is and
- * the line fits one line. It carries no "I wrote this", since the agent didn't.
+ * request waiting on them (one no waiting row already stands for). It carries no "I wrote this", since the agent
+ * didn't.
  */
-const standIn = (state: ProjectState, now: DateTime.Utc, timeZone: string | undefined): NoteView => {
+const standIn = (state: ProjectState, now: DateTime.Utc, timeZone: string | undefined, room: number): NoteView => {
   const { status, messages } = state
   const line = status.now?.replace(/\s+/g, " ").trim()
   if (line === undefined || line === "") return { _tag: "None" }
@@ -247,14 +265,8 @@ const standIn = (state: ProjectState, now: DateTime.Utc, timeZone: string | unde
   const ask = messages.find((m): m is AskMessage => needsThem(m) && !shown.has(m.id))
   if (ask !== undefined) blocks.push(askBlock(ask))
   const pause = pauseOf(status, state.project.harness, now, timeZone)
-  const made = {
-    line,
-    quiet: blocks.length === 0 && pause === undefined && noteLineOnCard(line, true).whole,
-    pause,
-    blocks,
-    skipped: false
-  }
-  return { _tag: "Note", ...made, ask: asksOf(blocks), opens: opensOf(made), written: undefined }
+  const made = { line, pause, blocks, skipped: false }
+  return { _tag: "Note", ...made, ask: asksOf(blocks), opens: opensOf(made, room), written: undefined }
 }
 
 const pauseOf = (
@@ -266,4 +278,42 @@ const pauseOf = (
   const until = status.pausedUntil
   if (until === undefined || !DateTime.isGreaterThan(until, now)) return undefined
   return { until, text: pauseText(until, status.pausedBy, harness, now, timeZone) }
+}
+
+// ---------------------------------------------------------------------------
+// The header's subtitle
+// ---------------------------------------------------------------------------
+
+/** What the note's line says under the project's name: Dream's pause while one holds the project, else the line. */
+export const foldedText = (note: Extract<NoteView, { _tag: "Note" }>) => note.pause?.text ?? note.line
+
+export type Subtitle =
+  /** The agent's line (or Dream's pause sentence): amber while an ask in it is open; `opens` shows a chevron. */
+  | { readonly _tag: "Note"; readonly text: string; readonly need: boolean; readonly opens: boolean }
+  /** Dream's own state line (`headerLine`). */
+  | { readonly _tag: "State"; readonly line: StateLine }
+
+/**
+ * The one line under the project's name: the agent's, from its note, so the header never says two things at once.
+ * Dream's state line instead when there's no note line (nothing pinned, or no snapshot yet), and when Dream has
+ * something to say the agent can't: the plan it runs on is missing, or they just sent something and its computer is
+ * starting, waking or picking it up (feedback to their tap, gone within a minute or two).
+ */
+export const subtitleOf = (input: {
+  readonly presence: Presence
+  /** The note's view; `undefined` before the snapshot. */
+  readonly note: NoteView | undefined
+  /** Dream's state line (`headerLine`); `undefined` when it has nothing to say. */
+  readonly state: StateLine | undefined
+  readonly messages: ReadonlyArray<Message>
+  readonly now: DateTime.Utc
+}): Subtitle | undefined => {
+  const { presence, note } = input
+  const state = input.state === undefined ? undefined : ({ _tag: "State", line: input.state } as const)
+  const dreams =
+    presence._tag === "NoPlan" ||
+    presence._tag === "Starting" ||
+    ((presence._tag === "Awake" || presence._tag === "Asleep") && sentPending(input.messages, input.now))
+  if (dreams || note === undefined || note._tag === "None") return state
+  return { _tag: "Note", text: foldedText(note), need: note.ask, opens: note.opens }
 }
