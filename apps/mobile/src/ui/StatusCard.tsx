@@ -38,8 +38,8 @@ function PinFrame(props: {
   readonly compact: boolean
   readonly look: "card" | "need" | "quiet"
   readonly label?: string | undefined
-  readonly hint: string
-  readonly onPress: () => void
+  /** Opens the note; absent when the note is only its line, which then isn't a button. */
+  readonly onPress: (() => void) | undefined
   readonly onHeight: (height: number) => void
   /** What it shows unfolded. */
   readonly full: ReactNode
@@ -62,11 +62,11 @@ function PinFrame(props: {
   const quiet = props.look === "quiet"
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={props.onPress ? "button" : "text"}
       accessibilityLabel={props.label}
-      accessibilityState={{ expanded: false }}
-      accessibilityHint={props.hint}
-      onPress={props.onPress}
+      {...(props.onPress
+        ? { accessibilityState: { expanded: false }, accessibilityHint: "Opens the note", onPress: props.onPress }
+        : { disabled: true })}
     >
       {({ pressed }) => (
         <Animated.View
@@ -135,8 +135,7 @@ function NotePin(props: {
       compact={props.compact}
       look={note.quiet ? "quiet" : note.ask ? "need" : "card"}
       label={foldedText(note)}
-      hint="Opens the note"
-      onPress={props.onRoadmap}
+      onPress={note.opens ? props.onRoadmap : undefined}
       onHeight={props.onHeight}
       full={<NoteLine note={note} />}
       line={note.quiet ? undefined : <NoteFolded note={note} working={props.state.working} height={lineHeight} />}
@@ -166,8 +165,8 @@ export function RoadmapSheet(props: {
 }) {
   const now = useNow()
   const note = noteOf(props.state, now)
-  // A note that pins nothing has nothing to open.
-  if (note._tag === "None") return null
+  // A note that pins nothing, or is only its line, has nothing to open.
+  if (note._tag === "None" || !note.opens) return null
   return <Sheet {...props} note={note} />
 }
 

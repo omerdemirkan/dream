@@ -71,6 +71,11 @@ export type NoteView =
       /** Blocks this build can't show were left out ("Update Dream to see the rest of this note."). */
       readonly skipped: boolean
       /**
+       * Opening it shows more than it does above Chat: a block, a pause, the notice of blocks left out, or the rest
+       * of a line that was cut there. Otherwise it's only its line, and doesn't open.
+       */
+      readonly opens: boolean
+      /**
        * "I wrote this 6 minutes ago, and I keep it current." Absent when the agent didn't write it (`standIn`), so
        * the note doesn't claim to be its.
        */
@@ -133,6 +138,15 @@ export const pauseText = (
     : `Paused to keep ${by.percent}% of your plan free, until you change that or ${when}.`
 }
 
+/** Whether a note has more to show opened than its line above Chat does (`opens`). */
+const opensOf = (note: {
+  readonly line: string
+  readonly quiet: boolean
+  readonly pause: PauseView | undefined
+  readonly blocks: ReadonlyArray<NoteBlockView>
+  readonly skipped: boolean
+}) => note.blocks.length > 0 || note.pause !== undefined || note.skipped || !noteLineOnCard(note.line, note.quiet).whole
+
 /** The note's view; while the agent hasn't written one, the one `standIn` makes. `timeZone` is for tests. */
 export const noteOf = (state: ProjectState, now: DateTime.Utc, timeZone?: string): NoteView => {
   const { status, messages } = state
@@ -187,14 +201,18 @@ export const noteOf = (state: ProjectState, now: DateTime.Utc, timeZone?: string
     }
   }
   const pause = pauseOf(status, state.project.harness, now, timeZone)
-  return {
-    _tag: "Note",
+  const shown = {
     line: note.line.replace(/\s+/g, " ").trim(),
     quiet: note.quiet === true && pause === undefined,
-    ask: asksOf(blocks),
     pause,
     blocks,
-    skipped,
+    skipped
+  }
+  return {
+    _tag: "Note",
+    ...shown,
+    ask: asksOf(blocks),
+    opens: opensOf(shown),
     written: `I wrote this ${writtenWhen(note.writtenAt, now, timeZone)}, and I keep it current.`
   }
 }
@@ -229,16 +247,14 @@ const standIn = (state: ProjectState, now: DateTime.Utc, timeZone: string | unde
   const ask = messages.find((m): m is AskMessage => needsThem(m) && !shown.has(m.id))
   if (ask !== undefined) blocks.push(askBlock(ask))
   const pause = pauseOf(status, state.project.harness, now, timeZone)
-  return {
-    _tag: "Note",
+  const made = {
     line,
     quiet: blocks.length === 0 && pause === undefined && noteLineOnCard(line, true).whole,
-    ask: asksOf(blocks),
     pause,
     blocks,
-    skipped: false,
-    written: undefined
+    skipped: false
   }
+  return { _tag: "Note", ...made, ask: asksOf(blocks), opens: opensOf(made), written: undefined }
 }
 
 const pauseOf = (

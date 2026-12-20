@@ -63,6 +63,9 @@ describe("the agent's note above Chat", () => {
       ["Prose", "Media", "Plan"]
     )
     assert.strictEqual(note.written, "I wrote this 6 minutes ago, and I keep it current.")
+    assert.isTrue(note.opens)
+    // Without its blocks it's only its line, written by the agent or not.
+    assert.isFalse(shown(withBlocks(inScene("building"), { blocks: [] })).opens)
   })
 
   it("an ask is headed from its message, drawn for later when the access request says when, and is amber", () => {
@@ -192,6 +195,19 @@ describe("before the agent writes a note", () => {
     assert.deepStrictEqual(note.blocks, [])
     // The agent didn't write it, so it doesn't say it did.
     assert.isUndefined(note.written)
+  })
+
+  it("a note that is only its line doesn't open; a block, a pause or a line cut above Chat makes it open", () => {
+    const lift = stateOf("prj_liftlog")
+    assert.isFalse(shown(lift).opens)
+    assert.isTrue(shown(stateOf("prj_cabin")).opens)
+    assert.isTrue(
+      shown({ ...lift, status: { ...lift.status, pausedUntil: DateTime.add(mockNow, { hours: 2 }) } }).opens
+    )
+    // Whole on the card's two lines: nothing more to see. Longer than they hold: the rest is.
+    const two = "Charting your estimated one-rep max for squat and bench"
+    assert.isFalse(shown({ ...lift, status: { ...lift.status, now: two } }).opens)
+    assert.isTrue(shown({ ...lift, status: { ...lift.status, now: `${two}. `.repeat(4) } }).opens)
   })
 
   it("without a now sentence, nothing is pinned", () => {
