@@ -118,10 +118,10 @@ Spotify), `spotify-stopped` (Lift Log's Spotify connection stopped working: its 
 `long-question`, `desktop-sent` and `desktop-opened` (Cabin's Google Calendar card, emailed to finish on a
 computer, then opened there), `vague-access`, `question-context` (see the message ids above), `options-sounds` (Lift Log asks
 which rest-timer sound to use, with the sounds to play),
-`unsupported-message`, `now-two-lines` and `now-three-lines` (Lift Log's now sentence long enough to be cut in the subtitle; expanding the header shows it whole), `long-chat` (an afternoon of Lift Log messages to read back through: open
+`unsupported-message`, `now-two-lines` and `now-three-lines` (Lift Log's now sentence long enough to be cut in the subtitle), `long-chat` (an afternoon of Lift Log messages to read back through: open
 `/project/prj_liftlog?land=msg_long8`), `stall-next-write` (the next answer, message, new idea, key or decline hangs until the app
 gives up after 25 s; the retry goes through), `live-slow` (each live connection takes 6 s to send its snapshot: a project
-opened for the first time shows the waiting card, one opened before shows what it showed last and "Catching up"),
+opened for the first time shows "Catching up" alone, one opened before shows what it showed last and "Catching up"),
 `live-down` (no live connection gets through: "Can’t reach Dream" after a few seconds; `reset` brings it back), `archived` (Recipe Scaler and Morning Brief are archived: off Home,
 listed under Archived in Settings). `attachments-sent` adds a message to Lift Log with two photos and a PDF, and the agent's
 reply. `no-projects` is a new person's Home: no projects and no app links, so the words and the drawn arrow lead to the input.

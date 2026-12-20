@@ -58,7 +58,7 @@ import { StateLineText, useTickingNow } from "../../ui/Presence.tsx"
 import { useProjectActions } from "../../ui/ProjectMenu.tsx"
 import { type Subtitle, subtitleOf, subtitleSize } from "../../ui/subtitle.ts"
 import { useUsageAttention } from "../../ui/Usage.tsx"
-import { WaitingCard, WaitingLine } from "../../ui/Waiting.tsx"
+import { WaitingLine } from "../../ui/Waiting.tsx"
 import { labelOf, labelsOf } from "../../ui/workstreamLabels.ts"
 import { bigTextScale, color, gutter } from "../../ui/theme.ts"
 
@@ -69,8 +69,6 @@ const decodeMessageId = Schema.decodeUnknownOption(MessageId)
 const header = 48
 /** Under the header's row, before the fade. */
 const edge = 6
-/** Between the header and the waiting card, before the snapshot. */
-const gap = 8
 /**
  * `?sheet=` values that open the project's settings sheet, and where. `usage` and `adjust` (names it had) open its
  * index; `costs`, a page that moved to Settings' Dream usage, opens the index too.
@@ -310,7 +308,11 @@ function Project(props: {
             />
           </KeyboardStickyView>
         </View>
-      ) : null}
+      ) : (
+        <View style={{ flex: 1, justifyContent: "center" }}>
+          <WaitingLine connection={connection} onRetry={() => retry()} />
+        </View>
+      )}
       <View
         style={{
           position: "absolute",
@@ -369,11 +371,6 @@ function Project(props: {
           )}
         </View>
         <View style={{ height: edge }} />
-        {state ? null : (
-          <View style={{ marginTop: gap }}>
-            <WaitingCard connection={connection} title={project?.title} onRetry={() => retry()} />
-          </View>
-        )}
         <View
           pointerEvents="none"
           style={{
