@@ -9,6 +9,7 @@ import {
   type ArchivedProject,
   AskMessage,
   Harness,
+  IconSource,
   MediaId,
   MediaRef,
   MessageId,
@@ -16,6 +17,7 @@ import {
   OpenAsk,
   Project,
   ProjectId,
+  type ProjectIconChoice,
   type ProjectName,
   ProjectPhase,
   ProjectSummary,
@@ -40,6 +42,8 @@ const ProjectRow = Schema.Struct({
   title_by: Schema.optionalKey(Schema.NullOr(TitleSource)),
   kind: Schema.NullOr(Schema.String),
   icon: Schema.NullOr(Schema.String),
+  /** Missing until migration 0024 ran; null with no icon, or for rows written before it. */
+  icon_by: Schema.optionalKey(Schema.NullOr(IconSource)),
   idea: Schema.String,
   harness: Harness,
   phase: ProjectPhase,
@@ -71,6 +75,7 @@ const toProject = (row: ProjectRow): Project => ({
   ...(row.title_by == null ? {} : { titleBy: row.title_by }),
   ...(row.kind === null ? {} : { kind: row.kind }),
   ...(row.icon === null ? {} : { icon: row.icon }),
+  ...(row.icon === null || row.icon_by == null ? {} : { iconBy: row.icon_by }),
   idea: row.idea,
   harness: row.harness,
   phase: row.phase,
@@ -206,6 +211,16 @@ export const projectNameOf = (project: Project): ProjectName => ({
   ...(project.titledAt === undefined ? {} : { at: project.titledAt })
 })
 
+/** Who chose the project's icon; icons from before Dream kept track are the agent's. Undefined with no icon. */
+export const iconSourceOf = (project: Project): IconSource | undefined =>
+  project.icon === undefined ? undefined : (project.iconBy ?? "agent")
+
+/** The project's icon as the agent reads it in `dream status`, with who chose it. */
+export const iconChoiceOf = (project: Project): { readonly icon?: ProjectIconChoice } => {
+  const by = iconSourceOf(project)
+  return project.icon === undefined || by === undefined ? {} : { icon: { icon: project.icon, by } }
+}
+
 export class Projects extends Context.Service<
   Projects,
   {
@@ -291,10 +306,10 @@ export class Projects extends Context.Service<
 
       const insert = (project: Project, host: string) =>
         exec(sql`
-          INSERT INTO projects (id, owner_id, title, title_by, kind, icon, idea, harness, phase, headline, slug, host,
+          INSERT INTO projects (id, owner_id, title, title_by, kind, icon, icon_by, idea, harness, phase, headline, slug, host,
                                 public_url, published_port, open_asks, created_at, updated_at)
           VALUES (${project.id}, ${project.ownerId}, ${project.title}, ${orNull(project.titleBy)}, ${orNull(project.kind)},
-                  ${orNull(project.icon)},
+                  ${orNull(project.icon)}, ${orNull(iconSourceOf(project))},
                   ${project.idea}, ${project.harness}, ${project.phase}, ${orNull(project.headline)}, ${project.slug},
                   ${host}, ${project.publicUrl}, ${orNull(project.publishedPort)}, 0,
                   ${DateTime.formatIso(project.createdAt)}, ${DateTime.formatIso(project.updatedAt)})`)
@@ -393,6 +408,7 @@ export class Projects extends Context.Service<
             harness: p.harness,
             kind: orNull(p.kind),
             icon: orNull(p.icon),
+            icon_by: orNull(iconSourceOf(p)),
             phase: p.phase,
             headline: orNull(p.headline),
             published_port: orNull(p.publishedPort),

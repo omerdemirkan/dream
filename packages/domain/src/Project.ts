@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { ProjectId, UserId } from "./Ids.ts"
+import { isSingleEmoji, isSymbolName } from "./Links.ts"
 import { ModelProvider, UsageLimitReached } from "./Usage.ts"
 
 /**
@@ -99,6 +100,34 @@ export const ProjectName = Schema.Struct({
 })
 export type ProjectName = typeof ProjectName.Type
 
+/**
+ * Why `text` can't be a project's icon, as a phrase, or undefined when it can: an SF Symbol name or one emoji, from the
+ * agent (`dream status --icon`) or the person (`SetProjectIcon`). Home draws either on the project's tile.
+ */
+export const projectIconProblem = (text: string): string | undefined =>
+  isSymbolName(text) || isSingleEmoji(text)
+    ? undefined
+    : `"${text}" isn't an SF Symbol name (lowercase, dotted: dumbbell, sun.horizon.fill) or one emoji`
+
+/** A project's icon: an SF Symbol name or one emoji (`projectIconProblem`). */
+export const ProjectIcon = Schema.String.check(
+  Schema.makeFilter((text: string) => {
+    const problem = projectIconProblem(text)
+    return problem === undefined || problem
+  })
+)
+
+/**
+ * Who chose the project's icon: the agent (`dream status --icon`) or the person (`SetProjectIcon`). An icon the person
+ * chose stays: the agent's `--icon` doesn't replace it until they clear theirs.
+ */
+export const IconSource = Schema.Literals(["agent", "person"])
+export type IconSource = typeof IconSource.Type
+
+/** The project's icon as the agent reads it in `dream status`, with who chose it. Added December 2026. */
+export const ProjectIconChoice = Schema.Struct({ icon: Schema.String, by: IconSource })
+export type ProjectIconChoice = typeof ProjectIconChoice.Type
+
 export const Project = Schema.Struct({
   id: ProjectId,
   ownerId: UserId,
@@ -116,8 +145,16 @@ export const Project = Schema.Struct({
   titledAt: Schema.optionalKey(Schema.DateTimeUtc),
   /** Short label under the title, e.g. "iOS app" or "Background worker". Set by the agent. */
   kind: Schema.optionalKey(Schema.String),
-  /** SF Symbol name for the project tile, e.g. "dumbbell" (agents also use an emoji; the app shows either). Set by the agent. */
+  /**
+   * SF Symbol name for the project tile, e.g. "dumbbell", or one emoji; the app shows either. Set by the agent, or by
+   * them (`SetProjectIcon`).
+   */
   icon: Schema.optionalKey(Schema.String),
+  /**
+   * Who chose `icon`, when they did (`person`) or the agent did since December 2026 (`agent`). Absent with no icon,
+   * and on icons set before, which are the agent's.
+   */
+  iconBy: Schema.optionalKey(IconSource),
   /** What they first asked for, verbatim. */
   idea: Schema.String,
   harness: Harness,

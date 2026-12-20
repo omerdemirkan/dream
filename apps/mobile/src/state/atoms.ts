@@ -39,6 +39,7 @@ import { type AnswerInput, Answers, asksChanged } from "../data/Answers.ts"
 import { withWriteTimeout } from "../data/errors.ts"
 import { ProjectArchive } from "../data/ProjectArchive.ts"
 import { ProjectStates } from "../data/ProjectStates.ts"
+import { projectIconChanged, setProjectIcon } from "../data/projectIcon.ts"
 import { projectRenamed, renameProject } from "../data/rename.ts"
 import { AccountUsages } from "../data/AccountUsages.ts"
 import { CostReports } from "../data/CostReports.ts"
@@ -137,6 +138,9 @@ export const archiveProjectFn = appRuntime.fn(
 
 /** Home's hold menu and the project's header; `title` as `projectTitleInput` tidied it. */
 export const renameProjectFn = appRuntime.fn(renameProject, { reactivityKeys: projectRenamed })
+
+/** The project icon sheet; without `icon`, back to the default. */
+export const setProjectIconFn = appRuntime.fn(setProjectIcon, { reactivityKeys: projectIconChanged })
 
 export const restoreProjectFn = appRuntime.fn(
   Effect.fn(function* (projectId: ProjectId) {

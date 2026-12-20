@@ -16,7 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context"
 import { installErrorReporting } from "../platform/errorReporting.ts"
 import { appConfig } from "../state/runtime.ts"
 import { sessionAtom } from "../state/atoms.ts"
-import { declineAtom, focusAtom, optionsViewerAtom, toastAtom, viewerAtom } from "../state/ui.ts"
+import { declineAtom, focusAtom, optionsViewerAtom, projectIconSheetAtom, toastAtom, viewerAtom } from "../state/ui.ts"
 import { DeviceHost } from "../ui/DeviceHost.tsx"
 import { LayerBoundary, ScreenBoundary, ScreenTracker } from "../ui/ErrorBoundary.tsx"
 import { FixturesLaunch } from "../ui/FixturesLaunch.tsx"
@@ -24,6 +24,7 @@ import { FocusOverlay } from "../ui/FocusOverlay.tsx"
 import { DeclineHost } from "../ui/Decline.tsx"
 import { MediaViewer } from "../ui/Media.tsx"
 import { OptionsViewerHost } from "../ui/Options.tsx"
+import { ProjectIconSheet } from "../ui/ProjectIconSheet.tsx"
 import { color } from "../ui/theme.ts"
 import { Toast } from "../ui/Toast.tsx"
 import { UpdatesHost } from "../ui/UpdatesHost.tsx"
@@ -120,6 +121,9 @@ function Shell() {
       </LayerBoundary>
       <LayerBoundary closes={declineAtom}>
         <DeclineHost />
+      </LayerBoundary>
+      <LayerBoundary closes={projectIconSheetAtom}>
+        <ProjectIconSheet />
       </LayerBoundary>
     </>
   )

@@ -49,6 +49,8 @@ export class ProjectStates extends Context.Service<
      * Only the name: the rest of the live state stays as the stream last had it.
      */
     readonly renamed: (project: Project) => Effect.Effect<void>
+    /** Takes the icon from a project an RPC returned (`SetProjectIcon`), as `renamed` takes the name. */
+    readonly iconChanged: (project: Project) => Effect.Effect<void>
     /** Drops every open subscription so each starts again from a fresh snapshot (after the app was in the background). */
     readonly reconnect: Effect.Effect<void>
   }
@@ -143,6 +145,23 @@ export class ProjectStates extends Context.Service<
           Effect.scoped
         )
 
+      /** Changes the project in its state, whether its subscription is open or only remembered. */
+      const patchProject = (projectId: ProjectId, f: (project: Project) => Project) => {
+        const patch = (state: ProjectState): ProjectState => ({ ...state, project: f(state.project) })
+        return RcMap.has(entries, projectId).pipe(
+          Effect.flatMap((open) =>
+            open
+              ? withState(projectId, (ref) =>
+                  SubscriptionRef.update(ref, (state) => remember(projectId, Option.map(state, patch)))
+                )
+              : Effect.sync(() => {
+                  const held = last.get(projectId)
+                  if (held) last.set(projectId, patch(held))
+                })
+          )
+        )
+      }
+
       return ProjectStates.of({
         state: (projectId) =>
           Stream.unwrap(Effect.map(RcMap.get(entries, projectId), ({ ref }) => SubscriptionRef.changes(ref))),
@@ -185,32 +204,25 @@ export class ProjectStates extends Context.Service<
                 : Effect.void
             )
           ),
-        renamed: (project) => {
-          const rename = (state: ProjectState): ProjectState => {
-            const { titleBy: _by, titledAt: _at, ...rest } = state.project
+        renamed: (project) =>
+          patchProject(project.id, (current) => {
+            const { titleBy: _by, titledAt: _at, ...rest } = current
             return {
-              ...state,
-              project: {
-                ...rest,
-                title: project.title,
-                ...(project.titleBy === undefined ? {} : { titleBy: project.titleBy }),
-                ...(project.titledAt === undefined ? {} : { titledAt: project.titledAt })
-              }
+              ...rest,
+              title: project.title,
+              ...(project.titleBy === undefined ? {} : { titleBy: project.titleBy }),
+              ...(project.titledAt === undefined ? {} : { titledAt: project.titledAt })
             }
-          }
-          return RcMap.has(entries, project.id).pipe(
-            Effect.flatMap((open) =>
-              open
-                ? withState(project.id, (ref) =>
-                    SubscriptionRef.update(ref, (state) => remember(project.id, Option.map(state, rename)))
-                  )
-                : Effect.sync(() => {
-                    const held = last.get(project.id)
-                    if (held) last.set(project.id, rename(held))
-                  })
-            )
-          )
-        },
+          }),
+        iconChanged: (project) =>
+          patchProject(project.id, (current) => {
+            const { icon: _icon, iconBy: _by, ...rest } = current
+            return {
+              ...rest,
+              ...(project.icon === undefined ? {} : { icon: project.icon }),
+              ...(project.iconBy === undefined ? {} : { iconBy: project.iconBy })
+            }
+          }),
         reconnect: Effect.gen(function* () {
           for (const projectId of yield* RcMap.keys(entries)) {
             yield* RcMap.get(entries, projectId).pipe(

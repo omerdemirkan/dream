@@ -1,5 +1,5 @@
 /** Turning what the agent types into domain values, with messages that say what's accepted. */
-import { isSingleEmoji, type MediaContentType } from "@dream/domain"
+import { isSingleEmoji, isSymbolName, type MediaContentType } from "@dream/domain"
 import { Cron, DateTime, Duration, Result } from "effect"
 
 const units: Record<string, number> = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000, w: 604_800_000 }
@@ -135,8 +135,7 @@ export const iconInput = (text: string): Result.Result<IconInput, string> => {
   const value = text.trim()
   if (value === "") return Result.succeed({ _tag: "Clear" })
   if (/\.(png|jpe?g)$/i.test(value)) return Result.succeed({ _tag: "File", path: value })
-  if (/^[a-z0-9]+(\.[a-z0-9]+)*$/.test(value) && value.length <= 64)
-    return Result.succeed({ _tag: "Symbol", name: value })
+  if (isSymbolName(value)) return Result.succeed({ _tag: "Symbol", name: value })
   if (isSingleEmoji(value)) return Result.succeed({ _tag: "Emoji", emoji: value })
   return Result.fail(
     `--icon "${text}" isn't an SF Symbol name (lowercase, dotted: dumbbell, sun.horizon.fill), one emoji, or a png/jpg file.`

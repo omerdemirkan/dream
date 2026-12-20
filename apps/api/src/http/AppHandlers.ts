@@ -18,6 +18,7 @@ import {
   offersModel,
   type Project,
   type ProjectId,
+  projectIconProblem,
   projectTitleProblem,
   PublicAppRpcs,
   Routes,
@@ -243,6 +244,17 @@ export const AuthedHandlers = AuthedAppRpcs.toLayer(
           const problem = projectTitleProblem(name)
           if (problem !== undefined) return yield* new InvalidRequest({ message: `The name ${problem}.` })
           return yield* clients.use(projectId, (client) => client.Rename({ title: name }))
+        }),
+
+      SetProjectIcon: ({ projectId, icon }) =>
+        Effect.gen(function* () {
+          yield* owned(projectId)
+          const chosen = icon?.trim()
+          if (chosen === undefined || chosen === "")
+            return yield* clients.use(projectId, (client) => client.SetIcon({}))
+          const problem = projectIconProblem(chosen)
+          if (problem !== undefined) return yield* new InvalidRequest({ message: `The icon ${problem}.` })
+          return yield* clients.use(projectId, (client) => client.SetIcon({ icon: chosen }))
         }),
 
       RestoreProject: ({ projectId }) =>

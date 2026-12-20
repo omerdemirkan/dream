@@ -9,6 +9,7 @@ import type {
   MediaRef,
   Message,
   MessageId,
+  Project,
   ProjectId,
   QuestionMessage
 } from "@dream/domain"
@@ -129,3 +130,8 @@ export type LinkSheet =
   | { readonly kind: "home-screen"; readonly linkId: LinkId }
 
 export const linkSheetAtom = Atom.make<Option.Option<LinkSheet>>(Option.none()).pipe(Atom.keepAlive)
+
+/** The sheet for a project's icon (`ProjectIconSheet`), with the project as it was when it opened. */
+export const projectIconSheetAtom = Atom.make<Option.Option<Pick<Project, "id" | "icon">>>(Option.none()).pipe(
+  Atom.keepAlive
+)
