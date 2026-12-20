@@ -109,10 +109,14 @@ export default function Settings() {
         </Group>
       )}
 
-      <Group style={{ marginTop: 22 }}>
-        {archived.length > 0 ? (
+      {/* Archived projects stand on their own: they aren't part of the account. */}
+      {archived.length > 0 ? (
+        <Group style={{ marginTop: 22 }}>
           <GroupRow title="Archived projects" value={`${archived.length}`} onPress={() => router.push("/archived")} />
-        ) : null}
+        </Group>
+      ) : null}
+
+      <Group style={{ marginTop: 22 }}>
         <GroupRow title={account.title} subtitle={account.subtitle} onPress={() => router.push("/account")} />
       </Group>
 
