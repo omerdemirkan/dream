@@ -1102,7 +1102,6 @@ export const AgentHandlers = SandboxRpcs.toLayer(
           status = patchStatus(status, "justDid", patch.justDid)
           status = patchStatus(status, "next", patch.next)
           if (patch.media !== undefined) status = { ...status, media: yield* resolveMedia(patch.media) }
-          if (patch.milestones !== undefined) status = { ...status, milestones: patch.milestones }
           if (patch.note === null) {
             const { note: _, ...rest } = status
             status = rest

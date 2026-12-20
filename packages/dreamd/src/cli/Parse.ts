@@ -55,14 +55,6 @@ export const checkCron = (expression: string): Result.Result<string, string> =>
     ? Result.succeed(expression.trim())
     : Result.fail(`"${expression}" isn't a five-field cron expression (minute hour day month weekday).`)
 
-/** `--step 3/5`. */
-export const parseStep = (input: string): Result.Result<{ current: number; total: number }, string> => {
-  const match = /^\s*(\d+)\s*(?:\/|of)\s*(\d+)\s*$/.exec(input)
-  return match === null
-    ? Result.fail(`Can't read --step "${input}"; use current/total, like 3/5.`)
-    : Result.succeed({ current: Number(match[1]), total: Number(match[2]) })
-}
-
 const mediaTypes: Record<string, MediaContentType> = {
   png: "image/png",
   jpg: "image/jpeg",

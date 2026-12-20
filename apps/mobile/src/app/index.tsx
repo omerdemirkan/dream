@@ -228,28 +228,6 @@ function ConnectionBanner(props: {
   })
 }
 
-function Progress(props: { readonly done: number; readonly total: number; readonly current: boolean }) {
-  return (
-    <View style={{ flexDirection: "row", gap: 3 }}>
-      {Array.from({ length: Math.min(props.total, 8) }, (_, i) => (
-        <View
-          key={i}
-          style={{
-            width: 13,
-            height: 3,
-            borderRadius: 2,
-            backgroundColor: i < props.done ? color.t1 : "rgba(255,255,255,0.14)",
-            experimental_backgroundImage:
-              i === props.done && props.current
-                ? "linear-gradient(90deg, #F5F5F7 50%, rgba(255,255,255,0.14) 50%)"
-                : undefined
-          }}
-        />
-      ))}
-    </View>
-  )
-}
-
 function ProjectRow(props: {
   readonly summary: ProjectSummary
   readonly first: boolean
@@ -257,7 +235,7 @@ function ProjectRow(props: {
   readonly planMissing: boolean
   readonly planStopped: boolean
 }) {
-  const { project, progress } = props.summary
+  const { project } = props.summary
   const { open } = props
   // The Status card's now line, as plain text: markdown and any lines after the first don't fit here.
   const headline = project.headline ? plainText(project.headline).split("\n")[0] || undefined : undefined
@@ -312,13 +290,11 @@ function ProjectRow(props: {
                   <Dot kind="need" />
                 ) : project.phase === "live" ? (
                   <Text style={{ fontSize: 13, color: color.t3 }}>Live</Text>
-                ) : progress && progress.total > 0 && project.phase === "building" ? (
-                  <Progress done={progress.done} total={progress.total} current={project.phase === "building"} />
                 ) : null}
               </View>
             </View>
             {note ? (
-              // Spans the row past the progress bar: dreamd sized the line for this width (tile 44 + gap 14 in).
+              // Spans the row past the trailing mark: dreamd sized the line for this width (tile 44 + gap 14 in).
               <Text
                 numberOfLines={1}
                 style={{ fontSize: 14, color: note.quiet ? color.t3 : color.t2, marginLeft: 58, marginTop: 2 }}

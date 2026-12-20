@@ -110,10 +110,9 @@ describe("the agent's note", () => {
       assert.deepStrictEqual(changed?._tag === "StatusChanged" ? changed.status.note : undefined, card.note)
       assert.deepStrictEqual((yield* dreamd.GetStatus()).note, card.note)
 
-      // An explicit now wins over the line; milestones are left alone.
-      yield* dreamd.UpdateStatus({ milestones: [{ title: "Charts", state: "current", needs: [] }] })
+      // An explicit now wins over the line.
       const both = yield* dreamd.UpdateStatus({ now: "Charts", note: { line: "Charting your lifts." } })
-      assert.deepStrictEqual([both.now, both.note?.line, both.milestones.length], ["Charts", "Charting your lifts.", 1])
+      assert.deepStrictEqual([both.now, both.note?.line], ["Charts", "Charting your lifts."])
       assert.deepStrictEqual(both.note?.blocks, [])
       yield* cloud.close
     })

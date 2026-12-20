@@ -49,7 +49,7 @@ describe("JSON codecs", () => {
   it("encodes DateTime.Utc as an ISO string", () => {
     const { wire } = roundTrip(StatusCard, Fixtures.liftLogStatus)
     assert.strictEqual(wire.updatedAt, "2026-11-04T22:09:00.000Z")
-    assert.strictEqual(wire.milestones[0].date, "2026-10-14T20:00:00.000Z")
+    assert.strictEqual(wire.phaseSince, "2026-11-02T17:00:00.000Z")
   })
 
   it("omits absent optional keys instead of sending null", () => {

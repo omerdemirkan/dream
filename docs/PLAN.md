@@ -103,7 +103,7 @@ infra/alchemy.run.ts   Cloudflare resources + E2B template as a custom Alchemy r
 
 **ProjectDO tables:**
 - `messages`: kind is text, question or access; holds body, media, options, state, and the answer
-- `status`: phase, now, just_did, next, milestones with pinned needs
+- `status`: phase, now, media, the agent's note, workstreams
 - `schedules`: one-off and cron
 - `sandbox`: id, state, endpoints
 - `live_activity`
@@ -122,7 +122,8 @@ dream ask "question" --option "…" [--option …] [--why "…"] [--meanwhile "�
 dream access google --scopes gmail.readonly,calendar --why "…"
 dream access key --service Stripe --host api.stripe.com --header Authorization --format "Bearer {key}" --why "…"
 dream access apple --why "…"
-dream status --now "…" --just-did "…" --next "…" --milestones milestones.json
+dream note "line" [--file note.json] [--quiet]  → the note pinned above Chat
+dream status --title "…" --phase building  → name, phase, icon on Home
 dream wake --at <time>|--cron "<expr>" [--run "<command>"] "why"
 dream publish --port 3000            → https://<slug>-<rand>.<domain>
 dream browser                        → Browserbase CDP URL + live view, recording on close

@@ -206,8 +206,8 @@ export class SandboxRpcs extends RpcGroup.make(
   Rpc.make("GetStatus", { success: AgentStatusCard }),
   /**
    * `dream status [--phase …] [--title …] [--kind …] [--icon …] [--now …]
-   * [--just-did …] [--next …] [--media file…] [--milestones milestones.json]`.
-   * `--now ""` clears a line. `milestones` replaces the whole list.
+   * [--just-did …] [--next …] [--media file…]`. `--now ""` clears a line. `milestones` is accepted from older
+   * dreamds and ignored: Dream no longer keeps them (December 2026).
    * Title, kind and icon describe the project on Home. `title` is checked as `ProjectTitle` (`InvalidRequest`), and
    * doesn't replace a name the person gave the project (`RenameProject`): the reply's `name` says what it's called.
    *

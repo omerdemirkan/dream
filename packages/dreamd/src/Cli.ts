@@ -43,7 +43,6 @@ import {
   MediaRef,
   Message,
   type MessageId,
-  Milestone,
   type NotificationId,
   ProjectPhase,
   QuestionMessage,
@@ -1009,8 +1008,6 @@ const notify = Command.make(
 // Status
 // ---------------------------------------------------------------------------
 
-const Milestones = Schema.fromJsonString(Schema.toCodecJson(Schema.Array(Milestone)))
-
 const lineFlag = (name: string, description: string) =>
   Flag.String(name).pipe(Flag.withDescription(`${description} Pass "" to clear it.`), Flag.optional)
 
@@ -1036,32 +1033,13 @@ const status = Command.make(
     justDid: lineFlag("just-did", "No longer shown in the app; kept so older scripts still run."),
     next: lineFlag("next", "No longer shown in the app; kept so older scripts still run."),
     media: mediaFlag,
-    milestones: Flag.String("milestones").pipe(
-      Flag.withDescription(
-        'A JSON file with the whole milestone list, each shown as its title and date: [{"title","state":"done|current|upcoming","date"?,"needs":[{"what","when"?,"messageId"?}]}]. A need\'s "what" is a short noun phrase, shown as "Needs …" in amber while the question or access request in its messageId is open.'
-      ),
-      Flag.optional
-    ),
+    // Milestones are gone (December 2026). Hidden, and ignored with a note, so a script that still passes it runs.
+    milestones: Flag.String("milestones").pipe(Flag.withHidden, Flag.optional),
     json
   },
   (input) =>
     Effect.gen(function* () {
       const dream = yield* Dream
-      const fs = yield* FileSystem.FileSystem
-      const milestones = yield* Option.match(input.milestones, {
-        onNone: () => Effect.succeed(undefined),
-        onSome: (file) =>
-          fs.readFileString(file).pipe(
-            Effect.flatMap(Schema.decodeUnknownEffect(Milestones)),
-            Effect.mapError(
-              (cause) =>
-                new CliError.UserError({
-                  cause,
-                  userMessage: `Couldn't read milestones from ${file}: ${cause.message}`
-                })
-            )
-          )
-      })
       const title = Option.getOrUndefined(input.title)?.trim()
       const titleProblem = title === undefined ? undefined : projectTitleProblem(title)
       if (titleProblem !== undefined) return yield* fail(`--title ${titleProblem}. A few words that name it.`)
@@ -1075,8 +1053,7 @@ const status = Command.make(
         now: patch(input.now),
         justDid: patch(input.justDid),
         next: patch(input.next),
-        media: media.length > 0 ? media : undefined,
-        milestones
+        media: media.length > 0 ? media : undefined
       })
       const card =
         Object.keys(update).length === 0
@@ -1086,7 +1063,8 @@ const status = Command.make(
         title !== undefined && card.name?.by === "person" && card.name.title !== title
           ? `${Format.keptName(card.name.title, title, Object.keys(update).length > 1)}\n`
           : ""
-      yield* show(input.json, AgentStatusCard, card, `${kept}${Format.status(card, yield* now)}`)
+      const ignored = Option.isSome(input.milestones) ? `${Format.milestonesIgnored}\n` : ""
+      yield* show(input.json, AgentStatusCard, card, `${ignored}${kept}${Format.status(card, yield* now)}`)
     })
 ).pipe(
   Command.withDescription(
@@ -1094,7 +1072,7 @@ const status = Command.make(
   ),
   Command.withExamples([
     { command: 'dream status --now "Building the progress charts"' },
-    { command: "dream status --milestones milestones.json --media charts.png" }
+    { command: "dream status --phase building --media charts.png" }
   ])
 )
 
@@ -1408,7 +1386,8 @@ const liveFlags = {
     Flag.optional
   ),
   next: Flag.String("next").pipe(Flag.withDescription('Shown as "Next · …" (≤ 80).'), Flag.optional),
-  step: Flag.String("step").pipe(Flag.withDescription("Progress through milestones, e.g. 3/5."), Flag.optional),
+  // Milestone steps are gone (December 2026). Hidden, and ignored with a note, so a script that still passes it runs.
+  step: Flag.String("step").pipe(Flag.withHidden, Flag.optional),
   badge: Flag.String("badge").pipe(Flag.withDescription('Small corner label, e.g. "Day 3" (≤ 20).'), Flag.optional)
 }
 
@@ -1420,16 +1399,12 @@ const liveContent = (input: {
   readonly badge: Option.Option<string>
 }) =>
   Effect.gen(function* () {
-    const step = yield* Option.match(input.step, {
-      onNone: () => Effect.succeed(undefined),
-      onSome: (text) => fromResult(Parse.parseStep(text))
-    })
+    if (Option.isSome(input.step)) yield* Console.log(Format.stepIgnored)
     return yield* Schema.decodeUnknownEffect(LiveActivityContent)(
       defined({
         title: input.title,
         detail: Option.getOrUndefined(input.detail),
         next: Option.getOrUndefined(input.next),
-        step,
         badge: Option.getOrUndefined(input.badge)
       })
     ).pipe(Effect.mapError((cause) => new CliError.UserError({ cause, userMessage: cause.message })))
@@ -1447,7 +1422,7 @@ const live = Command.make("live").pipe(
     ).pipe(
       Command.withDescription("Start one (replacing any that's running)."),
       Command.withExamples([
-        { command: 'dream live start --title "Building progress charts" --step 3/5 --badge "Day 3"' }
+        { command: 'dream live start --title "Building progress charts" --next "Rest timer" --badge "Day 3"' }
       ])
     ),
     Command.make("update", liveFlags, (input) =>
@@ -1458,7 +1433,7 @@ const live = Command.make("live").pipe(
       })
     ).pipe(
       Command.withDescription("Change what it shows."),
-      Command.withExamples([{ command: 'dream live update --title "Deploying" --step 4/5' }])
+      Command.withExamples([{ command: 'dream live update --title "Deploying" --detail "Running the migrations"' }])
     ),
     Command.make("end", { ...liveFlags, title: liveFlags.title.pipe(Flag.optional) }, (input) =>
       Effect.gen(function* () {

@@ -1,7 +1,7 @@
 import * as Fx from "@dream/domain/fixtures"
 import { assert, describe, it } from "@effect/vitest"
 import { DateTime } from "effect"
-import { dayLabel, dayOfPhase, milestoneDate, shortDuration, timeLabel, usageLine } from "../src/data/format.ts"
+import { dayAndTime, dayLabel, dayOfPhase, shortDuration, timeLabel, usageLine } from "../src/data/format.ts"
 import { inlineLines, parseBlocks, parseInline, plainText } from "../src/ui/markdownParse.ts"
 
 const la = "America/Los_Angeles"
@@ -16,11 +16,11 @@ describe("format", () => {
     assert.strictEqual(dayLabel(at("2026-10-13T16:00:00Z"), now, la), "Tue, Oct 13")
   })
 
-  it("formats times and milestone dates", () => {
+  it("formats times and dates", () => {
     assert.strictEqual(timeLabel(at("2026-11-04T22:09:00Z"), la), "2:09 PM")
-    assert.strictEqual(milestoneDate(at("2026-10-14T20:00:00Z"), now, la), "Oct 14")
-    assert.strictEqual(milestoneDate(at("2026-11-04T21:40:00Z"), now, la), "Today")
-    assert.strictEqual(milestoneDate(at("2026-11-05T15:00:00Z"), now, la), "Tomorrow, 7:00")
+    assert.strictEqual(dayAndTime(at("2026-10-14T20:00:00Z"), now, la), "Oct 14")
+    assert.strictEqual(dayAndTime(at("2026-11-04T21:40:00Z"), now, la), "Today")
+    assert.strictEqual(dayAndTime(at("2026-11-05T15:00:00Z"), now, la), "Tomorrow, 7:00")
   })
 
   it("counts days in a phase from 1", () => {

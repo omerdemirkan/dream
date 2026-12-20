@@ -1,4 +1,4 @@
-import { type Message, NoteBlock, type StatusNote } from "@dream/domain"
+import { isOpenAsk, type Message, NoteBlock, type StatusNote } from "@dream/domain"
 import * as Fx from "@dream/domain/fixtures"
 import { assert, describe, it } from "@effect/vitest"
 import { DateTime } from "effect"
@@ -185,9 +185,8 @@ describe("before the agent writes a note", () => {
     }
   }
 
-  it("its now sentence is the line, quiet when that's all there is, and no milestone shows anywhere", () => {
+  it("its now sentence is the line, quiet when that's all there is", () => {
     const lift = stateOf("prj_liftlog")
-    assert.isAbove(lift.status.milestones.length, 1)
     const note = shown(lift)
     assert.strictEqual(note.line, "Charting your estimated 1RM")
     assert.isTrue(note.quiet)
@@ -210,11 +209,12 @@ describe("before the agent writes a note", () => {
     assert.isTrue(shown({ ...lift, status: { ...lift.status, now: `${two}. `.repeat(4) } }).opens)
   })
 
-  it("without a now sentence, nothing is pinned", () => {
+  it("without a now sentence, nothing is pinned, even while a question waits on them in Chat", () => {
     for (const id of ["prj_morningbrief", "prj_recipescaler"]) {
       assert.isUndefined(stateOf(id).status.now)
       assert.deepStrictEqual(noteOf(stateOf(id), mockNow), { _tag: "None" })
     }
+    assert.isTrue(stateOf("prj_recipescaler").messages.some(isOpenAsk))
   })
 
   it("something waiting on them: the first open ask, headed from its message, and the note is amber", () => {
