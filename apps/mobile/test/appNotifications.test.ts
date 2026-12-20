@@ -179,6 +179,6 @@ describe("an app's notifications through the client", () => {
 describe("the Status card's amber line for an app asking", () => {
   it("says the app asks, rather than that the project needs it", () => {
     const card = { ...Fx.morningBriefNotificationsCard, state: { _tag: "Open" as const } }
-    assert.strictEqual(askLine(card, Fx.liftLogStatus), "Morning Brief asks to notify you")
+    assert.strictEqual(askLine(card), "Morning Brief asks to notify you")
   })
 })

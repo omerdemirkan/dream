@@ -200,7 +200,7 @@ The agent's note (mocks/screens/status-directions/a-note.html, direction A): the
 place of the old Status card (`StatusCard.note`, `packages/domain/src/Note.ts`; drawn by `src/ui/Note.tsx` from
 `src/ui/noteView.ts`). Until the agent writes one, the app makes one from the card: its `now` sentence as the line
 (nothing pinned without one), small and plain unless the first question or access request waiting on them, or the
-workstreams' rows, go in it; it never shows the milestones, and doesn't say the agent wrote it. Each of the mock's nine
+workstreams' rows, go in it; it doesn't say the agent wrote it. Each of the mock's nine
 states puts its note on a sample project, as Dream would send it (`now` and Home's line follow the note's line):
 `note-interview` (Recipe Scaler pins nothing), `note-exploring` (Cabin's three prototypes and an ask for
 `msg_cabinpick`), `note-building` (Lift Log: a paragraph, the Health import recording and a plan),

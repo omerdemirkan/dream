@@ -35,8 +35,8 @@ export const dayLabel = (dt: DateTime.Utc, now: DateTime.Utc, timeZone?: string)
 export const sameDay = (a: DateTime.Utc, b: DateTime.Utc, timeZone?: string) =>
   dayKey(a, timeZone) === dayKey(b, timeZone)
 
-/** Milestone dates: "Today", "Oct 14", or for what's ahead "Tomorrow, 7:00". */
-export const milestoneDate = (dt: DateTime.Utc, now: DateTime.Utc, timeZone?: string) => {
+/** A day: "Today", "Oct 14", or for what's ahead "Tomorrow, 7:00". */
+export const dayAndTime = (dt: DateTime.Utc, now: DateTime.Utc, timeZone?: string) => {
   const offset = dayOffset(dt, now, timeZone)
   if (offset === 0) return DateTime.isGreaterThan(dt, now) ? `Today, ${clock(dt, timeZone)}` : "Today"
   if (offset === 1) return `Tomorrow, ${clock(dt, timeZone)}`

@@ -18,7 +18,7 @@ import {
   type UsageLimitReached
 } from "@dream/domain"
 import { DateTime } from "effect"
-import { milestoneDate, sameDay, timeLabel } from "../data/format.ts"
+import { dayAndTime, sameDay, timeLabel } from "../data/format.ts"
 import { aheadLabel } from "../data/presence.ts"
 import type { ProjectState } from "../data/projectState.ts"
 import { needsThem } from "./asks.ts"
@@ -118,7 +118,7 @@ export const whenLabel = (at: DateTime.Utc, now: DateTime.Utc, timeZone?: string
     const rest = minutes % 60
     return rest === 0 ? `In ${hours} hr` : `In ${hours} hr ${rest} min`
   }
-  return milestoneDate(at, now, timeZone)
+  return dayAndTime(at, now, timeZone)
 }
 
 const planName = (harness: Harness) => (harness === "codex" ? "ChatGPT" : "Claude")
@@ -230,8 +230,8 @@ const askBlock = (message: AskMessage): NoteBlockView => ({
 })
 
 /**
- * The note for a project whose agent hasn't written one, from what its card already says, so nothing above Chat is
- * the old card's milestone track: the card's `now` as the line (nothing pinned without one), and opened, only what
+ * The note for a project whose agent hasn't written one, from what its card already says: the card's `now` as the
+ * line (nothing pinned without one, even while a question waits on them, since Chat shows it), and opened, only what
  * maps honestly onto a note: a row per workstream while two or more are active, and the first question or access
  * request waiting on them (one no waiting row already stands for). Small and plain when that's all there is and
  * the line fits one line. It carries no "I wrote this", since the agent didn't.

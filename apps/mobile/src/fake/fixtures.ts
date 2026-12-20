@@ -337,29 +337,7 @@ const briefStatus: StatusCard = {
   phase: "live",
   phaseSince: at("2026-10-22T15:00:00Z"),
   media: [media.digest],
-  milestones: [
-    {
-      title: "Next run",
-      state: "upcoming",
-      date: at("2026-11-05T15:00:00Z"),
-      needs: [{ what: "Your Telegram bot token", messageId: telegramKey.id }]
-    },
-    {
-      title: "Sent today’s digest at 7:00",
-      state: "done",
-      date: at("2026-11-04T15:00:00Z"),
-      detail: "11 newsletters, 4 min read.",
-      needs: []
-    },
-    {
-      title: "Fixed on its own",
-      state: "done",
-      date: at("2026-11-04T14:12:00Z"),
-      detail: "Substack changed its layout; an alert woke me at 6:12 and the parser was updated before 7.",
-      needs: []
-    },
-    { title: "Earlier this week", state: "done", detail: "3 digests, all on time", needs: [] }
-  ],
+  milestones: [],
   updatedAt: at("2026-11-04T15:02:00Z")
 }
 
@@ -368,20 +346,7 @@ const cabinStatus: StatusCard = {
   phaseSince: at("2026-11-02T18:00:00Z"),
   now: "Three prototypes are ready for your reaction.",
   media: [media.calendarFirst, media.requestsFirst, media.rotation],
-  milestones: [
-    {
-      title: "Prototypes",
-      state: "current",
-      needs: [
-        { what: "Your pick of the three", messageId: cabinPick.id },
-        { what: "A rule for double-booked weekends", messageId: cabinRule.id },
-        { what: "Google Calendar", messageId: calendarAccess.id }
-      ]
-    },
-    { title: "Calendar", state: "upcoming", needs: [] },
-    { title: "Requests", state: "upcoming", needs: [] },
-    { title: "On the web", state: "upcoming", needs: [] }
-  ],
+  milestones: [],
   updatedAt: at("2026-11-04T19:30:00Z")
 }
 
@@ -484,7 +449,6 @@ export const liveActivitySamples: Record<
       title: "Building progress charts",
       detail: "Squat, bench and deadlift",
       next: "Rest timer",
-      step: { current: 3, total: 5 },
       badge: "Day 3"
     }
   },
