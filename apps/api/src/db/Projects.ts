@@ -30,6 +30,8 @@ import { SqlClient } from "effect/sql"
 import { randomToken } from "../lib/Ids.ts"
 import { decodeFirst, decodeRows, encodeJson, exec, IsoDate, JsonColumn, nowIso, orNull } from "./Sql.ts"
 
+// The table's progress_done and progress_total (0001) are left over from the milestone bar on Home, which is gone
+// (December 2026): nothing reads or writes them.
 const ProjectRow = Schema.Struct({
   id: ProjectId,
   owner_id: UserId,
@@ -47,8 +49,6 @@ const ProjectRow = Schema.Struct({
   public_url: Schema.String,
   published_port: Schema.NullOr(Schema.Int),
   sandbox_id: Schema.NullOr(Schema.String),
-  progress_done: Schema.NullOr(Schema.Int),
-  progress_total: Schema.NullOr(Schema.Int),
   paused_until: Schema.NullOr(IsoDate),
   open_asks: Schema.Int,
   /** Missing until migration 0007 ran; null until the project's DO first projects it. */
@@ -85,9 +85,6 @@ const toProject = (row: ProjectRow): Project => ({
 const toSummary = (row: ProjectRow): ProjectSummary => ({
   project: toProject(row),
   openAsks: row.open_asks,
-  ...(row.progress_total === null || row.progress_total === 0
-    ? {}
-    : { progress: { done: row.progress_done ?? 0, total: row.progress_total } }),
   ...(row.paused_until === null ? {} : { pausedUntil: row.paused_until }),
   ...(row.paused_until === null || row.paused_by_json == null ? {} : { pausedBy: row.paused_by_json }),
   ...(row.activity_json == null ? {} : { activity: row.activity_json })
@@ -97,7 +94,6 @@ const toSummary = (row: ProjectRow): ProjectSummary => ({
 export interface ProjectProjection {
   readonly project: Project
   readonly sandboxId?: string | undefined
-  readonly progress?: { readonly done: number; readonly total: number } | undefined
   readonly pausedUntil?: DateTime.Utc | undefined
   readonly pausedBy?: UsageLimitReached | undefined
   /** Absent when neither limit is set. */
@@ -401,8 +397,6 @@ export class Projects extends Context.Service<
             headline: orNull(p.headline),
             published_port: orNull(p.publishedPort),
             sandbox_id: orNull(projection.sandboxId),
-            progress_done: projection.progress?.done ?? null,
-            progress_total: projection.progress?.total ?? null,
             paused_until: projection.pausedUntil === undefined ? null : DateTime.formatIso(projection.pausedUntil),
             paused_by_json:
               projection.pausedUntil === undefined || projection.pausedBy === undefined
