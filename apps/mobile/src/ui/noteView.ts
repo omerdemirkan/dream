@@ -141,11 +141,12 @@ export const pauseText = (
 export const subtitleSize = 13
 
 /**
- * How wide the subtitle is on a 6.3" iPhone (402 pt): the header's row less Back, the tile, the usage ring and the
- * chevron beside the subtitle, about 157 pt, and 50 less with the bell beside the ring. Estimates run a little wide
+ * How wide the subtitle is on a 6.3" iPhone (402 pt): the header's row less Back, the usage ring and the chevron
+ * beside the subtitle, about 207 pt, and 50 less with the bell beside the ring. The project's icon isn't in the
+ * header, which leaves the line this room. Estimates run a little wide
  * (`fitLine`), so a line this says is cut may just fit, and opens to show only itself; never the other way round.
  */
-export const subtitleRoom = { plain: 157, bell: 107 } as const
+export const subtitleRoom = { plain: 207, bell: 157 } as const
 
 /** Whether a note has more to show opened than the header's subtitle does (`opens`). */
 const opensOf = (

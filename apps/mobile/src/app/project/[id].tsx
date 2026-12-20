@@ -30,7 +30,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Keyboard, Pressable, Text, type TextInputInstance, View } from "react-native"
 import { KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { dotOf, headerLine, presenceOf } from "../../data/presence.ts"
+import { headerLine, presenceOf } from "../../data/presence.ts"
 import type { ProjectState } from "../../data/projectState.ts"
 import { draftKey } from "../../data/Replies.ts"
 import { useViewingProject } from "../../platform/viewing.ts"
@@ -66,7 +66,7 @@ import { NoteSheet } from "../../ui/NoteSheet.tsx"
 import { noteOf, type Subtitle, subtitleOf, subtitleRoom, subtitleSize } from "../../ui/noteView.ts"
 import { useOpenOptions } from "../../ui/Options.tsx"
 import { hideKeyboard, IconButton } from "../../ui/kit.tsx"
-import { PresenceTile, StateLineText, useTickingNow } from "../../ui/Presence.tsx"
+import { StateLineText, useTickingNow } from "../../ui/Presence.tsx"
 import { labelsOf } from "../../ui/workstreamRows.ts"
 import { UsageBadge } from "../../ui/Usage.tsx"
 import { UsageSheet, type UsageSheetStart } from "../../ui/UsageSheet.tsx"
@@ -492,7 +492,7 @@ const pausedByLimit = (state: ProjectState | undefined, summary: ProjectSummary 
 }
 
 /**
- * The tile with its presence dot, the title, and one line under it (`subtitleOf`): the agent's note's line, else
+ * The title and one line under it (`subtitleOf`): the agent's note's line, else
  * Dream's state line, from the live state, else Home's row until the snapshot arrives. Its own component, so the
  * elapsed time ticking each second redraws only this.
  */
@@ -551,7 +551,6 @@ function Identity(props: {
   const opens = subtitle?._tag === "Note" && subtitle.opens
   return (
     <>
-      <PresenceTile icon={project?.icon} size="md" dot={dotOf(presence)} />
       {opens ? (
         <Pressable
           accessibilityRole="button"
@@ -604,6 +603,6 @@ function SubtitleText(props: { readonly subtitle: Subtitle; readonly opens: bool
 }
 
 /** The header title's size: 20 pt, or 17 pt for a name longer than about what fits at 20 beside the ring. */
-const titleSize = (title: string | undefined) => ([...(title ?? "")].length > 18 ? 17 : 20)
+const titleSize = (title: string | undefined) => ([...(title ?? "")].length > 24 ? 17 : 20)
 
 const needsThem = (m: Message) => m._tag !== "Text" && m.state._tag === "Open" && !(m._tag === "Access" && m.when)
