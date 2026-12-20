@@ -66,7 +66,7 @@ export function NoteLine(props: { readonly note: Shown }) {
         >
           {note.line}
         </Text>
-        <Chevron size={12} />
+        {note.opens ? <Chevron size={12} /> : null}
       </View>
     )
   return (
@@ -87,9 +87,11 @@ export function NoteLine(props: { readonly note: Shown }) {
       >
         {foldedText(note)}
       </Text>
-      <View style={{ marginTop: 5 }}>
-        <Chevron />
-      </View>
+      {note.opens ? (
+        <View style={{ marginTop: 5 }}>
+          <Chevron />
+        </View>
+      ) : null}
     </View>
   )
 }
@@ -103,7 +105,7 @@ export function NoteFolded(props: { readonly note: Shown; readonly working: bool
       <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, letterSpacing: -0.15, color: color.t1 }}>
         {foldedText(note)}
       </Text>
-      <Chevron />
+      {note.opens ? <Chevron /> : null}
     </View>
   )
 }

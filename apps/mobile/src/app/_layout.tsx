@@ -5,7 +5,7 @@
 import { RegistryProvider, useAtomValue } from "@effect/atom-react"
 import { Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Stack } from "expo-router"
+import { DarkTheme, Stack, ThemeProvider } from "expo-router"
 import * as SplashScreen from "expo-splash-screen"
 import { StatusBar } from "expo-status-bar"
 import { useEffect } from "react"
@@ -32,6 +32,15 @@ import { UpdatesHost } from "../ui/UpdatesHost.tsx"
 installErrorReporting({ apiUrl: appConfig.backend === "live" ? appConfig.apiUrl : undefined })
 void SplashScreen.preventAutoHideAsync()
 
+/**
+ * The navigator's own colors. The stack paints its native container with the theme's background, which shows at the
+ * rounded top corners of a screen while it slides in or out; the default theme's is light gray.
+ */
+const navigationTheme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: color.bg, card: color.bg, border: color.line }
+}
+
 export default function RootLayout() {
   return (
     <RegistryProvider>
@@ -39,7 +48,9 @@ export default function RootLayout() {
         <SafeAreaProvider>
           <KeyboardProvider>
             <StatusBar style="light" />
-            <Shell />
+            <ThemeProvider value={navigationTheme}>
+              <Shell />
+            </ThemeProvider>
           </KeyboardProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>
