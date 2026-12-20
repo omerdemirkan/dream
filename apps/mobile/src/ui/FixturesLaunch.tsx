@@ -3,7 +3,7 @@
  * every state can be reached in the Simulator without tapping:
  *
  *   xcrun simctl launch --terminate-running-process booted build.omer.dream \
- *     -dreamScenario signed-in,cabin-resolved -dreamRoute "/project/prj_cabin?tab=chat"
+ *     -dreamScenario signed-in,cabin-resolved -dreamRoute "/project/prj_cabin"
  */
 import { type Href, useRouter } from "expo-router"
 import { useEffect, useRef } from "react"

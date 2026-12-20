@@ -141,7 +141,7 @@ export const aheadLabel = (dt: DateTime.Utc, now: DateTime.Utc, timeZone?: strin
 export const pastLabel = (dt: DateTime.Utc, now: DateTime.Utc, timeZone?: string) =>
   sameDay(dt, now, timeZone) ? timeLabel(dt, timeZone) : `${weekday(dt, timeZone)} ${timeLabel(dt, timeZone)}`
 
-const planName = (harness: Harness) => (harness === "codex" ? "ChatGPT" : "Claude")
+export const planName = (harness: Harness) => (harness === "codex" ? "ChatGPT" : "Claude")
 
 /**
  * One state line: `lead`, then `· rest`. `strong` leads are bold and white (the agent is doing something), `need`

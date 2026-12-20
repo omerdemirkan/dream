@@ -93,18 +93,18 @@ describe("renderTurnPrompt", () => {
     assert.strictEqual(renderProjectName({ title: "Lift Log", by: "agent" }), "")
   })
 
-  it("says what's above Chat while the agent hasn't written a note, and nothing once it has", () => {
+  it("says what's under the project's name while the agent hasn't written a note, and nothing once it has", () => {
     const [message] = Fixtures.events
     const now = at("2026-12-19T12:00:00Z")
     const note = { _tag: "Unwritten", now: "Daily at 4:30 AM; today's is out" } as const
     const prompt = renderTurnPrompt({ events: [message!], now, note })
     assert.include(
       prompt,
-      "You haven't written a note yet, so above their Chat they see only your `dream status --now` sentence, \"Daily at 4:30 AM; today's is out\". A note (`dream note`) is where you tell them where things stand, in your words.\n\nWhat woke you:"
+      "You haven't written a note yet, so under the project's name they see your `dream status --now` sentence, \"Daily at 4:30 AM; today's is out\". A note (`dream note`) is where you tell them where things stand, in your words.\n\nWhat woke you:"
     )
     assert.strictEqual(
       renderNotePresence({ _tag: "Unwritten" }),
-      "You haven't written a note yet, so nothing is pinned above their Chat. A note (`dream note`) is where you tell them where things stand, in your words."
+      "You haven't written a note yet, so the line under the project's name is Dream's own. A note (`dream note`) is where you tell them where things stand, in your words."
     )
     assert.include(renderNotePresence({ _tag: "Unwritten", now: "Charts are in." }), '"Charts are in." A note')
     assert.strictEqual(renderNotePresence({ _tag: "Written" }), "")

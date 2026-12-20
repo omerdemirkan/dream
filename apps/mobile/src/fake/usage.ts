@@ -180,7 +180,7 @@ export const connectionUsageOf = (world: UsageWorld, base: UsageSnapshot, now: D
         observedAt: now
       }
 
-/** The usage sheet for one project (`GetProjectUsage`). */
+/** What one project used, for its settings sheet (`GetProjectUsage`). */
 export const usageOf = (
   world: UsageWorld,
   projectId: ProjectId,

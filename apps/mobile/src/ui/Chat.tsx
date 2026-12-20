@@ -131,7 +131,7 @@ export function AskRow(props: {
   )
 }
 
-/** The workstream a message belongs to, small above it, while the card shows a row per workstream. */
+/** The workstream a message belongs to, small above it, while two or more are active. */
 function WorkstreamLabel(props: { readonly title: string; readonly mine: boolean }) {
   return (
     <View
@@ -402,10 +402,8 @@ export function ChatTab(props: {
   readonly keyboardOffset: number
   /** Told when they scroll back through history (`true`) and when they're back near the latest (`false`). */
   readonly onAway?: (away: boolean) => void
-  /** Each workstream's title, while the card shows rows; then messages carry their workstream's label. */
+  /** Each workstream's title, while two or more are active; then messages carry their workstream's label. */
   readonly labels?: ReadonlyMap<WorkstreamId, string> | undefined
-  /** The workstream they're writing to: the other messages dim. */
-  readonly scope?: WorkstreamId | undefined
 }) {
   const { state } = props
   const projectId = state.project.id
@@ -540,16 +538,12 @@ export function ChatTab(props: {
     if (item._tag === "Echo") {
       const rootId = item.reply.replyTo
       rows.push(
-        <View
+        <ReplyEcho
           key={message.id}
-          style={props.scope !== undefined && message.workstream !== props.scope ? { opacity: 0.32 } : undefined}
-        >
-          <ReplyEcho
-            reply={item.reply}
-            root={item.root}
-            onPress={() => rootId !== undefined && openThread(rootId, item.reply.id)}
-          />
-        </View>
+          reply={item.reply}
+          root={item.root}
+          onPress={() => rootId !== undefined && openThread(rootId, item.reply.id)}
+        />
       )
       continue
     }
@@ -565,7 +559,6 @@ export function ChatTab(props: {
           positions.current.set(message.id, { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height })
           checkSeen()
         }}
-        style={props.scope !== undefined && workstream !== props.scope ? { opacity: 0.32 } : undefined}
       >
         {label === undefined ? null : <WorkstreamLabel title={label} mine={mine} />}
         <Holdable message={message} onReply={() => openThread(message.id)}>

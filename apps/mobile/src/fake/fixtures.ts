@@ -844,15 +844,13 @@ export const liftThreads = (projectId: Project["id"], after: DateTime.Utc): Read
 // The agent's note (scenarios `note-<state>`)
 // ---------------------------------------------------------------------------
 
-/** One of the mock's note states (`Fx.noteScenes`) at `now`, with Cabin's ask on this world's pick question. */
+/** One of the note's states (`Fx.noteScenes`) at `now`. */
 export const noteScene = (state: Fx.NoteState | `note-${Fx.NoteState}`, now: DateTime.Utc): Fx.NoteScene =>
-  Fx.noteScenes(now, { cabinPick: cabinPick.id })[
-    Fx.NoteStates.find((s) => state === s || state === `note-${s}`) ?? "interview"
-  ]
+  Fx.noteScenes(now)[Fx.NoteStates.find((s) => state === s || state === `note-${s}`) ?? "interview"]
 
 /**
  * A project's card and Home row with `scene`'s note, as the ProjectDO leaves them after `dream note`: `now` and the
- * headline follow the note's line (and go when it pins nothing), and the scene's phase and pause apply.
+ * headline follow the note's line (and go when it pins nothing), and the scene's pause applies.
  */
 export const withNote = (
   record: { readonly project: Project; readonly status: StatusCard },
@@ -866,7 +864,6 @@ export const withNote = (
     status: {
       ...status,
       ...(line === undefined ? {} : { now: line }),
-      ...(scene.phase === undefined ? {} : { phase: scene.phase, phaseSince: now }),
       ...(scene.pausedUntil === undefined ? {} : { pausedUntil: scene.pausedUntil }),
       note: scene.note,
       updatedAt: now
@@ -874,7 +871,6 @@ export const withNote = (
     project: {
       ...project,
       ...(line === undefined ? {} : { headline: line }),
-      ...(scene.phase === undefined ? {} : { phase: scene.phase }),
       updatedAt: now
     }
   }

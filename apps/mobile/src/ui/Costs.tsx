@@ -1,6 +1,6 @@
 /**
  * What Dream pays to run their projects (docs/metering.md, "In the app"): the pieces of Dream usage's page
- * (`app/costs`), which Settings' Dream usage row opens, and the lines under the usage sheet's sentence about it.
+ * (`app/costs`), which Settings' Dream usage row opens, and each project's (`app/costs/[id].tsx`).
  * Dollars, never the plan's percentages, and drawn so the two don't read as one: no rings or window bars. What it
  * says comes from `data/costs.ts`.
  */
@@ -184,7 +184,7 @@ export function DayChart(props: { readonly days: ReadonlyArray<DayBar> }) {
 // Shares: projects, or people for an operator
 // ---------------------------------------------------------------------------
 
-/** A project's (or person's) part of the month, whole name over a bar; a project opens its usage sheet. */
+/** A project's (or person's) part of the month, whole name over a bar; a project opens what Dream paid for it. */
 export function ShareCostRow(props: {
   readonly row: ShareView
   readonly onPress?: (() => void) | undefined

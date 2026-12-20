@@ -1,6 +1,6 @@
 /**
- * How what Dream pays to run their projects reads on screen (`packages/domain/src/Costs.ts`): a section of a
- * project's usage sheet, a tile in Settings, and the full-screen detail it opens. Never mixed with the plan's
+ * How what Dream pays to run their projects reads on screen (`packages/domain/src/Costs.ts`): a tile in Settings,
+ * the full-screen detail it opens, and each project's own page from there. Never mixed with the plan's
  * percentages in `usage.ts`: these are dollars Dream pays. Only Dream's lines (`payer: "dream"`) show; anything
  * else is left out. Pure, so it's tested in Node. Amounts are estimates at list prices.
  */
@@ -117,16 +117,14 @@ const lineRows = (period: CostPeriod): ReadonlyArray<CostRowView> => {
 const lastMonthLabel = (last: CostPeriod) => (last.usd > 0 ? `${dollars(last.usd)} in ${monthName(last)}` : undefined)
 
 // ---------------------------------------------------------------------------
-// A project's usage sheet
+// A project's page
 // ---------------------------------------------------------------------------
 
 /**
- * What Dream paid for the project this month: the usage sheet's Dream usage row ("November so far", "$10.01"),
- * and the page it opens, with the total, last month beside it, and a line per thing it paid for.
+ * What Dream paid for the project this month (`app/costs/[id].tsx`, from its row on Dream usage): the total, last
+ * month beside it, and a line per thing it paid for.
  */
 export interface ProjectCostsPage {
-  /** "November so far", the row's title. */
-  readonly title: string
   readonly total: string
   /** "$34.80 in October" */
   readonly lastMonth?: string
@@ -136,14 +134,13 @@ export interface ProjectCostsPage {
   readonly rows: ReadonlyArray<CostRowView>
 }
 
-/** Absent when the project has cost nothing this month or last (a project just started), so the sheet stays short. */
+/** Absent when the project has cost nothing this month or last (a project just started). */
 export const projectCostsPage = (costs: ProjectCosts): ProjectCostsPage | undefined => {
   const { month, lastMonth } = costs
   const rows = lineRows(month)
   if (rows.length === 0 && lastMonth.usd <= 0) return undefined
   const last = lastMonthLabel(lastMonth)
   return {
-    title: `${monthName(month)} so far`,
     total: dollars(month.usd),
     ...(last ? { lastMonth: last } : {}),
     about:

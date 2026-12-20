@@ -20,9 +20,9 @@ import type {
 } from "./Ids.ts"
 import type { AppLink } from "./Links.ts"
 import type { MediaRef } from "./Media.ts"
-import type { NoteBlock, StatusNote } from "./Note.ts"
+import type { StatusNote } from "./Note.ts"
 import type { AccessMessage, Message, QuestionMessage, TextMessage } from "./Message.ts"
-import type { Project, ProjectPhase } from "./Project.ts"
+import type { Project } from "./Project.ts"
 import type { StatusCard } from "./Status.ts"
 import type { AccountUsage, ProjectUsage, UsageSnapshot } from "./Usage.ts"
 import type { User } from "./User.ts"
@@ -564,228 +564,43 @@ export const events: ReadonlyArray<AgentEvent> = [
 ]
 
 // ---------------------------------------------------------------------------
-// The agent's note (mocks/screens/status-directions/a-note.html, its nine states)
+// The agent's note: the line under the project's name
 // ---------------------------------------------------------------------------
 
-/** The mock's nine states of the note; `note-<state>` is each one's fixtures scenario in the app. */
-export const NoteStates = [
-  "interview",
-  "exploring",
-  "building",
-  "building-needs",
-  "paused",
-  "live-quiet",
-  "live-fixed",
-  "shipped-tweak",
-  "workstreams"
-] as const
+/** A few moments of a project's note; `note-<state>` is each one's fixtures scenario in the app. */
+export const NoteStates = ["interview", "exploring", "building", "paused", "live-quiet"] as const
 export type NoteState = (typeof NoteStates)[number]
 
 /** One state: the sample project it's shown on, the note, and what else on its card goes with it. */
 export interface NoteScene {
   readonly projectId: ProjectId
   readonly note: StatusNote
-  /** The card's phase, when the state moves it (Cabin, months after launch). */
-  readonly phase?: ProjectPhase
   /** While a usage limit holds the project: until when (`StatusCard.pausedUntil`). */
   readonly pausedUntil?: DateTime.Utc
-  /** Lift Log runs several workstreams (the app's `workstreams-waiting` sample) for the `Workstreams` block. */
-  readonly workstreams?: true
 }
-
-/** Today's digest, as sent at 7:00 (bundled with the app's fixtures as `med_digest`). */
-export const digestImage: MediaRef = {
-  id: "med_digest" as MediaId,
-  kind: "image",
-  contentType: "image/png",
-  sizeBytes: 180_000,
-  width: 600,
-  height: 652,
-  caption: "Today’s digest"
-}
-
-/** The three prototypes' first screens, from Cabin's question (`cabinDirections`). */
-const prototypes = (cabinDirections.previews ?? []).flatMap((preview) => preview.media.slice(0, 1))
 
 /**
- * The note in each of the mock's states, written `now` (the app's fixtures pass the time the world is set to).
- * `cabinPick` is the question Cabin's ask stands for; the app's fake world has its own. Every line fits the card
- * (`noteLineOnCard`) and every note passes `noteProblems`, which `note.test.ts` checks.
+ * The note in each state, written `now` (the app's fixtures pass the time the world is set to). Every note passes
+ * `noteProblems`, which `note.test.ts` checks.
  */
-export const noteScenes = (
-  now: DateTime.Utc,
-  options: { readonly cabinPick?: MessageId } = {}
-): Record<NoteState, NoteScene> => {
+export const noteScenes = (now: DateTime.Utc): Record<NoteState, NoteScene> => {
   const ago = (minutes: number) => DateTime.subtract(now, { minutes })
-  const ahead = (minutes: number) => DateTime.add(now, { minutes })
-  const prose = (text: string): NoteBlock => ({ _tag: "Prose", text })
-  const liftPlan = (last?: string): NoteBlock => ({
-    _tag: "Plan",
-    steps: [
-      { title: "Prototype", state: "done" },
-      { title: "Health import", state: "done" },
-      { title: "Progress charts", state: "current" },
-      { title: "Rest timer, with its own Live Activity", state: "upcoming" },
-      { title: "On your phone, through TestFlight", state: "upcoming", ...(last === undefined ? {} : { detail: last }) }
-    ]
-  })
+  const line = (text: string, minutes: number): StatusNote => ({ line: text, blocks: [], writtenAt: ago(minutes) })
   return {
     interview: { projectId: ids.recipe, note: { blocks: [], writtenAt: ago(1) } },
     exploring: {
       projectId: ids.cabin,
-      note: {
-        line: "Three rough takes on the booking site are ready. I’d like your gut reaction.",
-        blocks: [
-          prose(
-            "Before I build the real thing, I made three throwaway versions that each put something different first. They’re rough on purpose."
-          ),
-          {
-            _tag: "Media",
-            items: prototypes.map((media, i) => ({
-              media,
-              title: cabinDirections.options[i] ?? media.caption ?? "",
-              caption: [
-                "The month is the page; tap a weekend to claim it.",
-                "Relatives ask, and you see a queue.",
-                "Each branch of the family takes turns."
-              ][i]!
-            }))
-          },
-          {
-            _tag: "Ask",
-            messageId: options.cabinPick ?? cabinDirections.id,
-            text: "Pick one, or tell me what you like in each. Mixing them is fine."
-          }
-        ],
-        writtenAt: ago(12)
-      }
+      note: line("Three rough takes on the booking site are ready for your gut reaction.", 12)
     },
-    building: {
-      projectId: ids.lift,
-      note: {
-        line: "Building the progress charts for squat, bench and deadlift.",
-        blocks: [
-          prose(
-            "Apple Health import works in the simulator: 214 workouts came in from a sample export, and the charts are drawn from those."
-          ),
-          {
-            _tag: "Media",
-            items: [
-              {
-                media: healthImportRecording,
-                title: "Health import",
-                caption: "From a sample export, start to finish."
-              }
-            ]
-          },
-          liftPlan()
-        ],
-        writtenAt: ago(6)
-      }
-    },
-    "building-needs": {
-      projectId: ids.lift,
-      note: {
-        line: "Building the charts. Around Thursday I’ll need your Apple Developer account.",
-        blocks: [
-          prose("Health import works: 214 workouts from a sample export. The charts come next, then the rest timer."),
-          {
-            _tag: "Ask",
-            messageId: appleAccess.id,
-            text: "It’s how Lift Log gets onto your phone through TestFlight. Nothing waits on it before then; I’m building the charts and the rest timer in the meantime."
-          },
-          liftPlan("Needs your Apple Developer account")
-        ],
-        writtenAt: ago(6)
-      }
-    },
+    building: { projectId: ids.lift, note: line("Building the progress charts for squat, bench and deadlift.", 6) },
     paused: {
       projectId: ids.lift,
-      pausedUntil: ahead(70),
-      note: {
-        line: "Paused until your ChatGPT usage resets. I’ll pick up on my own.",
-        blocks: [
-          prose(
-            "I stopped partway through the progress charts. Squat is drawn; bench and deadlift come next, then the rest timer."
-          ),
-          { _tag: "When", text: "Back when the usage resets, in about an hour and ten minutes.", at: ahead(70) }
-        ],
-        writtenAt: ago(40)
-      }
+      pausedUntil: DateTime.add(now, { minutes: 70 }),
+      note: line("Squat’s chart is drawn; bench and deadlift come next.", 40)
     },
-    "live-quiet": {
-      projectId: ids.brief,
-      note: {
-        line: "Sent today’s digest at 7:00. Next one tomorrow.",
-        quiet: true,
-        blocks: [
-          prose("11 newsletters, about a 4 minute read. Nothing broke overnight and nothing needs you."),
-          {
-            _tag: "Link",
-            url: `${morningBrief.publicUrl}/today`,
-            title: "Today’s digest",
-            reason: "Worth a glance if a summary read oddly. Tell me and I’ll tune it."
-          },
-          { _tag: "When", text: "The next digest goes out tomorrow.", at: ahead(60 * 24 - 1) }
-        ],
-        writtenAt: ago(1)
-      }
-    },
-    "live-fixed": {
-      projectId: ids.brief,
-      note: {
-        line: "Substack changed its layout overnight. I fixed the parser before the 7:00 digest.",
-        blocks: [
-          prose(
-            "An alert woke me at 6:12: three Substack newsletters came back empty. Their page layout had changed, so I updated the parser, reran the night’s batch, and the digest went out on time with all 11."
-          ),
-          {
-            _tag: "Media",
-            items: [
-              { media: digestImage, title: "After the fix", caption: "All 11 newsletters made it into today’s digest." }
-            ]
-          },
-          prose("Nothing is asked of you. I’m telling you because it’s the first time something has broken."),
-          {
-            _tag: "Link",
-            url: `${morningBrief.publicUrl}/runs`,
-            title: "Last night’s runs",
-            reason: "Only if you’re curious how I keep an eye on it."
-          }
-        ],
-        writtenAt: ago(3)
-      }
-    },
-    "shipped-tweak": {
-      projectId: ids.cabin,
-      phase: "live",
-      note: {
-        line: "Making the calendar start on Monday, as you asked.",
-        blocks: [
-          prose(
-            "A small change: the grid, the week labels, and the weekend highlight. I’ll check it on a phone-sized screen, then publish. A few minutes."
-          ),
-          {
-            _tag: "Link",
-            url: cabin.publicUrl,
-            title: "Cabin",
-            reason: "It still starts on Sunday until I publish. I’ll say so here when it has switched."
-          }
-        ],
-        writtenAt: ago(0)
-      }
-    },
-    workstreams: {
-      projectId: ids.lift,
-      workstreams: true,
-      note: {
-        line: "Two things are moving, and the rest timer waits on one question.",
-        blocks: [{ _tag: "Workstreams" }],
-        writtenAt: ago(3)
-      }
-    }
+    "live-quiet": { projectId: ids.brief, note: line("Sent today’s digest at 7:00. Next one tomorrow.", 1) }
   }
 }
 
-/** The nine notes at the mock's time. */
+/** The notes at the mock's time. */
 export const notes: Record<NoteState, NoteScene> = noteScenes(at("2026-11-04T22:12:00Z"))

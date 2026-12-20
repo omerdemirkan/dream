@@ -2,9 +2,9 @@
  * Advanced: a project's starting settings, behind a round button beside Send on the new-idea screen. The sheet holds
  * the plan (only with more than one connected), the agent's model and reasoning effort, and the two usage limits;
  * left alone, the project starts as it always has. What it says comes from `data/advanced.ts`. Its pieces
- * (`AgentPicker`, `Segmented`) are also the usage sheet's Adjust page, where a project's model and effort can be
+ * (`AgentPicker`, `Segmented`) are also the settings sheet's Agent page, where a project's model and effort can be
  * changed later and someone with more than one plan can move the project to another (`useAgentChoice`,
- * `usePlanMove`). The sheet is drawn like the usage sheet.
+ * `usePlanMove`). The sheet is drawn like the project's settings sheet.
  */
 import type { ModelProvider, Project, ProjectId, ReasoningEffort, UsageLimits } from "@dream/domain"
 import { agentChoice, agentOf, ReasoningEfforts } from "@dream/domain"
@@ -189,7 +189,7 @@ export function AgentPicker(props: {
   readonly effort: ReasoningEffort
   readonly onModel: (model: string) => void
   readonly onEffort: (effort: ReasoningEffort) => void
-  /** The usage sheet draws its own heading. */
+  /** The settings sheet draws its own heading. */
   readonly heading?: boolean
 }) {
   return (
@@ -328,7 +328,7 @@ export function Segmented<A extends string>(props: {
 }
 
 /**
- * The project's model and effort, for the usage sheet's Adjust page. A change is saved at once and takes effect from
+ * The project's model and effort, for the settings sheet's Agent page. A change is saved at once and takes effect from
  * the agent's next turn, in the same conversation; what they chose shows at once, ahead of the project record.
  */
 export function useAgentChoice(project: Pick<Project, "id" | "harness" | "agentModel" | "agentEffort">) {

@@ -1028,7 +1028,7 @@ const status = Command.make(
     icon: lineFlag("icon", "SF Symbol name for the project tile, e.g. dumbbell."),
     now: lineFlag(
       "now",
-      "One sentence on what you're doing now, best kept to one line on the card above their Chat (about 35 characters); it shows up to two, then cuts. Large when they open it, and under the project's name on Home."
+      "One sentence on what you're doing now: the line under the project's name, in the project and on Home, until you write a note (`dream note`), whose line takes its place. One short line shows whole."
     ),
     justDid: lineFlag("just-did", "No longer shown in the app; kept so older scripts still run."),
     next: lineFlag("next", "No longer shown in the app; kept so older scripts still run."),
@@ -1085,31 +1085,27 @@ const noteCommand = Command.make(
   {
     line: Argument.String("line").pipe(
       Argument.withDescription(
-        "The line pinned above their Chat, in your words: two short lines at most, one with --quiet. On its own it's the whole note; Home shows it under the project's name too."
+        `The line under the project's name, in the project and on Home: where things stand, in your words. One short line shows whole (about 40 characters); Dream takes up to ${NoteLimits.lineChars}.`
       ),
       Argument.optional
     ),
     file: Flag.String("file").pipe(
       Flag.withDescription(
-        `The whole note as JSON, from a file or "-" for stdin, replacing the one pinned: ${NoteFile.noteFileShape}. Use only the blocks the moment needs, in the order they read; at most ${NoteLimits.blocks}, one ask, ${NoteLimits.links} links. A plan only when there's a real order of steps. Every link carries its reason. An ask points at your open question or access request and goes away once it's answered.`
+        `The note as JSON, from a file or "-" for stdin, in the shape --json prints: ${NoteFile.noteFileShape}.`
       ),
       Flag.optional
     ),
-    quiet: Flag.Boolean("quiet").pipe(
-      Flag.withDescription(
-        "All is well and nothing is asked of them: the line shows small and plain on one line, with no card around it. Opened, the note is as any other."
-      ),
-      Flag.withDefault(false)
-    ),
+    // The quiet style is gone (December 2026). Hidden, and ignored with a note, so a script that still passes it runs.
+    quiet: Flag.Boolean("quiet").pipe(Flag.withHidden, Flag.withDefault(false)),
     nothing: Flag.Boolean("nothing").pipe(
       Flag.withDescription(
-        "Pin nothing above their Chat, for a moment when nothing is worth pinning (the newest thing in Chat says it). Home then shows the project's phase."
+        "Pin no line of yours: Dream's own word on where things stand (working, done for now, when it wakes) shows under the project's name instead."
       ),
       Flag.withDefault(false)
     ),
     clear: Flag.Boolean("clear").pipe(
       Flag.withDescription(
-        "Remove the note altogether, so their app goes back to the Status card (`dream status`). To show nothing, use --nothing."
+        "Remove the note altogether, so your `dream status --now` sentence shows under the project's name instead."
       ),
       Flag.withDefault(false)
     ),
@@ -1121,23 +1117,20 @@ const noteCommand = Command.make(
   (input) =>
     Effect.gen(function* () {
       const dream = yield* Dream
-      const at = yield* now
       const line = Option.getOrUndefined(input.line)
       const file = Option.getOrUndefined(input.file)
       const chosen = [line !== undefined || file !== undefined, input.nothing, input.clear].filter(Boolean).length
       if (chosen > 1) return yield* fail("Give one of: a line, --file, --nothing or --clear.")
       if (line !== undefined && file !== undefined)
         return yield* fail('Give the line or --file, not both: put the line in the file as "line".')
-      if (input.quiet && line === undefined && file === undefined)
-        return yield* fail(
-          '--quiet goes with a line: `dream note "Sent today\'s digest at 7:00. Next one tomorrow." --quiet`.'
-        )
 
+      const ignored: Array<string> = input.quiet ? ["--quiet"] : []
       let note: NoteInput | null | undefined
       if (input.clear) note = null
       else if (input.nothing) note = {}
-      else if (line !== undefined) note = { line, ...(input.quiet ? { quiet: true } : {}) }
+      else if (line !== undefined) note = { line }
       else if (file !== undefined) {
+        const source = file === "-" ? "stdin" : file
         const text =
           file === "-"
             ? yield* readStdin
@@ -1150,20 +1143,22 @@ const noteCommand = Command.make(
             (cause) =>
               new CliError.UserError({
                 cause,
-                userMessage: `Couldn't read the note from ${file === "-" ? "stdin" : file}: ${cause.message}\nThe shape: ${NoteFile.noteFileShape}`
+                userMessage: `Couldn't read the note from ${source}: ${cause.message}\nThe shape: ${NoteFile.noteFileShape}`
               })
           )
         )
         const stray = NoteFile.strayKeys(text)
         if (stray.length > 0)
           return yield* fail(
-            `${file === "-" ? "stdin" : file} has ${stray.join(", ")}, which a note doesn't. Is it the whole card? The note is what \`dream note --json\` prints: line, quiet and blocks.`
+            `${source} has ${stray.join(", ")}, which a note doesn't. Is it the whole card? The note is what \`dream note --json\` prints.`
           )
-        const read = yield* fromResult(NoteFile.noteFromFile(parsed, at))
-        const uploaded = new Map<string, MediaId>()
-        for (const path of read.files) if (!uploaded.has(path)) uploaded.set(path, (yield* upload(path)).id)
-        const fromFile = read.note((source) => (source._tag === "File" ? uploaded.get(source.file)! : source.id))
-        note = input.quiet ? { ...fromFile, quiet: true } : fromFile
+        const left = NoteFile.leftOut(parsed)
+        if (parsed.line === undefined && left.includes('"blocks"'))
+          return yield* fail(
+            `${source} has blocks but no "line". Only the line shows now, under the project's name: put it in as "line".`
+          )
+        ignored.push(...left.map((key) => `${key} in ${source}`))
+        note = parsed.line === undefined ? {} : { line: parsed.line }
       }
 
       const card =
@@ -1172,15 +1167,15 @@ const noteCommand = Command.make(
         return yield* fail(
           "Nothing was pinned: this Dream's API predates notes. Until it has them, the Status card's --now sentence (`dream status`) is the line they see."
         )
-      yield* show(input.json, Schema.NullOr(StatusNote), card.note ?? null, Format.note(card, at))
+      const notice = ignored.length === 0 ? "" : `${Format.noteExtrasIgnored(ignored)}\n`
+      yield* show(input.json, Schema.NullOr(StatusNote), card.note ?? null, `${notice}${Format.note(card, yield* now)}`)
     })
 ).pipe(
   Command.withDescription(
-    "Show or replace the note pinned above their Chat: one line, and when they open it, the blocks you choose. It replaces the Status card in their app. With nothing, prints what's pinned."
+    "Show or replace your note: the line under the project's name, in the project and on Home. With nothing, prints it."
   ),
   Command.withExamples([
-    { command: 'dream note "Sent today\'s digest at 7:00. Next one tomorrow." --quiet' },
-    { command: "dream note --file note.json" },
+    { command: 'dream note "Sent today\'s digest at 7:00. Next one tomorrow."' },
     { command: "dream note --nothing" },
     { command: "dream note" }
   ])
@@ -2385,7 +2380,7 @@ const usage = Command.make("usage", { json }, (input) =>
 
 export const dream = Command.make("dream").pipe(
   Command.withDescription(
-    "Reach the person and Dream from this sandbox: messages, email, questions, access, notifications from your apps, the note pinned above their Chat, status, workstreams, wake-ups, relays, publishing, app links on their Home, a browser, a Mac, usage, this machine's size, and the project's log."
+    "Reach the person and Dream from this sandbox: messages, email, questions, access, notifications from your apps, the note under the project's name, status, workstreams, wake-ups, relays, publishing, app links on their Home, a browser, a Mac, usage, this machine's size, and the project's log."
   ),
   Command.withSubcommands([
     message,

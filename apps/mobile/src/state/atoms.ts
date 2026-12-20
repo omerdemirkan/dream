@@ -264,12 +264,12 @@ export const accountUsageAtom = Atom.family((provider: ModelProvider) =>
   appRuntime.atom(AccountUsages.use((usages) => usages.plan(provider)))
 )
 
-/** The usage sheet, fetched when it opens (refresh it to fetch again). */
+/** What a project used, for its settings sheet, fetched when it opens (refresh it to fetch again). */
 export const projectUsageAtom = Atom.family((projectId: ProjectId) =>
   appRuntime.atom(ProjectUsages.use((usages) => usages.sheet(projectId)))
 )
 
-/** What Dream paid to run a project, for its usage sheet; fetched when the sheet opens. */
+/** What Dream paid to run a project, for its page under Dream usage; fetched when the page opens. */
 export const projectCostsAtom = Atom.family((projectId: ProjectId) =>
   appRuntime.atom(CostReports.use((costs) => costs.project(projectId)))
 )
@@ -288,7 +288,7 @@ export const setUsageLimitsFn = appRuntime
   // Kept alive: a limit typed as the sheet closes is saved after it's gone.
   .pipe(Atom.keepAlive)
 
-/** The usage sheet's agent: its model and effort from the next turn (a key that's absent is Dream's default). */
+/** The settings sheet's agent: its model and effort from the next turn (a key that's absent is Dream's default). */
 export const setAgentModelFn = appRuntime.fn(
   Effect.fn(function* (input: {
     readonly projectId: ProjectId

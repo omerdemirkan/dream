@@ -1,23 +1,19 @@
 /**
- * The agent's note: what the agent pins above Chat in its own words, in place of the fixed Status card
- * (mocks/screens/status-directions/a-note.html, direction A). Added December 2026.
+ * The agent's note: one line in its own words on where the project stands, shown under the project's name in the
+ * project's header and on Home. Added December 2026; a note with no line pins nothing, and the app says Dream's own
+ * state line there instead.
  *
- * Collapsed, it is one plain line (two at most). Opened, it is a short note made of the blocks that fit the moment,
- * and only those: prose, a plan when there really is an order of steps, pictures or recordings with captions, an ask
- * that stands for the open question or access request in Chat, a "next at …" line, and links that each carry the
- * agent's reason for being there. A calm project's note is a quiet line; a note with no line pins nothing.
+ * It lives on the Status card (`StatusCard.note`). Absent there means the agent hasn't written one: the app then
+ * shows the card's `now` sentence in its place (nothing without one). The agent writes it with `dream note`
+ * (`UpdateStatus.note`); Dream checks it against `NoteLimits` (`noteProblems` in Status.ts) and stamps `writtenAt`.
  *
- * It lives on the Status card (`StatusCard.note`). Absent there means the agent hasn't written one: apps from December
- * 2026 then pin the card's `now` sentence in its place (nothing without one), and older ones show the card. The agent writes the whole note at once (`dream note`, `UpdateStatus.note`); Dream checks it against
- * `NoteLimits` (`noteProblems` in Status.ts) and stamps `writtenAt`.
- *
- * Forward compatibility: a phone can be a build behind, so a block it can't decode (a kind added later, or a shape
- * it doesn't know) decodes as `Unsupported` in its place rather than failing the card. The note itself is a struct,
- * so later fields are additive.
+ * Until late December 2026 a note also had blocks, shown when the person opened it, and a `quiet` style. Apps no
+ * longer show either and `dream note` no longer sends them, but they stay in these shapes so notes already stored, an
+ * older `dream` CLI and an older app all still decode. A block a build can't decode reads as `Unsupported` rather
+ * than failing the card.
  */
 import { Option, Schema, SchemaGetter } from "effect"
 import { MediaId, MessageId } from "./Ids.ts"
-import { isOpenAsk, type Message } from "./Message.ts"
 import { MediaRef } from "./Media.ts"
 
 /** A plan step's state: done, the one being worked on, or still to come. */
@@ -48,8 +44,8 @@ const textBlocks = {
   /** Ordered steps, each done, current or upcoming: only when there really is an order of steps. */
   Plan: { steps: Schema.Array(PlanStep) },
   /**
-   * The open question or access request in Chat this stands for. Apps show it only while that message is open
-   * (`noteBlocksShown`), so the note and Chat never disagree; its heading comes from the message.
+   * The open question or access request in Chat this stands for. Dream leaves it out of the card once that message
+   * isn't open (`withoutClosedAsks`).
    */
   Ask: { messageId: MessageId, text: Schema.optionalKey(Schema.String) },
   /** When something happens next, as a sentence ("Next run tomorrow at 7:00."), and the time if there is one. */
@@ -60,7 +56,7 @@ const textBlocks = {
   Workstreams: {}
 }
 
-/** A block of the note, as stored and sent to phones. */
+/** A block of the note, as stored and sent to phones. No longer shown or written (see above). */
 export const NoteBlock = Schema.TaggedUnion({
   ...textBlocks,
   Media: { items: Schema.Array(NoteMedia) },
@@ -90,16 +86,13 @@ export const TolerantNoteBlock = Schema.Unknown.pipe(
 
 export const StatusNote = Schema.Struct({
   /**
-   * The line shown collapsed above Chat, and under the project's name on Home (as `now`). Absent: the agent chose to
-   * pin nothing, and nothing is shown above Chat.
+   * The line under the project's name, in the project and on Home (as `now`). Absent: the agent chose to pin nothing,
+   * and the app shows Dream's own state line there.
    */
   line: Schema.optionalKey(Schema.String),
-  /**
-   * All is well and nothing is asked of them: apps show the line small and plain, on one line, with no surface
-   * around it (`noteLineOnCard`). Opened, the note is as any other.
-   */
+  /** No longer shown: the line's small, plain style in apps that opened the note. */
   quiet: Schema.optionalKey(Schema.Boolean),
-  /** Shown, in order, when they open the note. Empty for a one-liner. */
+  /** No longer shown or written: what apps that opened the note showed under its line. Empty from current CLIs. */
   blocks: Schema.Array(TolerantNoteBlock),
   /** When the agent wrote it ("I wrote this 6 minutes ago"); set by Dream. */
   writtenAt: Schema.DateTimeUtc
@@ -108,8 +101,8 @@ export type StatusNote = typeof StatusNote.Type
 
 /**
  * Whether the agent has written a note, as each delivery to dreamd carries it (`DaemonRpcs.Deliver`), so a turn's
- * prompt can say what's above Chat while it hasn't: `Unwritten` with the card's `now` sentence, which apps pin in the
- * note's place, or without one when nothing is pinned (`notePresenceOf` in Status.ts). Added December 2026.
+ * prompt can say what's under the project's name while it hasn't: `Unwritten` with the card's `now` sentence, which
+ * apps show in the note's place, or without one (`notePresenceOf` in Status.ts). Added December 2026.
  */
 export const NotePresence = Schema.TaggedUnion({
   Written: {},
@@ -135,7 +128,7 @@ export const NoteBlockInput = Schema.TaggedUnion({
 })
 export type NoteBlockInput = typeof NoteBlockInput.Type
 
-/** A whole note. No line and no blocks pins nothing; blocks need a line. */
+/** A whole note. No line pins nothing. `quiet` and `blocks` come only from an older `dream` CLI (see above). */
 export const NoteInput = Schema.Struct({
   line: Schema.optionalKey(Schema.String),
   quiet: Schema.optionalKey(Schema.Boolean),
@@ -145,7 +138,7 @@ export type NoteInput = typeof NoteInput.Type
 
 /** What Dream holds a note to; `noteProblems` (Status.ts) says which are broken. */
 export const NoteLimits = {
-  /** Characters in the collapsed line; it must also fit two lines above Chat, or one when quiet (`noteLineOnCard`). */
+  /** Characters in the line; it must also fit `noteLineOnCard`'s two lines, or one when quiet. */
   lineChars: 120,
   blocks: 5,
   proseChars: 400,
@@ -167,26 +160,15 @@ export const NoteLimits = {
 // Reading a note
 // ---------------------------------------------------------------------------
 
-/** Whether the note pins anything: false when the agent chose to pin nothing. */
-export const notePinned = (note: StatusNote): note is StatusNote & { readonly line: string } => note.line !== undefined
-
-/** The note's ask blocks' messages. */
+/** The note's ask blocks' messages (an older CLI's; see above). */
 export const noteAsks = (note: StatusNote): ReadonlyArray<MessageId> =>
   note.blocks.flatMap((block) => (block._tag === "Ask" ? [block.messageId] : []))
 
-/** The note without the asks `stillOpen` says are no longer open. */
+/**
+ * The note without the asks `stillOpen` says are no longer open. Dream still leaves those out of the card it sends,
+ * for an app from before notes lost their blocks.
+ */
 export const withoutClosedAsks = (note: StatusNote, stillOpen: (id: MessageId) => boolean): StatusNote =>
   noteAsks(note).every(stillOpen)
     ? note
     : { ...note, blocks: note.blocks.filter((block) => block._tag !== "Ask" || stillOpen(block.messageId)) }
-
-/**
- * The blocks to show, given the messages the app has: an ask goes once its message is answered, connected,
- * declined or withdrawn. Dream already leaves those out of the card it sends; this keeps a phone's note right the
- * moment a message changes. An ask whose message the app hasn't loaded stays (Dream checked it was open).
- */
-export const noteBlocksShown = (note: StatusNote, messages: ReadonlyArray<Message>): ReadonlyArray<NoteBlock> =>
-  withoutClosedAsks(note, (id) => {
-    const message = messages.find((m) => m.id === id)
-    return message === undefined || isOpenAsk(message)
-  }).blocks

@@ -76,9 +76,8 @@ function FocusLayer(props: { readonly focus: Focus }) {
     if (closing.current) return
     expanded.current = true
     land(false)
-    const params = { pathname: "/project/[id]", params: { id: focus.projectId, tab: "chat", instant: "1" } } as const
-    if (pathnameRef.current === `/project/${focus.projectId}`) router.setParams({ tab: "chat" })
-    else router.push(params)
+    if (pathnameRef.current !== `/project/${focus.projectId}`)
+      router.push({ pathname: "/project/[id]", params: { id: focus.projectId, instant: "1" } })
   }
 
   useEffect(() => {

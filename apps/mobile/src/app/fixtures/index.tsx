@@ -87,12 +87,11 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
     title: "Projects",
     jumps: [
       { title: "Lift Log · working", scenarios: ["reset"], to: "/project/prj_liftlog" },
-      { title: "Lift Log · no note, opened", scenarios: ["reset"], to: "/project/prj_liftlog?tab=status" },
       { title: "Lift Log · paused", scenarios: ["reset", "paused"], to: "/project/prj_liftlog" },
       {
         title: "Lift Log · its plan ended",
         scenarios: ["reset", "two-plans", "plan-ended"],
-        to: "/project/prj_liftlog?tab=chat"
+        to: "/project/prj_liftlog"
       },
       {
         title: "Lift Log · no note, now cut in the header",
@@ -104,16 +103,11 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
         scenarios: ["reset", "now-three-lines"],
         to: "/project/prj_liftlog"
       },
-      { title: "Lift Log · usage sheet", scenarios: ["reset"], to: "/project/prj_liftlog?sheet=usage" },
+      { title: "Lift Log · settings sheet", scenarios: ["reset"], to: "/project/prj_liftlog?sheet=settings" },
       {
-        title: "Lift Log · usage sheet, two plans",
+        title: "Lift Log · settings sheet, two plans",
         scenarios: ["reset", "two-plans"],
-        to: "/project/prj_liftlog?sheet=usage"
-      },
-      {
-        title: "Lift Log · usage sheet, one plan, nothing paid yet",
-        scenarios: ["reset", "costs-none"],
-        to: "/project/prj_liftlog?sheet=usage"
+        to: "/project/prj_liftlog?sheet=settings"
       },
       {
         title: "Lift Log · usage near the limit",
@@ -121,34 +115,34 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
         to: "/project/prj_liftlog"
       },
       {
-        title: "Lift Log · usage sheet, near the limit",
+        title: "Lift Log · settings sheet, near the limit",
         scenarios: ["reset", "usage-near-limit"],
-        to: "/project/prj_liftlog?sheet=usage"
+        to: "/project/prj_liftlog?sheet=settings"
       },
       {
-        title: "Lift Log · usage sheet, near the limit, Claude has room",
+        title: "Lift Log · settings sheet, near the limit, Claude has room",
         scenarios: ["reset", "usage-near-limit", "two-plans"],
-        to: "/project/prj_liftlog?sheet=usage"
+        to: "/project/prj_liftlog?sheet=settings"
       },
       {
         title: "Lift Log · paused at its usage limit",
         scenarios: ["reset", "usage-limit"],
-        to: "/project/prj_liftlog?sheet=usage"
+        to: "/project/prj_liftlog?sheet=settings"
       },
       {
-        title: "Lift Log · usage sheet, five hours ran out",
+        title: "Lift Log · settings sheet, five hours ran out",
         scenarios: ["reset", "plan-limited", "paused"],
-        to: "/project/prj_liftlog?sheet=usage"
+        to: "/project/prj_liftlog?sheet=settings"
       },
       {
-        title: "Lift Log · usage sheet, the week ran out",
+        title: "Lift Log · settings sheet, the week ran out",
         scenarios: ["reset", "usage-near-limit", "two-plans", "plan-week-out"],
-        to: "/project/prj_liftlog?sheet=usage"
+        to: "/project/prj_liftlog?sheet=settings"
       },
       {
-        title: "Lift Log · usage sheet, no usage known",
+        title: "Lift Log · settings sheet, no usage known",
         scenarios: ["reset", "usage-none"],
-        to: "/project/prj_liftlog?sheet=usage"
+        to: "/project/prj_liftlog?sheet=settings"
       },
       { title: "Lift Log · no usage known", scenarios: ["reset", "usage-none"], to: "/project/prj_liftlog" },
       { title: "Lift Log · Limits", scenarios: ["reset"], to: "/project/prj_liftlog?sheet=limits" },
@@ -167,7 +161,7 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
       {
         title: "Lift Log · moving to Claude",
         scenarios: ["reset", "two-plans", "plan-moving"],
-        to: "/project/prj_liftlog?sheet=usage"
+        to: "/project/prj_liftlog?sheet=settings"
       },
       {
         title: "Lift Log · Plan, moving to Claude",
@@ -177,39 +171,39 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
       {
         title: "Lift Log · Chat, moving to Claude",
         scenarios: ["reset", "two-plans", "plan-moving"],
-        to: "/project/prj_liftlog?tab=chat"
+        to: "/project/prj_liftlog"
       },
       {
         title: "Lift Log · Chat, moved to Claude",
         scenarios: ["reset", "two-plans", "plan-moved"],
-        to: "/project/prj_liftlog?tab=chat"
+        to: "/project/prj_liftlog"
       },
       {
         title: "Lift Log · the move didn’t work",
         scenarios: ["reset", "two-plans", "plan-move-failed"],
-        to: "/project/prj_liftlog?sheet=usage"
+        to: "/project/prj_liftlog?sheet=settings"
       },
       {
         title: "Lift Log · Plan, the move didn’t work",
         scenarios: ["reset", "two-plans", "plan-move-failed"],
         to: "/project/prj_liftlog?sheet=plans"
       },
-      { title: "Lift Log · Dream usage", scenarios: ["reset"], to: "/project/prj_liftlog?sheet=costs" },
+      { title: "Lift Log · Dream usage", scenarios: ["reset"], to: "/costs/prj_liftlog" },
       {
         title: "Lift Log · Dream usage, only machine time",
         scenarios: ["reset", "costs-machine"],
-        to: "/project/prj_liftlog?sheet=costs"
+        to: "/costs/prj_liftlog"
       },
       {
         title: "Lift Log · long Chat, scrolled up",
         scenarios: ["reset", "long-chat"],
         to: "/project/prj_liftlog?land=msg_long8"
       },
-      { title: "Lift Log · attaching", scenarios: ["reset"], to: "/project/prj_liftlog?tab=chat&attach=sample" },
+      { title: "Lift Log · attaching", scenarios: ["reset"], to: "/project/prj_liftlog?attach=sample" },
       {
         title: "Lift Log · sent attachments",
         scenarios: ["reset", "attachments-sent"],
-        to: "/project/prj_liftlog?tab=chat"
+        to: "/project/prj_liftlog"
       },
       {
         title: "Morning Brief · no note or now, Dream's line",
@@ -217,28 +211,22 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
         to: "/project/prj_morningbrief"
       },
       { title: "Cabin · no note, needs you", scenarios: ["reset"], to: "/project/prj_cabin" },
-      { title: "Cabin · no note, needs you, opened", scenarios: ["reset"], to: "/project/prj_cabin?tab=status" },
-      {
-        title: "Lift Log · no note, several at once",
-        scenarios: ["reset", "workstreams-waiting"],
-        to: "/project/prj_liftlog?tab=status"
-      },
       { title: "New idea · early", scenarios: ["reset", "activity-new-idea"], to: "/project/prj_newidea" },
       {
         title: "Not named yet · Dream’s long placeholder",
         scenarios: ["reset", "placeholder-title"],
         to: "/project/prj_podcast"
       },
-      { title: "Cabin · Chat · resolved", scenarios: ["reset", "cabin-resolved"], to: "/project/prj_cabin?tab=chat" },
+      { title: "Cabin · Chat · resolved", scenarios: ["reset", "cabin-resolved"], to: "/project/prj_cabin" },
       {
         title: "Cabin · question withdrawn",
         scenarios: ["reset", "withdraw-cabin"],
-        to: "/project/prj_cabin?tab=chat"
+        to: "/project/prj_cabin"
       },
       {
         title: "Cabin · message this app can’t show",
         scenarios: ["reset", "unsupported-message"],
-        to: "/project/prj_cabin?tab=chat"
+        to: "/project/prj_cabin"
       },
       {
         title: "Lift Log · live connection slow",
@@ -253,13 +241,13 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
       {
         title: "Cabin · next write times out",
         scenarios: ["reset", "stall-next-write"],
-        to: "/project/prj_cabin?tab=chat"
+        to: "/project/prj_cabin"
       },
       { title: "Recipe Scaler", scenarios: ["reset"], to: "/project/prj_recipescaler" }
     ]
   },
   {
-    title: "The agent's note",
+    title: "The agent's line",
     jumps: [
       {
         title: "Recipe Scaler · interview, Dream's line",
@@ -267,66 +255,49 @@ const sections: ReadonlyArray<{ readonly title: string; readonly jumps: Readonly
         to: "/project/prj_recipescaler"
       },
       {
-        title: "Cabin · exploring, three prototypes",
+        title: "Cabin · exploring, needs you",
         scenarios: ["reset", "note-exploring"],
         to: "/project/prj_cabin"
       },
       { title: "Lift Log · building", scenarios: ["reset", "note-building"], to: "/project/prj_liftlog" },
-      {
-        title: "Lift Log · building, needs something later",
-        scenarios: ["reset", "note-building-needs"],
-        to: "/project/prj_liftlog"
-      },
       { title: "Lift Log · paused", scenarios: ["reset", "note-paused"], to: "/project/prj_liftlog" },
       {
         title: "Morning Brief · live, a short line",
         scenarios: ["reset", "note-live-quiet"],
         to: "/project/prj_morningbrief"
-      },
-      {
-        title: "Morning Brief · fixed overnight",
-        scenarios: ["reset", "note-live-fixed"],
-        to: "/project/prj_morningbrief"
-      },
-      {
-        title: "Cabin · shipped, a small change",
-        scenarios: ["reset", "note-shipped-tweak"],
-        to: "/project/prj_cabin"
-      },
-      { title: "Lift Log · several at once", scenarios: ["reset", "note-workstreams"], to: "/project/prj_liftlog" },
-      { title: "Lift Log · note open", scenarios: ["reset", "note-building"], to: "/project/prj_liftlog?tab=status" }
+      }
     ]
   },
   {
     title: "Expanded",
     jumps: [
-      { title: "Question", scenarios: ["reset"], to: "/project/prj_cabin?tab=chat&focus=msg_cabinrule" },
+      { title: "Question", scenarios: ["reset"], to: "/project/prj_cabin?focus=msg_cabinrule" },
       {
         title: "Question · answered",
         scenarios: ["reset", "cabin-resolved"],
-        to: "/project/prj_cabin?tab=chat&focus=msg_cabinrule"
+        to: "/project/prj_cabin?focus=msg_cabinrule"
       },
-      { title: "Access · Google", scenarios: ["reset"], to: "/project/prj_cabin?tab=chat&focus=msg_gcal" },
-      { title: "Access · Apple key", scenarios: ["reset"], to: "/project/prj_liftlog?tab=chat&focus=msg_apple" },
+      { title: "Access · Google", scenarios: ["reset"], to: "/project/prj_cabin?focus=msg_gcal" },
+      { title: "Access · Apple key", scenarios: ["reset"], to: "/project/prj_liftlog?focus=msg_apple" },
       {
         title: "Access · Spotify (OAuth)",
         scenarios: ["reset", "spotify-ask"],
-        to: "/project/prj_liftlog?tab=chat&focus=msg_spotify"
+        to: "/project/prj_liftlog?focus=msg_spotify"
       },
       {
         title: "Access · Telegram (key file)",
         scenarios: ["reset"],
-        to: "/project/prj_morningbrief?tab=chat&focus=msg_brieftelegram"
+        to: "/project/prj_morningbrief?focus=msg_brieftelegram"
       },
       {
         title: "Access · connected",
         scenarios: ["reset"],
-        to: "/project/prj_morningbrief?tab=chat&focus=msg_gmail"
+        to: "/project/prj_morningbrief?focus=msg_gmail"
       },
       {
         title: "Back in Chat · highlighted",
         scenarios: ["reset"],
-        to: "/project/prj_cabin?tab=chat&land=msg_cabinrule"
+        to: "/project/prj_cabin?land=msg_cabinrule"
       }
     ]
   },

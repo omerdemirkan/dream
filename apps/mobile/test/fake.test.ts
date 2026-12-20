@@ -20,7 +20,7 @@ import { ProjectStates } from "../src/data/ProjectStates.ts"
 import { projectTitleInput, renameProject } from "../src/data/rename.ts"
 import { ProjectUsages } from "../src/data/ProjectUsages.ts"
 import { planRow, serviceRow } from "../src/data/settings.ts"
-import { profileHint, usageRow } from "../src/data/usage.ts"
+import { profileHint, usageAttention } from "../src/data/usage.ts"
 import { chatRowOf, presenceOf, receiptOf } from "../src/data/presence.ts"
 import { SecureStorage } from "../src/data/SecureStorage.ts"
 import { randomUuid, Session } from "../src/data/Session.ts"
@@ -231,7 +231,7 @@ describe("fixtures backend through the app's services", () => {
     )
   )
 
-  it.effect("puts the agent's note in each of the mock's states, with now and Home's line from it", () =>
+  it.effect("puts the agent's note in each of its states, with now and Home's line from it", () =>
     run(
       Effect.gen(function* () {
         yield* signIn
@@ -249,26 +249,11 @@ describe("fixtures backend through the app's services", () => {
             Stream.runHead,
             Effect.map(Option.getOrThrow)
           )
-          const note = shown.status.note!
-          assert.strictEqual(note.line, scene.note.line, state)
-          assert.deepStrictEqual(
-            note.blocks.map((b) => b._tag),
-            scene.note.blocks.map((b) => b._tag),
-            state
-          )
+          assert.strictEqual(shown.status.note?.line, scene.note.line, state)
           assert.strictEqual(shown.status.now, scene.note.line, state)
           const row = (yield* app.ListProjects()).find((p) => p.project.id === scene.projectId)
           assert.strictEqual(row?.project.headline, scene.note.line, state)
-          // Every ask stands for a question or access request that's open in this world.
-          for (const block of note.blocks)
-            if (block._tag === "Ask") {
-              const asked = shown.messages.find((m) => m.id === block.messageId)
-              assert.strictEqual(asked && asked._tag !== "Text" ? asked.state._tag : undefined, "Open", state)
-            }
-          if (state === "workstreams")
-            assert.isAtLeast(shown.status.workstreams?.filter((w) => w.state === "active").length ?? 0, 2)
           if (state === "paused") assert.isDefined(shown.status.pausedUntil)
-          if (state === "shipped-tweak") assert.strictEqual(shown.status.phase, "live")
         }
       })
     )
@@ -467,12 +452,16 @@ describe("the agent's presence in fixtures (A+B+C)", () => {
         const lift = Fx.liftLog.id
         const seen: Array<string> = []
         const fiber = yield* usages.glance(lift).pipe(
-          Stream.tap((glance) => Effect.sync(() => seen.push(usageRow(glance).line))),
+          Stream.tap((glance) =>
+            Effect.sync(() =>
+              seen.push(glance?.weekly === undefined ? "unknown" : usageAttention(glance, undefined) ? "near" : "room")
+            )
+          ),
           Stream.runDrain,
           Effect.forkChild
         )
         yield* TestClock.adjust("10 millis")
-        assert.deepStrictEqual(seen, ["Usage and limits", "4% of your ChatGPT week"])
+        assert.deepStrictEqual(seen, ["unknown", "room"])
         const sheet = yield* usages.sheet(lift)
         assert.strictEqual(sheet.weekly?.projectPercent, 4)
         assert.deepStrictEqual(
@@ -496,7 +485,7 @@ describe("the agent's presence in fixtures (A+B+C)", () => {
         yield* backend.scenario("usage-none")
         yield* TestClock.adjust("10 millis")
         yield* Fiber.interrupt(fiber)
-        assert.deepStrictEqual(seen.slice(-2), ["8% of your ChatGPT week left", "Usage and limits"])
+        assert.deepStrictEqual(seen.slice(-2), ["near", "unknown"])
         const none = yield* usages.sheet(lift)
         assert.isUndefined(none.weekly)
         assert.isUndefined(none.week.tokens)

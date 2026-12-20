@@ -36,7 +36,7 @@ export class Daemon extends Context.Service<
       timeZone?: string | undefined,
       /** The project's name and who gave it, for the turn's prompt. */
       name?: ProjectName | undefined,
-      /** Whether the agent has written its note, and if not, what's above Chat instead, for the turn's prompt. */
+      /** Whether the agent has written its note, and if not, what's under the project's name instead, for the turn's prompt. */
       note?: NotePresence | undefined
     ) => Effect.Effect<ReadonlyArray<string>, UpstreamFailure | DaemonRestarting>
     /** Hands a relay's events to dreamd, which posts them to the app on `port`. Waits until the app has answered. */
