@@ -38,8 +38,8 @@ function PinFrame(props: {
   readonly compact: boolean
   readonly look: "card" | "need" | "quiet"
   readonly label?: string | undefined
-  readonly hint: string
-  readonly onPress: () => void
+  /** Opens the note; absent when the note is only its line, which then isn't a button. */
+  readonly onPress: (() => void) | undefined
   readonly onHeight: (height: number) => void
   /** What it shows unfolded. */
   readonly full: ReactNode
@@ -62,11 +62,11 @@ function PinFrame(props: {
   const quiet = props.look === "quiet"
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={props.onPress ? "button" : "text"}
       accessibilityLabel={props.label}
-      accessibilityState={{ expanded: false }}
-      accessibilityHint={props.hint}
-      onPress={props.onPress}
+      {...(props.onPress
+        ? { accessibilityState: { expanded: false }, accessibilityHint: "Opens the note", onPress: props.onPress }
+        : { disabled: true })}
     >
       {({ pressed }) => (
         <Animated.View
@@ -128,19 +128,26 @@ function NotePin(props: {
   readonly onRoadmap: () => void
   readonly onHeight: (height: number) => void
 }) {
-  const { note } = props
+  const { note, onHeight } = props
   if (note._tag === "None") return <Hairline onHeight={props.onHeight} />
-  return (
+  const pin = (
     <PinFrame
       compact={props.compact}
       look={note.quiet ? "quiet" : note.ask ? "need" : "card"}
       label={foldedText(note)}
-      hint="Opens the note"
-      onPress={props.onRoadmap}
-      onHeight={props.onHeight}
+      onPress={note.opens ? props.onRoadmap : undefined}
+      onHeight={note.quiet ? (height) => onHeight(height + 1) : onHeight}
       full={<NoteLine note={note} />}
       line={note.quiet ? undefined : <NoteFolded note={note} working={props.state.working} height={lineHeight} />}
     />
+  )
+  if (!note.quiet) return pin
+  // A quiet line has no surface of its own, so a hairline closes it off from Chat, as when nothing is pinned.
+  return (
+    <>
+      {pin}
+      <View style={{ height: 1, marginHorizontal: -gutter, backgroundColor: color.line }} />
+    </>
   )
 }
 
@@ -166,8 +173,8 @@ export function RoadmapSheet(props: {
 }) {
   const now = useNow()
   const note = noteOf(props.state, now)
-  // A note that pins nothing has nothing to open.
-  if (note._tag === "None") return null
+  // A note that pins nothing, or is only its line, has nothing to open.
+  if (note._tag === "None" || !note.opens) return null
   return <Sheet {...props} note={note} />
 }
 
