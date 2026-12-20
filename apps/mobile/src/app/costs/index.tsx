@@ -1,7 +1,7 @@
 /**
  * Dream usage: what Dream pays to run their projects, in full, from its row in Settings. This month's total and last
- * month's, the 30 days, what it paid for (OpenAI by model), the projects largest first (each opens its
- * usage sheet), and for an operator a way into everyone's. Settings' own header, so back
+ * month's, the 30 days, what it paid for (OpenAI by model), the projects largest first (each opens what
+ * Dream paid for it, `costs/[id]`), and for an operator a way into everyone's. Settings' own header, so back
  * (or the edge swipe) returns to it.
  */
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react"
@@ -53,8 +53,7 @@ export default function CostsDetail() {
                   row={p}
                   onPress={
                     p.projectId
-                      ? () =>
-                          router.push({ pathname: "/project/[id]", params: { id: p.projectId ?? "", sheet: "usage" } })
+                      ? () => router.push({ pathname: "/costs/[id]", params: { id: p.projectId ?? "" } })
                       : undefined
                   }
                 />

@@ -1,7 +1,7 @@
 /**
- * Moving a project to another of their plans (`SwitchPlan`): a rare thing, so it lives on the usage sheet's Adjust
- * page (and beside Adjust when the plan it's on runs low and the other has room). The sheet says so while a move
- * waits or after one didn't work, and Chat has one line where it happened, drawn like the day dividers.
+ * Moving a project to another of their plans (`SwitchPlan`): a rare thing, so it lives on the Plan page of the
+ * project's settings sheet (its Plan row says when the plan it's on runs low and the other has room). The sheet
+ * says so while a move waits or after one didn't work, and Chat has one line where it happened, drawn like the day dividers.
  */
 import type { ModelProvider, PlanSwitch, Project } from "@dream/domain"
 import { providerOf } from "@dream/domain"

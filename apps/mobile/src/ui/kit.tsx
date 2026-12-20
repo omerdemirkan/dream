@@ -46,7 +46,6 @@ const glyphs = {
   chevUp: "chevron.up",
   chevUpDown: "chevron.up.chevron.down",
   lock: "lock",
-  clock: "clock",
   key: "key",
   expand: "arrow.up.left.and.arrow.down.right",
   layers: "square.stack.3d.up",
@@ -61,6 +60,7 @@ const glyphs = {
   copy: "doc.on.doc",
   wrench: "wrench.adjustable",
   sliders: "slider.horizontal.3",
+  gear: "gearshape",
   warn: "exclamationmark.triangle",
   arrowOut: "arrow.up.right",
   plus: "plus",
@@ -346,7 +346,8 @@ export function IconButton(
   props: Press & {
     readonly icon: Glyph
     readonly size?: number
-    readonly tone?: "plain" | "white" | "need" | "quiet"
+    /** `attention`: the plain button, outlined and drawn in amber, for something that needs a look behind it. */
+    readonly tone?: "plain" | "white" | "need" | "quiet" | "attention"
     readonly label: string
     readonly style?: StyleProp<ViewStyle>
     /** A spinner in place of the icon while what it started is in flight. */
@@ -354,8 +355,19 @@ export function IconButton(
   }
 ) {
   const { icon, size = 40, tone = "plain", label, style, busy = false, ...rest } = props
-  const bg = tone === "white" ? color.t1 : tone === "need" ? color.need : tone === "quiet" ? color.s3 : color.s1
-  const fg = tone === "white" ? color.black : tone === "need" ? color.needInk : color.t1
+  const outlined = tone === "plain" || tone === "attention"
+  const bg =
+    tone === "white"
+      ? color.t1
+      : tone === "need"
+        ? color.need
+        : tone === "quiet"
+          ? color.s3
+          : tone === "attention"
+            ? color.needBg
+            : color.s1
+  const fg =
+    tone === "white" ? color.black : tone === "need" ? color.needInk : tone === "attention" ? color.need : color.t1
   return (
     <Pressable
       accessibilityRole="button"
@@ -367,13 +379,13 @@ export function IconButton(
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: pressed && tone === "plain" ? color.s3 : bg,
-          borderWidth: tone === "plain" ? 1 : 0,
-          borderColor: color.line,
+          backgroundColor: pressed && outlined ? color.s3 : bg,
+          borderWidth: outlined ? 1 : 0,
+          borderColor: tone === "attention" ? color.needLine : color.line,
           alignItems: "center",
           justifyContent: "center"
         },
-        pressed && tone !== "plain" ? { transform: [{ scale: 0.95 }] } : null,
+        pressed && !outlined ? { transform: [{ scale: 0.95 }] } : null,
         rest.disabled && !busy ? { opacity: 0.45 } : null,
         style
       ]}

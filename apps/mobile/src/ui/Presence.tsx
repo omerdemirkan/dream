@@ -321,7 +321,7 @@ type PlanWaitNote = NonNullable<ReturnType<typeof planWaitNote>>
 
 /**
  * The project waits for its plan: why, in Dream's words, with an amber dot, and the ways on under it. Connecting
- * goes to the plan's sign-in; moving opens the usage sheet at its Plan page, where the move is asked for.
+ * goes to the plan's sign-in; moving opens the project's settings sheet at its Plan page, where the move is asked for.
  */
 function NoPlanRow(props: { readonly note: PlanWaitNote }) {
   const router = useRouter()

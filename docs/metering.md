@@ -250,8 +250,7 @@ are estimates.": "Estimates. None of this comes out of your plan.", and nothing 
 has no person-paid part, and ignores one if it appears. (`apps/mobile/src/ui/Costs.tsx`, `src/data/costs.ts`;
 fixtures `costs-*`.)
 
-- **A project:** the usage sheet has a Dream usage row under the plan's rows ("November so far", "$0.41"), which
-  opens a page with the total, last month beside it, and a line per cost center with what it bought ("Machine
+- **A project:** its row on `/costs` (below) opens `/costs/<projectId>`, a page with the total, last month beside it, and a line per cost center with what it bought ("Machine
   time · 41 hours", "Cloud browsers · 52 minutes", "OpenAI · 412 requests"; a single model goes in the line's
   title, several go under it). Nothing at all for a project
   that hasn't cost anything this month or last, or against an API without costs. Storage shows no quantity, since
@@ -259,7 +258,7 @@ fixtures `costs-*`.)
 - **All projects:** Settings has a "What Dream pays" card under the plans (this month, last month, the 30 days as
   small bars), absent until something cost anything. Its "See more" opens `/costs`, full screen like the plan
   cards' breakdown (`/plan/<provider>`): the 30 days (touch a bar to read a day), what it paid for with OpenAI by
-  model, the projects largest first (each opens its usage sheet; archived ones say so; deleted ones
+  model, the projects largest first (each opens its page, above; archived ones say so; deleted ones
   are one row; `unattributed` is "Outside your projects").
 - **Operators:** "Everyone on this Dream" at the foot of `/costs`, which only an operator's response makes appear,
   opens `/costs/everyone`: the month, the 30 days, what it paid for, each person's share, and the overhead no one
@@ -269,9 +268,8 @@ What the app assumes of the API's shapes, for the Worker side to match: the `mod
 mapping, `centerTitle` in `data/costs.ts`) and its models are shown by their ids as they come (`gpt-4o-mini-tts`);
 a deleted project comes as `{ title: "Deleted project", archived: true }` with no icon, as
 `GetAccountUsage` names one (the app folds them into one row); an API without the cost RPCs (or a failed fetch)
-shows no costs anywhere rather than an error, since they're extra. The project's section is reachable only where
-its usage sheet is (the header's ring, and each project row in `/costs`, which opens the sheet even when no plan
-usage is known).
+shows no costs anywhere rather than an error, since they're extra. A project's page is reachable from its row in
+`/costs`; the project's own settings sheet no longer shows costs.
 
 ## The agent
 

@@ -64,7 +64,7 @@ export const DoneOnCardDays = 3
 
 /**
  * A row on a 6.3" iPhone: the title in 15.5 pt semibold and the now-line in 14 pt, each one line about 300 pt wide
- * beside the dot. Estimates like `nowOnCard`'s; past one line each is cut with "…".
+ * beside the dot. Estimates like `noteLineOnCard`'s; past one line each is cut with "…".
  */
 export const rowOnCard = (
   workstream: Pick<Workstream, "title" | "now">
