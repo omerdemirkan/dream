@@ -26,6 +26,7 @@ import {
   MessageId,
   NotFound,
   Project,
+  ProjectIcon,
   ProjectTitle,
   QuestionAnswer,
   ReasoningEffort,
@@ -213,6 +214,15 @@ export class ProjectRpcs extends RpcGroup.make(
    */
   Rpc.make("Rename", {
     payload: { title: ProjectTitle },
+    success: Project,
+    error: NotFound
+  }),
+  /**
+   * They chose the project's icon (`AppRpcs.SetProjectIcon`; the Worker checked it), which stays over the agent's
+   * `dream status --icon`; without `icon`, the icon goes (theirs or the agent's) and the tile is the agent's again.
+   */
+  Rpc.make("SetIcon", {
+    payload: { icon: Schema.optionalKey(ProjectIcon) },
     success: Project,
     error: NotFound
   }),
