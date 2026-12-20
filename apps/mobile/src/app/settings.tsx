@@ -1,10 +1,10 @@
 /**
  * Settings (direction B, mocks/screens/settings-directions): a short index of one-line rows, each with its answer on
  * the right, and every row opens a page built the same way. The plans with what's left of each week, Dream usage
- * this month, the connected services, archived projects and the account, then a restart when an update waits and
+ * this month, the connected services and the account, then a restart when an update waits and
  * the version.
  */
-import type { ArchivedProject, Integration, ModelConnection, ModelProvider } from "@dream/domain"
+import type { Integration, ModelConnection, ModelProvider } from "@dream/domain"
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react"
 import * as Application from "expo-application"
 import { DateTime, Effect, Option } from "effect"
@@ -21,7 +21,6 @@ import { applyUpdate, runningUpdate } from "../platform/updates.ts"
 import {
   accountCostsAtom,
   accountUsageAtom,
-  archivedProjectsAtom,
   integrationsAtom,
   modelConnectionsAtom,
   sessionAtom
@@ -47,10 +46,6 @@ export default function Settings() {
   const integrations = Option.getOrElse(
     AsyncResult.value(useAtomValue(integrationsAtom)),
     (): ReadonlyArray<Integration> => []
-  )
-  const archived = Option.getOrElse(
-    AsyncResult.value(useAtomValue(archivedProjectsAtom)),
-    (): ReadonlyArray<ArchivedProject> => []
   )
   const plans = settingsPlans(connections)
   const account = accountView(session?.user)
@@ -110,9 +105,6 @@ export default function Settings() {
       )}
 
       <Group style={{ marginTop: 22 }}>
-        {archived.length > 0 ? (
-          <GroupRow title="Archived projects" value={`${archived.length}`} onPress={() => router.push("/archived")} />
-        ) : null}
         <GroupRow title={account.title} subtitle={account.subtitle} onPress={() => router.push("/account")} />
       </Group>
 
