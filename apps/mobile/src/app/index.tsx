@@ -17,7 +17,7 @@ import { phaseLabel, providerName } from "../data/format.ts"
 import { harnessName, isStopped, missingPlans, planMissing, planWaiting } from "../data/plans.ts"
 import { profileHint } from "../data/usage.ts"
 import { dotOf, homeLine, presenceOf, progressNote } from "../data/presence.ts"
-import { archivedProjectsAtom, hiddenProjectsAtom, modelConnectionsAtom, projectsAtom } from "../state/atoms.ts"
+import { hiddenProjectsAtom, modelConnectionsAtom, projectsAtom } from "../state/atoms.ts"
 import { linkSheetAtom } from "../state/ui.ts"
 import { AppLinksRow } from "../ui/AppLinks.tsx"
 import { EmptyInvite } from "../ui/EmptyInvite.tsx"
@@ -42,8 +42,6 @@ export default function Home() {
   )
   const projects = listOf(projectsResult).filter((summary) => !hidden.has(summary.project.id))
   const refreshProjects = useAtomRefresh(projectsAtom)
-  // Archived projects are reached from under the list they left.
-  const archived = listOf(useAtomValue(archivedProjectsAtom)).length
   const connectionsResult = useAtomValue(modelConnectionsAtom)
   const connections = listOf(connectionsResult)
   const needs = projects.some((s) => s.openAsks > 0)
@@ -131,7 +129,6 @@ export default function Home() {
             planStopped={isStopped(planWaiting(connections, summary.project.harness))}
           />
         ))}
-        {archived > 0 ? <ArchivedRow count={archived} onPress={() => router.push("/archived")} /> : null}
         {empty ? (
           <>
             {/* Puts the words and the arrow just above the input. */}
@@ -155,35 +152,6 @@ export default function Home() {
       <Dock />
       <LinkSheets projects={projects} />
     </View>
-  )
-}
-
-/** Under the projects: the way to the ones they archived. */
-function ArchivedRow(props: { readonly count: number; readonly onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Archived projects, ${props.count}`}
-      onPress={props.onPress}
-      hitSlop={8}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        alignSelf: "flex-start",
-        marginTop: 18,
-        opacity: pressed ? 0.6 : 1
-      })}
-    >
-      <Text style={{ fontSize: 13, fontWeight: "600", color: color.t3 }}>{`Archived · ${props.count}`}</Text>
-      <Icon
-        name="chevDown"
-        size={10}
-        color={color.t3}
-        weight="semibold"
-        style={{ transform: [{ rotate: "-90deg" }] }}
-      />
-    </Pressable>
   )
 }
 

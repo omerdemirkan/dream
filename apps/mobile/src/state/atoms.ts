@@ -121,7 +121,7 @@ export const integrationsAtom = appRuntime
   .atom(AppClient.use((app) => app.ListIntegrations()))
   .pipe(Atom.withReactivity(["integrations"]))
 
-/** Their archived projects, for the line under Home's list and the page it opens. */
+/** Their archived projects, for Settings. */
 export const archivedProjectsAtom = appRuntime
   .atom(AppClient.use((app) => app.ListArchivedProjects()))
   .pipe(Atom.withReactivity(["archived"]))
@@ -132,8 +132,7 @@ export const hiddenProjectsAtom = appRuntime.subscriptionRef(ProjectArchive.useS
 export const archiveProjectFn = appRuntime.fn(
   Effect.fn(function* (projectId: ProjectId) {
     return yield* ProjectArchive.use((archive) => archive.archive(projectId))
-  }),
-  { reactivityKeys: ["archived"] }
+  })
 )
 
 /** Home's hold menu and the project's header; `title` as `projectTitleInput` tidied it. */
@@ -145,15 +144,13 @@ export const setProjectIconFn = appRuntime.fn(setProjectIcon, { reactivityKeys: 
 export const restoreProjectFn = appRuntime.fn(
   Effect.fn(function* (projectId: ProjectId) {
     return yield* ProjectArchive.use((archive) => archive.restore(projectId))
-  }),
-  { reactivityKeys: ["archived"] }
+  })
 )
 
 export const deleteProjectFn = appRuntime.fn(
   Effect.fn(function* (projectId: ProjectId) {
     yield* ProjectArchive.use((archive) => archive.remove(projectId))
-  }),
-  { reactivityKeys: ["archived"] }
+  })
 )
 
 // ---------------------------------------------------------------------------
@@ -225,7 +222,7 @@ export const refreshHomeFn = appRuntime.fn(
   Effect.fn(function* () {
     yield* Effect.void
   }),
-  { reactivityKeys: ["projects", "connections", "links", "archived"] }
+  { reactivityKeys: ["projects", "connections", "links"] }
 )
 
 /** `requestId` stays the same when they retry the same idea, so a retry can't start a second project. */
