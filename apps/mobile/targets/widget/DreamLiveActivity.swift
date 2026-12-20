@@ -45,10 +45,7 @@ struct DreamLiveActivity: Widget {
             Text(state.needsYou?.prompt ?? state.title)
               .font(.system(size: 20, weight: .bold))
               .lineLimit(2)
-            if state.needsYou == nil {
-              if let step = state.step { Track(step: step, height: 6) }
-              Foot(state: state)
-            }
+            if state.needsYou == nil { Foot(state: state) }
           }
           .padding(.horizontal, 4)
           .padding(.top, 4)
@@ -58,17 +55,11 @@ struct DreamLiveActivity: Widget {
       } compactTrailing: {
         if state.needsYou != nil {
           Circle().fill(amber).frame(width: 8, height: 8)
-        } else if let step = state.step {
-          Track(step: step, height: 5).frame(width: 64)
         } else {
           Text(state.badge ?? "").font(.system(size: 12, weight: .semibold))
         }
       } minimal: {
-        if let step = state.step, state.needsYou == nil {
-          Ring(fraction: Double(step.current) / Double(max(step.total, 1)))
-        } else {
-          Mark(symbol: attributes.symbol, needs: state.needsYou != nil, size: 22)
-        }
+        Mark(symbol: attributes.symbol, needs: state.needsYou != nil, size: 22)
       }
       .widgetURL(attributes.link(state))
       .keylineTint(state.needsYou != nil ? amber : coral)
@@ -104,7 +95,6 @@ struct LockScreenView: View {
       if needs {
         Text("Tap to answer").font(.system(size: 14, weight: .semibold)).foregroundStyle(amber).padding(.top, 6)
       } else {
-        if let step = state.step { Track(step: step, height: 7).padding(.top, 15) }
         Foot(state: state).padding(.top, 10)
       }
     }
@@ -163,30 +153,6 @@ struct Badge: View {
   }
 }
 
-/// One segment per milestone: done, the current one half-lit, then what's left.
-struct Track: View {
-  let step: DreamActivityAttributes.ContentState.Step
-  let height: CGFloat
-
-  var body: some View {
-    HStack(spacing: 5) {
-      ForEach(0..<max(step.total, 1), id: \.self) { i in
-        let index = i + 1
-        Capsule()
-          .fill(.white.opacity(index < step.current ? 1 : 0.28))
-          .overlay(alignment: .leading) {
-            if index == step.current {
-              GeometryReader { proxy in
-                Capsule().fill(.white).frame(width: proxy.size.width / 2)
-              }
-            }
-          }
-          .frame(height: height)
-      }
-    }
-  }
-}
-
 struct Foot: View {
   let state: DreamActivityAttributes.ContentState
 
@@ -194,7 +160,6 @@ struct Foot: View {
     HStack {
       if let next = state.next { Text("Next · \(next)").lineLimit(1) }
       Spacer(minLength: 8)
-      if let step = state.step { Text("\(step.current) of \(step.total)") }
     }
     .font(.system(size: 12.5, weight: .semibold))
     .foregroundStyle(.white.opacity(0.88))
@@ -208,20 +173,5 @@ struct Dots: View {
         Circle().fill(.white.opacity(i == 1 ? 1 : 0.6)).frame(width: 5, height: 5)
       }
     }
-  }
-}
-
-struct Ring: View {
-  let fraction: Double
-
-  var body: some View {
-    ZStack {
-      Circle().stroke(.white.opacity(0.25), lineWidth: 3)
-      Circle()
-        .trim(from: 0, to: fraction)
-        .stroke(coral, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-        .rotationEffect(.degrees(-90))
-    }
-    .padding(2)
   }
 }
