@@ -10,7 +10,6 @@ import {
   linkLabel,
   linkMenuHeader,
   linkPath,
-  needLine,
   nowOnCard,
   LinkTitle,
   LinkUrl,
@@ -120,7 +119,7 @@ describe("app links", () => {
 })
 
 describe("the Status card's lines", () => {
-  it("cuts a long now sentence and phrases a need", () => {
+  it("cuts a long now sentence", () => {
     assert.strictEqual(nowOnCard("Building the charts").lines, 1)
     const two = nowOnCard("Building progress charts for squat, bench and deadlift.")
     assert.deepStrictEqual([two.lines, two.whole], [2, true])
@@ -129,7 +128,5 @@ describe("the Status card's lines", () => {
     )
     assert.deepStrictEqual([three.lines, three.whole], [3, false])
     assert.isTrue(three.shown.endsWith("…"))
-    assert.strictEqual(needLine("Your OpenAI API key"), "Needs your OpenAI API key")
-    assert.strictEqual(needLine("Google Calendar"), "Needs Google Calendar")
   })
 })

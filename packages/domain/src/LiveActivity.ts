@@ -27,7 +27,10 @@ export const LiveActivityContent = Schema.Struct({
   detail: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(120))),
   /** e.g. "Rest timer", shown as "Next · Rest timer". */
   next: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(80))),
-  /** Progress through milestones, shown as segments and "3 of 5". */
+  /**
+   * Progress through milestones, which builds before December 2026 draw as segments and "3 of 5". No longer sent:
+   * Dream drops it before a push, and widgets since then don't read it.
+   */
   step: Schema.optionalKey(Schema.Struct({ current: Schema.Int, total: Schema.Int })),
   /** Small corner label, e.g. "Day 3". */
   badge: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(20))),

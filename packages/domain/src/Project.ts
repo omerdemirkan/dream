@@ -211,7 +211,7 @@ export const ProjectSummary = Schema.Struct({
   project: Project,
   /** Open questions and access requests that need them now. */
   openAsks: Schema.Int,
-  /** Milestone progress for the row's progress bar, when the agent has milestones. */
+  /** Milestone progress, which builds before December 2026 draw as a bar on the row. No longer sent. */
   progress: Schema.optionalKey(Schema.Struct({ done: Schema.Int, total: Schema.Int })),
   /** Set while the project waits for a usage window to reset. */
   pausedUntil: Schema.optionalKey(Schema.DateTimeUtc),

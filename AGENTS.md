@@ -88,7 +88,7 @@ types at its edge.
 | `Ids.ts` | Branded ids and the prefixes the API generates (`prj_…`, `msg_…`) |
 | `User.ts`, `Project.ts` | User, Device, Project (phase, headline, harness, public URL, a move to another plan), AgentActivity (starting/working/idle, next wake), ProjectSummary |
 | `Message.ts` | Chat messages: `Text`, `Question` (state Open/Answered/Withdrawn), `Access` (Google/Key/Apple; Open/Connected/Declined) |
-| `Status.ts` | Status card: now, justDid, next, media, milestones with pinned needs |
+| `Status.ts` | Status card: now, media, the agent's note, workstreams (milestones no longer produced) |
 | `AgentEvent.ts` | Events that wake the agent, and `renderAgentEvent` for the turn prompt |
 | `Connections.ts`, `Usage.ts` | Model connections and connect flows, integrations, usage windows |
 | `LiveActivity.ts`, `Push.ts` | ActivityKit attributes and content state; APNs custom data |
