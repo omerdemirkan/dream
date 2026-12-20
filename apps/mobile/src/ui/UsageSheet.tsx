@@ -1,6 +1,6 @@
 /**
- * A project's usage sheet, direction A ("Index": mocks/screens/usage-sheet-directions). The header's ring opens it
- * over the project. It shows the week as a ring with this project's share in it and one line on where the project
+ * A project's usage sheet, direction A ("Index": mocks/screens/usage-sheet-directions). The usage row in the
+ * project's expanded header opens it over the project. It shows the week as a ring with this project's share in it and one line on where the project
  * stands, then one row each for what they can look into or change, laid out like Settings: Limits, Agent, Plan (with
  * both plans connected, or a move to speak of) and what Dream paid. Each row opens a page of its own in the sheet,
  * with one purpose: the two limits; the model and effort; the plans and the move between them; the lines Dream paid

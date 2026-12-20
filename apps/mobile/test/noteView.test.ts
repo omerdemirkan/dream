@@ -4,7 +4,7 @@ import { assert, describe, it } from "@effect/vitest"
 import { DateTime } from "effect"
 import type { ProjectState } from "../src/data/projectState.ts"
 import { liftWorkstreams, makeWorld, mockNow, noteScene, withNote } from "../src/fake/fixtures.ts"
-import { noteOf, pauseText, subtitleOf, subtitleRoom, whenLabel, writtenWhen } from "../src/ui/noteView.ts"
+import { noteOf, pauseText, subtitleOf, whenLabel, writtenWhen } from "../src/ui/noteView.ts"
 
 const world = makeWorld(mockNow)
 const zone = "America/Los_Angeles"
@@ -42,11 +42,6 @@ const shown = (state: ProjectState) => {
   return note
 }
 
-const noteOpens = (state: ProjectState, room: number) => {
-  const note = noteOf(state, mockNow, zone, room)
-  return note._tag === "Note" && note.opens
-}
-
 const withBlocks = (state: ProjectState, change: Partial<StatusNote>): ProjectState => ({
   ...state,
   status: { ...state.status, note: { ...state.status.note!, ...change } }
@@ -67,10 +62,12 @@ describe("the agent's note", () => {
       ["Prose", "Media", "Plan"]
     )
     assert.strictEqual(note.written, "I wrote this 6 minutes ago, and I keep it current.")
-    assert.isTrue(note.opens)
-    // Without its blocks it's only its line, written by the agent or not, unless the subtitle cuts the line.
-    assert.isTrue(shown(withBlocks(inScene("building"), { blocks: [] })).opens)
-    assert.isFalse(shown(withBlocks(inScene("building"), { line: "Building the charts.", blocks: [] })).opens)
+    // Without its blocks it's only its line, still the agent's.
+    const bare = shown(withBlocks(inScene("building"), { line: "Building the charts.", blocks: [] }))
+    assert.deepStrictEqual(
+      [bare.line, bare.blocks.length, bare.written !== undefined],
+      ["Building the charts.", 0, true]
+    )
   })
 
   it("an ask is headed from its message, drawn for later when the access request says when, and is amber", () => {
@@ -125,12 +122,12 @@ describe("the agent's note", () => {
     ])
   })
 
-  it("paused: Dream says so above the note, and it opens while that lasts", () => {
+  it("paused: Dream says so above the note while that lasts", () => {
     const note = shown(inScene("paused"))
     assert.strictEqual(note.pause?.text, "Paused until 3:22 PM, when your ChatGPT usage resets.")
     const live = withBlocks(inScene("live-quiet"), { blocks: [] })
     const held = { ...live, status: { ...live.status, pausedUntil: DateTime.add(mockNow, { hours: 2 }) } }
-    assert.isTrue(shown(held).opens)
+    assert.strictEqual(shown(held).pause?.text, "Paused until 4:12 PM, when your ChatGPT usage resets.")
     // Once the pause is over, the note is the agent's alone again.
     const over = { ...held, status: { ...held.status, pausedUntil: DateTime.subtract(mockNow, { minutes: 1 }) } }
     assert.isUndefined(shown(over).pause)
@@ -197,25 +194,6 @@ describe("before the agent writes a note", () => {
     assert.deepStrictEqual(note.blocks, [])
     // The agent didn't write it, so it doesn't say it did.
     assert.isUndefined(note.written)
-  })
-
-  it("a note that is only its line doesn't open; a block, a pause or a line cut in the subtitle makes it open", () => {
-    const lift = stateOf("prj_liftlog")
-    const short = { ...lift, status: { ...lift.status, now: "Charting your 1RM" } }
-    assert.isFalse(shown(short).opens)
-    assert.isTrue(shown(stateOf("prj_cabin")).opens)
-    assert.isTrue(
-      shown({ ...short, status: { ...short.status, pausedUntil: DateTime.add(mockNow, { hours: 2 }) } }).opens
-    )
-    // Longer than the subtitle holds: opening shows the rest.
-    assert.isTrue(
-      shown({ ...lift, status: { ...lift.status, now: "Charting your estimated one-rep max for squat and bench" } })
-        .opens
-    )
-    // The bell beside the ring leaves less room, so a line that fits without it is cut with it.
-    const both = { ...lift, status: { ...lift.status, now: "Charting your estimated 1RM" } }
-    assert.isFalse(noteOpens(both, subtitleRoom.plain))
-    assert.isTrue(noteOpens(both, subtitleRoom.bell))
   })
 
   it("without a now sentence, nothing is pinned, even while a question waits on them in Chat", () => {
@@ -341,7 +319,7 @@ describe("the header's subtitle", () => {
   it("is the note's line in place of Dream's, working or done", () => {
     const line = "Building the progress charts for squat, bench and deadlift."
     for (const presence of [{ _tag: "Working", since: mockNow } as const, asleep, { _tag: "Awake" } as const]) {
-      assert.deepStrictEqual(subtitle(presence, building), { _tag: "Note", text: line, need: false, opens: true })
+      assert.deepStrictEqual(subtitle(presence, building), { _tag: "Note", text: line, need: false })
     }
   })
 
@@ -355,9 +333,9 @@ describe("the header's subtitle", () => {
 
   it("is Dream's pause sentence while a pause holds the project", () => {
     const shown = subtitle({ _tag: "Paused", until: DateTime.add(mockNow, { hours: 1 }) }, inScene("paused"))
-    assert.deepStrictEqual(shown?._tag === "Note" ? [shown.text, shown.opens] : [], [
+    assert.deepStrictEqual(shown?._tag === "Note" ? [shown.text, shown.need] : [], [
       "Paused until 3:22 PM, when your ChatGPT usage resets.",
-      true
+      false
     ])
   })
 

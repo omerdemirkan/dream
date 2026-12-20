@@ -20,7 +20,7 @@ import { ProjectStates } from "../src/data/ProjectStates.ts"
 import { projectTitleInput, renameProject } from "../src/data/rename.ts"
 import { ProjectUsages } from "../src/data/ProjectUsages.ts"
 import { planRow, serviceRow } from "../src/data/settings.ts"
-import { profileHint, usageBadge } from "../src/data/usage.ts"
+import { profileHint, usageRow } from "../src/data/usage.ts"
 import { chatRowOf, presenceOf, receiptOf } from "../src/data/presence.ts"
 import { SecureStorage } from "../src/data/SecureStorage.ts"
 import { randomUuid, Session } from "../src/data/Session.ts"
@@ -467,12 +467,12 @@ describe("the agent's presence in fixtures (A+B+C)", () => {
         const lift = Fx.liftLog.id
         const seen: Array<string> = []
         const fiber = yield* usages.glance(lift).pipe(
-          Stream.tap((glance) => Effect.sync(() => seen.push(usageBadge(glance)?.value ?? "-"))),
+          Stream.tap((glance) => Effect.sync(() => seen.push(usageRow(glance).line))),
           Stream.runDrain,
           Effect.forkChild
         )
         yield* TestClock.adjust("10 millis")
-        assert.deepStrictEqual(seen, ["-", "4%"])
+        assert.deepStrictEqual(seen, ["Usage and limits", "4% of your ChatGPT week"])
         const sheet = yield* usages.sheet(lift)
         assert.strictEqual(sheet.weekly?.projectPercent, 4)
         assert.deepStrictEqual(
@@ -496,7 +496,7 @@ describe("the agent's presence in fixtures (A+B+C)", () => {
         yield* backend.scenario("usage-none")
         yield* TestClock.adjust("10 millis")
         yield* Fiber.interrupt(fiber)
-        assert.deepStrictEqual(seen.slice(-2), ["8% left", "-"])
+        assert.deepStrictEqual(seen.slice(-2), ["8% of your ChatGPT week left", "Usage and limits"])
         const none = yield* usages.sheet(lift)
         assert.isUndefined(none.weekly)
         assert.isUndefined(none.week.tokens)

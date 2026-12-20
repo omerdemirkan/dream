@@ -6,7 +6,6 @@
 import {
   type AskMessage,
   askHeadline,
-  fitLine,
   type Harness,
   linkHost,
   type Message,
@@ -69,11 +68,6 @@ export type NoteView =
       readonly blocks: ReadonlyArray<NoteBlockView>
       /** Blocks this build can't show were left out ("Update Dream to see the rest of this note."). */
       readonly skipped: boolean
-      /**
-       * Opening it shows more than the header's subtitle does: a block, a pause, the notice of blocks left out, or
-       * the rest of a line cut there. Otherwise it's only its line, and doesn't open.
-       */
-      readonly opens: boolean
       /**
        * "I wrote this 6 minutes ago, and I keep it current." Absent when the agent didn't write it (`standIn`), so
        * the note doesn't claim to be its.
@@ -140,38 +134,11 @@ export const pauseText = (
 /** The subtitle's type size, under the project's name. */
 export const subtitleSize = 13
 
-/**
- * How wide the subtitle is on a 6.3" iPhone (402 pt): the header's row less Back, the usage ring and the chevron
- * beside the subtitle, about 207 pt, and 50 less with the bell beside the ring. The project's icon isn't in the
- * header, which leaves the line this room. Estimates run a little wide
- * (`fitLine`), so a line this says is cut may just fit, and opens to show only itself; never the other way round.
- */
-export const subtitleRoom = { plain: 207, bell: 157 } as const
-
-/** Whether a note has more to show opened than the header's subtitle does (`opens`). */
-const opensOf = (
-  note: {
-    readonly line: string
-    readonly pause: PauseView | undefined
-    readonly blocks: ReadonlyArray<NoteBlockView>
-    readonly skipped: boolean
-  },
-  room: number
-) => note.blocks.length > 0 || note.pause !== undefined || note.skipped || !fitLine(note.line, room, subtitleSize).whole
-
-/**
- * The note's view; while the agent hasn't written one, the one `standIn` makes. `room` is the subtitle's width
- * (`subtitleRoom`), which decides whether a long line opens; `timeZone` is for tests.
- */
-export const noteOf = (
-  state: ProjectState,
-  now: DateTime.Utc,
-  timeZone?: string,
-  room: number = subtitleRoom.plain
-): NoteView => {
+/** The note's view; while the agent hasn't written one, the one `standIn` makes. `timeZone` is for tests. */
+export const noteOf = (state: ProjectState, now: DateTime.Utc, timeZone?: string): NoteView => {
   const { status, messages } = state
   const note = status.note
-  if (note === undefined) return standIn(state, now, timeZone, room)
+  if (note === undefined) return standIn(state, now, timeZone)
   if (!notePinned(note)) return { _tag: "None" }
   const blocks: Array<NoteBlockView> = []
   let skipped = false
@@ -221,17 +188,13 @@ export const noteOf = (
     }
   }
   const pause = pauseOf(status, state.project.harness, now, timeZone)
-  const shown = {
+  return {
+    _tag: "Note",
     line: note.line.replace(/\s+/g, " ").trim(),
     pause,
     blocks,
-    skipped
-  }
-  return {
-    _tag: "Note",
-    ...shown,
+    skipped,
     ask: asksOf(blocks),
-    opens: opensOf(shown, room),
     written: `I wrote this ${writtenWhen(note.writtenAt, now, timeZone)}, and I keep it current.`
   }
 }
@@ -255,7 +218,7 @@ const askBlock = (message: AskMessage): NoteBlockView => ({
  * request waiting on them (one no waiting row already stands for). It carries no "I wrote this", since the agent
  * didn't.
  */
-const standIn = (state: ProjectState, now: DateTime.Utc, timeZone: string | undefined, room: number): NoteView => {
+const standIn = (state: ProjectState, now: DateTime.Utc, timeZone: string | undefined): NoteView => {
   const { status, messages } = state
   const line = status.now?.replace(/\s+/g, " ").trim()
   if (line === undefined || line === "") return { _tag: "None" }
@@ -266,8 +229,7 @@ const standIn = (state: ProjectState, now: DateTime.Utc, timeZone: string | unde
   const ask = messages.find((m): m is AskMessage => needsThem(m) && !shown.has(m.id))
   if (ask !== undefined) blocks.push(askBlock(ask))
   const pause = pauseOf(status, state.project.harness, now, timeZone)
-  const made = { line, pause, blocks, skipped: false }
-  return { _tag: "Note", ...made, ask: asksOf(blocks), opens: opensOf(made, room), written: undefined }
+  return { _tag: "Note", line, pause, blocks, skipped: false, ask: asksOf(blocks), written: undefined }
 }
 
 const pauseOf = (
@@ -289,8 +251,8 @@ const pauseOf = (
 export const foldedText = (note: Extract<NoteView, { _tag: "Note" }>) => note.pause?.text ?? note.line
 
 export type Subtitle =
-  /** The agent's line (or Dream's pause sentence): amber while an ask in it is open; `opens` shows a chevron. */
-  | { readonly _tag: "Note"; readonly text: string; readonly need: boolean; readonly opens: boolean }
+  /** The agent's line (or Dream's pause sentence): amber while an ask in it is open. */
+  | { readonly _tag: "Note"; readonly text: string; readonly need: boolean }
   /** Dream's own state line (`headerLine`). */
   | { readonly _tag: "State"; readonly line: StateLine }
 
@@ -316,5 +278,5 @@ export const subtitleOf = (input: {
     presence._tag === "Starting" ||
     ((presence._tag === "Awake" || presence._tag === "Asleep") && sentPending(input.messages, input.now))
   if (dreams || note === undefined || note._tag === "None") return state
-  return { _tag: "Note", text: foldedText(note), need: note.ask, opens: note.opens }
+  return { _tag: "Note", text: foldedText(note), need: note.ask }
 }

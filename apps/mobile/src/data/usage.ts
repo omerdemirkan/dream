@@ -1,6 +1,6 @@
 /**
- * How a project's use of the subscription reads on screen: the ring in the project header (Deck v3, project usage
- * option A) and the usage sheet it opens. Pure, so it's tested in Node. Shares are estimates.
+ * How a project's use of the subscription reads on screen: the usage row in the project's expanded header and the
+ * usage sheet it opens. Pure, so it's tested in Node. Shares are estimates.
  */
 import type {
   AccountUsage,
@@ -21,7 +21,7 @@ import { providerName, resetLabel, timeLabel } from "./format.ts"
 import { connectedPlans } from "./plans.ts"
 import { planNotice } from "./planSwitch.ts"
 
-/** From this much of the week used, the ring turns amber and says what's left. */
+/** From this much of the week used, the usage row turns amber and says what's left. */
 export const nearLimitPercent = 85
 
 /** The newer of the glance held and one that just arrived, by when each was observed; a tie goes to the arrival. */
@@ -78,46 +78,37 @@ export const ringArcs = (window: WindowShare, minProject: number): RingArcs => {
 }
 
 /**
- * The header's ring: absent when the week isn't known or this project hasn't used any of it (never a fake 0%), unless
- * a limit they set holds it, when it says so.
+ * The usage row at the foot of a project's expanded header, which opens the usage sheet: the week as a small ring
+ * (absent while it isn't known, never a fake 0%) and one line, "4% of your ChatGPT week".
  */
-export interface UsageBadge {
-  readonly arcs: RingArcs
-  readonly nearLimit: boolean
-  /** "4%" (this project's share), or near the limit "8% left" (the whole week's). */
-  readonly value: string
-  readonly caption: "of week" | "paused"
-  /** What VoiceOver reads. */
-  readonly accessibilityLabel: string
+export interface UsageRowView {
+  readonly arcs: RingArcs | undefined
+  /**
+   * Amber: near the end of the week, or a limit they set holds the project. The header's chevron takes it too, so
+   * it shows with the header folded.
+   */
+  readonly attention: boolean
+  /** "4% of your ChatGPT week"; near the limit "8% of your ChatGPT week left" (the whole week's). */
+  readonly line: string
 }
 
-export const usageBadge = (
+export const usageRow = (
   glance: ProjectUsageGlance | undefined,
   pausedBy?: UsageLimitReached | undefined
-): UsageBadge | undefined => {
+): UsageRowView => {
   const week = glance?.weekly
-  if (pausedBy) {
+  if (!glance || !week)
     return {
-      arcs: week ? ringArcs(week, 0.08) : { project: 0, others: 0 },
-      nearLimit: true,
-      value: week ? percentLabel(week.projectPercent) : "—",
-      caption: "paused",
-      accessibilityLabel: "Usage: paused at a limit you set"
+      arcs: undefined,
+      attention: pausedBy !== undefined,
+      line: pausedBy ? "Paused at a limit you set" : "Usage and limits"
     }
-  }
-  if (!week) return undefined
-  const nearLimit = week.usedPercent >= nearLimitPercent
-  const left = leftPercent(week)
-  const share = percentLabel(week.projectPercent)
-  return {
-    arcs: ringArcs(week, 0.08),
-    nearLimit,
-    value: nearLimit ? `${left}% left` : share,
-    caption: "of week",
-    accessibilityLabel: nearLimit
-      ? `Usage: ${left}% of this week left; this project used about ${share}`
-      : `Usage: this project used about ${share} of this week`
-  }
+  const share = `${percentLabel(week.projectPercent)} of your ${providerName(glance.provider)} week`
+  const arcs = ringArcs(week, 0.08)
+  if (pausedBy) return { arcs, attention: true, line: `${share}, paused` }
+  if (week.usedPercent >= nearLimitPercent)
+    return { arcs, attention: true, line: `${leftPercent(week)}% of your ${providerName(glance.provider)} week left` }
+  return { arcs, attention: false, line: share }
 }
 
 /** What's left of a window, in whole percent, from the rounded used figure so the parts add up to 100. */
