@@ -166,6 +166,83 @@ describe("planPage", () => {
     assert.isUndefined(page.card?.callout)
   })
 
+  describe("the founder's Claude page of Dec 19, 2026 (6:03 PM in Los Angeles)", () => {
+    const at = DateTime.makeUnsafe("2026-12-20T02:03:00Z")
+    const read = DateTime.makeUnsafe("2026-12-19T12:37:21Z")
+    const claude = connection({
+      id: "mcn_claude" as ModelConnectionId,
+      provider: "claude",
+      usage: {
+        provider: "claude",
+        weekly: { usedPercent: 1, resetsAt: DateTime.makeUnsafe("2026-12-23T14:00:00Z") },
+        observedAt: read
+      }
+    })
+    const account = {
+      provider: "claude" as const,
+      billing: "subscription" as const,
+      weekly: { usedPercent: 1, dreamPercent: 1, resetsAt: DateTime.makeUnsafe("2026-12-23T14:00:00Z") },
+      projects: [
+        { projectId: "prj_arabic" as ProjectId, title: "Arabic Vocab Podcast", sharePercent: 1 },
+        { projectId: "prj_morning" as ProjectId, title: "The Morning Build", sharePercent: 0 }
+      ],
+      outsideDreamPercent: 0,
+      observedAt: read
+    }
+
+    it("says how old Claude's figure is", () => {
+      const page = planPage(claude, account, at, la)
+      assert.deepStrictEqual(page.headline, { big: "99%", rest: "of this week left", need: false })
+      assert.strictEqual(page.resets, "Resets Wed 6:00 AM")
+      assert.strictEqual(
+        page.asOf,
+        "Claude’s figure from 4:37 AM, when a project last ran. Use since then isn’t in it yet."
+      )
+      // A fresh reading needs no such line.
+      assert.isUndefined(planPage(claude, { ...account, observedAt: at }, at, la).asOf)
+    })
+
+    it("says Outside Dream the same way in the legend and in the list", () => {
+      const page = planPage(claude, account, at, la)
+      assert.deepStrictEqual(page.legend, { projects: "Your projects 1%", outside: "Outside Dream 0%" })
+      const outside = page.card?.projects.find((p) => p.outside)
+      assert.strictEqual(outside?.share, "0%")
+      // A share too small to round still reads <1% in both.
+      const small = planPage(
+        claude,
+        { ...account, weekly: { ...account.weekly, usedPercent: 1.3 }, outsideDreamPercent: 0.3 },
+        at,
+        la
+      )
+      assert.strictEqual(small.legend?.outside, "Outside Dream <1%")
+      assert.strictEqual(small.card?.projects.find((p) => p.outside)?.share, "<1%")
+    })
+
+    it("doesn't show a week that reset after Dream last read it as an empty one", () => {
+      const later = DateTime.makeUnsafe("2026-12-23T20:00:00Z")
+      const reset = {
+        ...account,
+        weekly: { usedPercent: 0, dreamPercent: 0, resetSinceReading: DateTime.makeUnsafe("2026-12-23T14:00:00Z") },
+        projects: []
+      }
+      const { outsideDreamPercent: _, ...unknownOutside } = reset
+      const page = planPage(claude, unknownOutside, later, la)
+      assert.deepStrictEqual(page.headline, { big: "New week", need: false })
+      assert.strictEqual(
+        page.about,
+        "Your week reset 6:00 AM, after Dream last read it. Dream shows what’s left once a project runs on Claude again."
+      )
+      assert.isUndefined(page.week)
+      assert.isUndefined(page.legend)
+      assert.isUndefined(page.resets)
+      assert.deepStrictEqual(page.card?.projects, [])
+      assert.strictEqual(planRow(claude, unknownOutside, later, la).value, "New week")
+      // Nor from the connection's own reading, when the API sends no split.
+      assert.strictEqual(planPage(claude, undefined, later, la).headline.big, "New week")
+      assert.strictEqual(planRow(claude, undefined, later, la).value, "New week")
+    })
+  })
+
   it("offers Cancel for a sign-in under way, and Reconnect for a broken one", () => {
     const pending = planPage(
       { id: "mcn_c" as ModelConnectionId, provider: "claude", status: "pending" },

@@ -96,6 +96,9 @@ function Plan(props: { readonly page: PlanPage; readonly connection: ModelConnec
         {page.headline.rest ? <Text style={{ fontSize: 16, color: color.t2 }}>{page.headline.rest}</Text> : null}
       </View>
       {page.resets ? <Text style={{ fontSize: 14, color: color.t3, marginTop: 4 }}>{page.resets}</Text> : null}
+      {page.asOf ? (
+        <Text style={{ fontSize: 13, lineHeight: 18, color: color.t3, marginTop: 4 }}>{page.asOf}</Text>
+      ) : null}
       {page.about ? (
         <Text style={{ fontSize: 15, lineHeight: 21.5, color: color.t2, marginTop: 8 }}>{page.about}</Text>
       ) : null}

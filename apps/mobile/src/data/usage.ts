@@ -17,7 +17,7 @@ import type {
 } from "@dream/domain"
 import { providerOf } from "@dream/domain"
 import { DateTime } from "effect"
-import { providerName, resetLabel, usageDetail } from "./format.ts"
+import { providerName, resetLabel, timeLabel } from "./format.ts"
 import { connectedPlans } from "./plans.ts"
 import { planNotice } from "./planSwitch.ts"
 
@@ -36,6 +36,29 @@ export const latestGlance = (
 
 /** A share as a label: "4%", and "<1%" for a share too small to round to one. */
 export const percentLabel = (percent: number) => (percent < 0.5 ? "<1%" : `${Math.round(percent)}%`)
+
+/**
+ * The rest of a week, or all their projects' part of it: "0%" when it's none, else as `percentLabel`. The plan page's
+ * legend and its Outside Dream row both say it this way, so the two never disagree.
+ */
+export const partLabel = (percent: number) => (percent <= 0 ? "0%" : percentLabel(percent))
+
+/** Dream reads a plan's windows when a project's turn calls the model; a reading older than this says how old it is. */
+export const staleReadingMs = 15 * 60 * 1000
+
+/**
+ * "Claude’s figure from 4:37 AM, when a project last ran. Use since then isn’t in it yet.": what a reading this old
+ * leaves out, or nothing while it's fresh.
+ */
+export const readingAge = (
+  provider: ModelProvider,
+  observedAt: DateTime.Utc,
+  now: DateTime.Utc,
+  timeZone?: string
+): string | undefined =>
+  DateTime.toEpochMillis(now) - DateTime.toEpochMillis(observedAt) < staleReadingMs
+    ? undefined
+    : `${providerName(provider)}’s figure from ${resetLabel(observedAt, now, timeZone)}, when a project last ran. Use since then isn’t in it yet.`
 
 /** One ring's arcs, as fractions of the circle: this project's, then everything else's; the rest is the track. */
 export interface RingArcs {
@@ -200,7 +223,7 @@ const shareRows = (
           {
             key: "outside",
             title: "Outside Dream",
-            share: percentLabel(outsideDreamPercent),
+            share: partLabel(outsideDreamPercent),
             bar: bar(outsideDreamPercent),
             current: false,
             outside: true
@@ -325,7 +348,11 @@ export const usageIndex = (
 ): UsageIndex => {
   const name = providerName(usage.provider)
   // `weekWindow` is there whether or not this project worked this week; APIs from before it send `weekly` alone.
-  const week = usage.weekWindow ?? usage.weekly
+  const known = usage.weekWindow ?? usage.weekly
+  // A week that reset after Dream's last reading is unknown, not empty.
+  const resetSince = known?.resetSinceReading
+  const week = resetSince === undefined ? known : undefined
+  const age = week === undefined ? undefined : readingAge(usage.provider, usage.observedAt, now, timeZone)
   const reached = usage.limitReached
   const paused = pauseOf(
     connections.find((c) => c.provider === usage.provider && c.status === "connected"),
@@ -370,10 +397,12 @@ export const usageIndex = (
               text:
                 usage.billing === "apiKey"
                   ? "It runs on an API key, so there’s no weekly limit to share."
-                  : `Dream doesn’t know yet how much of your ${name} week is used.`,
+                  : resetSince !== undefined
+                    ? `Your ${name} week reset ${resetLabel(resetSince, now, timeZone)}, after Dream last read it.`
+                    : `Dream doesn’t know yet how much of your ${name} week is used.`,
               need: false
             },
-            undefined
+            resetSince !== undefined ? `Dream shows what’s left once a project runs on ${name} again.` : undefined
           ]
         : nearLimit
           ? [
@@ -384,6 +413,7 @@ export const usageIndex = (
             ]
           : [{ text: `${left}% of your week is left.`, need: false }, resets ? `It resets ${resets}.` : undefined]
 
+  const told = age === undefined ? detail : detail === undefined ? age : `${detail} ${age}`
   // A move would help when the plan runs low or its week ran out, and the other has room.
   const trouble = nearLimit || paused?.window === "weekly"
   const other =
@@ -392,7 +422,7 @@ export const usageIndex = (
   return {
     ...ring,
     lead,
-    ...(detail === undefined ? {} : { detail }),
+    ...(told === undefined ? {} : { detail: told }),
     limits: limitsValue(usage.limits ?? {}, reached),
     ...(plan === undefined ? {} : { plan })
   }
@@ -481,6 +511,46 @@ export interface PlanCard {
   readonly footnote?: string
 }
 
+/**
+ * A plan's window as far as Dream knows it now: `GetAccountUsage`'s, split between their projects and the rest, or
+ * else the connection's own reading, all of it unsplit. Absent when neither has it, or when it reset after Dream
+ * last read it (nothing is known of the new one).
+ */
+export const knownWindow = (
+  connection: ModelConnection,
+  account: AccountUsage | undefined,
+  name: "fiveHour" | "weekly",
+  now: DateTime.Utc
+):
+  | {
+      readonly usedPercent: number
+      readonly dreamPercent: number
+      readonly resetsAt?: DateTime.Utc | undefined
+      readonly split: boolean
+    }
+  | undefined => {
+  const split = account?.[name]
+  if (split) return split.resetSinceReading === undefined ? { ...split, split: true } : undefined
+  const whole = connection.usage?.[name]
+  if (whole === undefined || (whole.resetsAt !== undefined && !DateTime.isGreaterThan(whole.resetsAt, now))) {
+    return undefined
+  }
+  return { usedPercent: whole.usedPercent, dreamPercent: 0, resetsAt: whole.resetsAt, split: false }
+}
+
+/** When a plan's window reset after Dream last read it, if it has. */
+export const resetSinceReading = (
+  connection: ModelConnection,
+  account: AccountUsage | undefined,
+  name: "fiveHour" | "weekly",
+  now: DateTime.Utc
+): DateTime.Utc | undefined => {
+  const split = account?.[name]
+  if (split) return split.resetSinceReading
+  const resetsAt = connection.usage?.[name]?.resetsAt
+  return resetsAt !== undefined && !DateTime.isGreaterThan(resetsAt, now) ? resetsAt : undefined
+}
+
 /** Whether a subscription's week is nearly used up, or one of its limits is hit. */
 export const snapshotNearLimit = (usage: UsageSnapshot | undefined) =>
   usage !== undefined &&
@@ -503,19 +573,21 @@ export const planCard = (
 ): PlanCard => {
   const usage = connection.usage
   const title = usage?.plan ?? account?.plan ?? providerName(connection.provider)
-  const week = account?.weekly ?? usage?.weekly
+  const week = knownWindow(connection, account, "weekly", now)
   const nearLimit = usage?.limitedUntil !== undefined || (week !== undefined && week.usedPercent >= nearLimitPercent)
   const bar = (label: string, name: "fiveHour" | "weekly") => {
-    const split = account?.[name]
-    if (split) return [windowBar(label, split.usedPercent, split.dreamPercent, split.resetsAt, now, timeZone)]
-    const whole = usage?.[name]
-    return whole ? [windowBar(label, whole.usedPercent, 0, whole.resetsAt, now, timeZone)] : []
+    const window = knownWindow(connection, account, name, now)
+    return window ? [windowBar(label, window.usedPercent, window.dreamPercent, window.resetsAt, now, timeZone)] : []
   }
   const projects = account ? shareRows(account.projects, account.outsideDreamPercent, undefined) : []
-  const detail =
-    usage?.limitedUntil === undefined && account?.weekly
-      ? `${100 - Math.round(account.weekly.usedPercent)}% of this week left`
-      : ((usage ? usageDetail(usage, timeZone) : undefined) ?? "Connected")
+  const five = knownWindow(connection, account, "fiveHour", now)
+  const detail = usage?.limitedUntil
+    ? `paused until ${timeLabel(usage.limitedUntil.until, timeZone)}`
+    : week
+      ? `${100 - Math.round(week.usedPercent)}% of this week left`
+      : five
+        ? `${100 - Math.round(five.usedPercent)}% left for now`
+        : "Connected"
   return {
     title,
     detail,

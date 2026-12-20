@@ -9,7 +9,15 @@ import { DateTime } from "effect"
 import { dollars, monthName } from "./costs.ts"
 import { providerName, resetLabel, timeLabel } from "./format.ts"
 import { harnessName } from "./plans.ts"
-import { type PlanCard, planCard, type RingArcs } from "./usage.ts"
+import {
+  knownWindow,
+  type PlanCard,
+  partLabel,
+  planCard,
+  type RingArcs,
+  readingAge,
+  resetSinceReading
+} from "./usage.ts"
 
 // ---------------------------------------------------------------------------
 // Plans
@@ -29,12 +37,12 @@ export interface PlanRow {
   readonly note?: string
 }
 
-/** The week from the freshest source: `GetAccountUsage` splits it between their projects and the rest. */
-const weekOf = (connection: ModelConnection, account: AccountUsage | undefined) => {
-  if (account?.weekly) return { ...account.weekly, split: true }
-  const whole = connection.usage?.weekly
-  return whole ? { usedPercent: whole.usedPercent, dreamPercent: 0, resetsAt: whole.resetsAt, split: false } : undefined
-}
+/**
+ * The week from the freshest source: `GetAccountUsage` splits it between their projects and the rest. Absent when
+ * it isn't known, including when it reset after Dream last read it.
+ */
+const weekOf = (connection: ModelConnection, account: AccountUsage | undefined, now: DateTime.Utc) =>
+  knownWindow(connection, account, "weekly", now)
 
 const fraction = (percent: number) => Math.min(1, Math.max(0, percent / 100))
 
@@ -46,11 +54,17 @@ const weekArcs = (week: NonNullable<ReturnType<typeof weekOf>>): RingArcs => {
 
 const leftOf = (usedPercent: number) => 100 - Math.round(usedPercent)
 
-/** The bar's two parts in whole percents that add up to the week's rounded figure. */
-const legendOf = (week: { readonly usedPercent: number; readonly dreamPercent: number }) => {
-  const used = Math.round(week.usedPercent)
-  const projects = Math.min(used, Math.round(Math.min(week.dreamPercent, week.usedPercent)))
-  return { projects: `Your projects ${projects}%`, outside: `Outside Dream ${used - projects}%` }
+/**
+ * The bar's two parts, each said as the page's list says it (`partLabel`): the Outside Dream figure is the list's
+ * own, so the legend and the list never disagree.
+ */
+const legendOf = (
+  week: { readonly usedPercent: number; readonly dreamPercent: number },
+  outsideDreamPercent: number | undefined
+) => {
+  const projects = Math.min(week.dreamPercent, week.usedPercent)
+  const outside = outsideDreamPercent ?? Math.max(0, week.usedPercent - projects)
+  return { projects: `Your projects ${partLabel(projects)}`, outside: `Outside Dream ${partLabel(outside)}` }
 }
 
 /** What a connection that doesn't work says, in a few words. */
@@ -72,7 +86,7 @@ export const planRow = (
     return { title: connection.usage?.plan ?? name, value: "Finishing sign-in", need: false }
   if (connection.status !== "connected") return { title: name, value: brokenLabel(connection), need: true }
   const card = planCard(connection, account, now, timeZone)
-  const week = weekOf(connection, account)
+  const week = weekOf(connection, account, now)
   const ring = week ? { ring: weekArcs(week) } : {}
   const limited = connection.usage?.limitedUntil
   // No ring while paused: when it picks up is the answer, and the plan's name stays whole beside it.
@@ -91,7 +105,9 @@ export const planRow = (
           }
         : {})
     }
-  const five = connection.usage?.fiveHour
+  if (resetSinceReading(connection, account, "weekly", now))
+    return { title: card.title, value: "New week", need: false }
+  const five = knownWindow(connection, account, "fiveHour", now)
   if (five) return { title: card.title, value: `${leftOf(five.usedPercent)}% left for now`, need: false }
   return { title: card.title, value: "Connected", need: false }
 }
@@ -103,6 +119,11 @@ export interface PlanPage {
   readonly headline: { readonly big: string; readonly rest?: string; readonly need: boolean }
   /** "Resets Wed 6:00 AM" */
   readonly resets?: string
+  /**
+   * How old the figures are, once Dream's last reading is more than a few minutes old: "Claude’s figure from 4:37 AM,
+   * when a project last ran. Use since then isn’t in it yet."
+   */
+  readonly asOf?: string
   /** A sentence under the headline, when the numbers can't say it. */
   readonly about?: string
   /** The week as a bar, their projects in focus. */
@@ -140,13 +161,17 @@ export const planPage = (
       actions: "broken"
     }
   const card = planCard(connection, account, now, timeZone)
-  const week = weekOf(connection, account)
+  const week = weekOf(connection, account, now)
   const limited = connection.usage?.limitedUntil
   const resets = week?.resetsAt ? { resets: `Resets ${resetLabel(week.resetsAt, now, timeZone)}` } : {}
+  const observedAt = account?.observedAt ?? connection.usage?.observedAt
+  const age = week && observedAt ? readingAge(connection.provider, observedAt, now, timeZone) : undefined
+  const asOf = age === undefined ? {} : { asOf: age }
+  const resetSince = resetSinceReading(connection, account, "weekly", now)
   const bar = week
     ? {
         week: { focus: weekArcs(week).project, others: weekArcs(week).others, need: card.nearLimit },
-        ...(week.split ? { legend: legendOf(week) } : {})
+        ...(week.split ? { legend: legendOf(week, account?.outsideDreamPercent) } : {})
       }
     : {}
   // The week is the large line and its bar, so only the five hours stay as a window.
@@ -166,6 +191,7 @@ export const planPage = (
       title: card.title,
       headline: { big: `${leftOf(week.usedPercent)}%`, rest: "of this week left", need: card.nearLimit },
       ...resets,
+      ...asOf,
       // Near the limit, what happens if it runs out; the callout would only repeat the large line.
       ...(card.nearLimit
         ? {
@@ -174,6 +200,16 @@ export const planPage = (
         : {}),
       ...bar,
       card: withoutCallout,
+      actions: "connected"
+    }
+  // The week Dream last read has reset: nothing is known of the new one, so no figure and no bar.
+  if (resetSince)
+    return {
+      title: card.title,
+      headline: { big: "New week", need: false },
+      about: `Your week reset ${resetLabel(resetSince, now, timeZone)}, after Dream last read it. Dream shows what’s left once a project runs on ${name} again.`,
+      // Its shares aren't known either.
+      card: { ...withoutCallout, projects: [] },
       actions: "connected"
     }
   return {
