@@ -208,9 +208,12 @@ describe("before the agent writes a note", () => {
       shown({ ...short, status: { ...short.status, pausedUntil: DateTime.add(mockNow, { hours: 2 }) } }).opens
     )
     // Longer than the subtitle holds: opening shows the rest.
-    assert.isTrue(shown({ ...lift, status: { ...lift.status, now: "Charting your estimated one-rep max" } }).opens)
+    assert.isTrue(
+      shown({ ...lift, status: { ...lift.status, now: "Charting your estimated one-rep max for squat and bench" } })
+        .opens
+    )
     // The bell beside the ring leaves less room, so a line that fits without it is cut with it.
-    const both = { ...lift, status: { ...lift.status, now: "Charting your 1RM" } }
+    const both = { ...lift, status: { ...lift.status, now: "Charting your estimated 1RM" } }
     assert.isFalse(noteOpens(both, subtitleRoom.plain))
     assert.isTrue(noteOpens(both, subtitleRoom.bell))
   })
