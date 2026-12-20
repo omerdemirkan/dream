@@ -494,6 +494,23 @@ subscription with real models. No ChatGPT account is connected, so nothing on Co
   once, and the Worker uses it as the turn's "before" when the stored reading is over ten minutes older than the
   turn (`freshBefore`).
 
+## Claude's week as Dream reads it vs Claude's app (2026-12-20, usage-truth; Claude Code 2.1.322)
+- Claude Code 2.1.322 (read from the npm binary): `unifiedWindows` has `five_hour`, `seven_day` and
+  `seven_day_overage_included` (the per-model Fable bucket), from the `anthropic-ratelimit-unified-{5h,7d,7d_oi}-*`
+  headers. The top-level `rateLimitType` is the representative claim and can be `seven_day_opus`, `seven_day_sonnet`,
+  `seven_day_overage_included` or `overage`; the top-level `utilization` is set only near a limit. dreamd used to read
+  any `seven_day*` top-level figure as the plan's week; now only `seven_day` (and `five_hour`) count. The usage
+  endpoint also knows `seven_day_oauth_apps`, `seven_day_cowork` and `seven_day_omelette`; the headers carry none.
+  `claude setup-token` sessions are `user:inference` only (the binary says so), so `/api/oauth/usage` stays closed.
+- D1, read-only: the founder's one Claude connection (since 2026-11-05) has had a `seven_day` window resetting
+  Wednesdays 14:00 UTC in every reading since 2026-11-04. In November it rose between Dream's turns (36% → 44%
+  overnight), so it counted their use elsewhere. From 2026-12-04 it read 0–2% and moved only during Dream's turns
+  ($14.62 of turns → 0% → 1% in the week to 2026-12-23), while Claude's app showed the same person "All models 20%,
+  resets Tue 3:00 AM" (Tuesdays 11:00 UTC) on 2026-12-19. So the 7d header Dream's token gets is no longer the
+  meter Claude's app shows. Which meter it is (another account or organization the token was made under, or a
+  bucket of its own for setup-token traffic) needs the founder's token to tell, and is unchecked.
+- No five-hour window has ever come with a reading (all 70 `turn_usage` rows), though the app shows a session limit.
+
 ## Scheduled tasks in a session of their own (2026-11-07, feat/fresh-session-tasks; Claude Code 2.1.318, Codex 0.165.0)
 - `dream wake --task` runs through `@ai-sdk/harness`'s `HarnessAgent` like the agent's session, with its own
   adapter instance (the effort is per adapter), `model`, `instructions: taskPrompt` and the skills (one `dream` skill then; since 2026-11-08 Dream's eight), a new

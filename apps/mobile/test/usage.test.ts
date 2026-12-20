@@ -137,6 +137,26 @@ describe("usageIndex", () => {
     assert.isUndefined(view.plan)
   })
 
+  it("says how old the reading is, and that a week which reset since it is unknown", () => {
+    const old: ProjectUsage = { ...Fx.liftLogUsage, observedAt: DateTime.subtract(now, { hours: 3 }) }
+    assert.strictEqual(
+      index(old).detail,
+      "It resets Mon 12:00 AM. ChatGPT’s figure from 11:10 AM, when a project last ran. Use since then isn’t in it yet."
+    )
+    const reset: ProjectUsage = {
+      ...old,
+      weekWindow: { usedPercent: 0, projectPercent: 0, resetSinceReading: DateTime.subtract(now, { hours: 1 }) }
+    }
+    const { weekly: _, ...view } = reset
+    const after = index(view)
+    assert.isUndefined(after.ring)
+    assert.deepStrictEqual(after.lead, {
+      text: "Your ChatGPT week reset 1:10 PM, after Dream last read it.",
+      need: false
+    })
+    assert.strictEqual(after.detail, "Dream shows what’s left once a project runs on ChatGPT again.")
+  })
+
   it("answers the Limits row with what's set", () => {
     const limits = (l: ProjectUsage["limits"]) =>
       index({ ...Fx.liftLogUsage, ...(l ? { limits: l } : {}) }).limits.value

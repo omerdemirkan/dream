@@ -18,7 +18,9 @@ export type UsageWindow = typeof UsageWindow.Type
 
 /**
  * Where a subscription stands, as last read from the harness by dreamd.
- * Windows are optional because a harness may not report both.
+ * Windows are optional because a harness may not report both. `weekly` is the plan's whole week (Claude's
+ * "all models" limit), never a model's own weekly limit (Claude's Fable, Opus or Sonnet buckets). `observedAt` is
+ * when dreamd sent it, at a turn's first model call or its end: between turns nothing refreshes it.
  */
 export const UsageSnapshot = Schema.Struct({
   provider: ModelProvider,
@@ -74,7 +76,13 @@ export const WindowShare = Schema.Struct({
   usedPercent: Percent,
   /** This project's part of `usedPercent`: estimated. */
   projectPercent: Percent,
-  resetsAt: Schema.optionalKey(Schema.DateTimeUtc)
+  resetsAt: Schema.optionalKey(Schema.DateTimeUtc),
+  /**
+   * Set when the window reset at this time, after Dream's last reading of it: Dream reads a window only when a turn
+   * calls the model, so nothing is known of the new instance yet. `usedPercent` is then 0 as of the reset only (older
+   * clients show it as such) and `resetsAt` is absent. Added December 2026.
+   */
+  resetSinceReading: Schema.optionalKey(Schema.DateTimeUtc)
 })
 export type WindowShare = typeof WindowShare.Type
 
@@ -212,7 +220,13 @@ export const AccountWindow = Schema.Struct({
   usedPercent: Percent,
   /** Every project's part of `usedPercent` together: estimated. The rest is use outside Dream. */
   dreamPercent: Percent,
-  resetsAt: Schema.optionalKey(Schema.DateTimeUtc)
+  resetsAt: Schema.optionalKey(Schema.DateTimeUtc),
+  /**
+   * Set when the window reset at this time, after Dream's last reading of it: Dream reads a window only when a turn
+   * calls the model, so nothing is known of the new instance yet. `usedPercent` is then 0 as of the reset only (older
+   * clients show it as such) and `resetsAt` is absent. Added December 2026.
+   */
+  resetSinceReading: Schema.optionalKey(Schema.DateTimeUtc)
 })
 export type AccountWindow = typeof AccountWindow.Type
 

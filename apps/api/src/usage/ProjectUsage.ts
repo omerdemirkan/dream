@@ -107,6 +107,23 @@ const windowOf = (
     : { current, attribution: attributeWindow({ provider, window: name, turns, current }) }
 }
 
+/** Use outside Dream this week; unknown (absent) when the week isn't, or reset after the last reading. */
+const outsideOf = (weekly: Window | undefined): { outsideDreamPercent?: number } =>
+  weekly === undefined || weekly.current.rolledOver
+    ? {}
+    : { outsideDreamPercent: roundPercent(weekly.attribution.outsideDream) }
+
+/**
+ * When a window resets, or, when the reset Dream last read has passed, when that was: the reading says nothing of
+ * the new instance, so the window reads 0% as of the reset and the app says Dream hasn't read it since.
+ */
+const resetFields = (current: CurrentWindow): { resetsAt?: DateTime.Utc; resetSinceReading?: DateTime.Utc } =>
+  current.rolledOver
+    ? { resetSinceReading: DateTime.makeUnsafe(current.startMs) }
+    : current.resetsAtMs === undefined
+      ? {}
+      : { resetsAt: DateTime.makeUnsafe(current.resetsAtMs) }
+
 /**
  * Each project's share of the week, largest first: every project with a turn this week or a share of it, and
  * `include` even without either. Empty when the week isn't known.
@@ -179,9 +196,7 @@ export const buildProjectUsage = (input: UsageInputs): ProjectUsage => {
       : {
           usedPercent: roundPercent(window.current.usedPercent),
           projectPercent: roundPercent(sharesOf(window)(projectTurns)),
-          ...(window.current.resetsAtMs === undefined
-            ? {}
-            : { resetsAt: DateTime.makeUnsafe(window.current.resetsAtMs) })
+          ...resetFields(window.current)
         }
 
   // The header shows nothing rather than a made-up 0% when the week isn't known or this project hasn't worked in it.
@@ -205,7 +220,7 @@ export const buildProjectUsage = (input: UsageInputs): ProjectUsage => {
     week: week.result,
     ...(fiveHourWindow === undefined ? {} : { fiveHourWindow }),
     projects,
-    ...(weekly === undefined ? {} : { outsideDreamPercent: roundPercent(weekly.attribution.outsideDream) }),
+    ...outsideOf(weekly),
     ...(subagentModes.size === 1 && onlyMode !== undefined ? { subagents: onlyMode } : {}),
     ...(weekWindow === undefined ? {} : { weekWindow }),
     ...(input.limits === undefined || Object.keys(input.limits).length === 0 ? {} : { limits: input.limits }),
@@ -235,9 +250,7 @@ export const buildAccountUsage = (input: AccountInputs): AccountUsage => {
       : {
           usedPercent: roundPercent(window.current.usedPercent),
           dreamPercent: roundPercent(sum([...window.attribution.byProject.values()])),
-          ...(window.current.resetsAtMs === undefined
-            ? {}
-            : { resetsAt: DateTime.makeUnsafe(window.current.resetsAtMs) })
+          ...resetFields(window.current)
         }
   const five = accountWindow(fiveHour)
   const week = accountWindow(weekly)
@@ -248,7 +261,7 @@ export const buildAccountUsage = (input: AccountInputs): AccountUsage => {
     ...(five === undefined ? {} : { fiveHour: five }),
     ...(week === undefined ? {} : { weekly: week }),
     projects: weekShares(weekly, turns, weekly?.current.startMs ?? nowMs - WindowLength.weekly, input.projects, []),
-    ...(weekly === undefined ? {} : { outsideDreamPercent: roundPercent(weekly.attribution.outsideDream) }),
+    ...outsideOf(weekly),
     observedAt
   }
 }

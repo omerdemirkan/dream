@@ -64,6 +64,39 @@ describe("Claude Code rate-limit events", () => {
     assert.strictEqual(Option.getOrThrow(fromClaudeRaw(both, now)).fiveHour?.usedPercent, 12)
   })
 
+  it("never takes a model's own weekly limit for the plan's week", () => {
+    // Near its Fable limit, Claude Code 2.1.322 names that bucket as binding, with its figures at the top level.
+    for (const rateLimitType of ["seven_day_overage_included", "seven_day_opus", "seven_day_sonnet", "overage"]) {
+      const raw = {
+        type: "rate_limit_event",
+        rate_limit_info: { status: "allowed_warning", resetsAt: 1797415200, rateLimitType, utilization: 0.83 }
+      }
+      const reading = Option.getOrThrow(fromClaudeRaw(raw, now))
+      assert.isUndefined(reading.weekly, rateLimitType)
+      assert.isUndefined(reading.fiveHour, rateLimitType)
+      // The plan's week, when the event carries it, still reads.
+      const withWeek = {
+        ...raw,
+        rate_limit_info: {
+          ...raw.rate_limit_info,
+          unifiedWindows: { seven_day: { utilization: 0.2, resetsAt: 1797418800 } }
+        }
+      }
+      assert.strictEqual(Option.getOrThrow(fromClaudeRaw(withWeek, now)).weekly?.usedPercent, 20, rateLimitType)
+    }
+  })
+
+  it("still stops at a model's own weekly limit, until it resets", () => {
+    const raw = {
+      type: "rate_limit_event",
+      rate_limit_info: { status: "rejected", resetsAt: 1797415200, rateLimitType: "seven_day_opus", utilization: 1 }
+    }
+    const reading = Option.getOrThrow(fromClaudeRaw(raw, now))
+    assert.isUndefined(reading.weekly)
+    assert.strictEqual(reading.limit?.window, "weekly")
+    assert.strictEqual(iso(reading.limit?.until), "2026-12-16T10:00:00.000Z")
+  })
+
   it("ignores other raw parts", () => {
     assert.isTrue(Option.isNone(fromClaudeRaw({ type: "stream_event", event: {} }, now)))
   })

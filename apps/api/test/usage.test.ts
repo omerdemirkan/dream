@@ -375,6 +375,31 @@ describe("the usage sheet", () => {
     )
   })
 
+  it("says when the week reset after the last reading, and makes up no reset time for the new one", () => {
+    const later = WEEK_RESETS + 13 * H
+    const account = buildAccountUsage({ provider: "claude", snapshot: snapshot(), turns, nowMs: later, projects })
+    assert.deepStrictEqual(account.weekly, {
+      usedPercent: 0,
+      dreamPercent: 0,
+      resetSinceReading: DateTime.makeUnsafe(WEEK_RESETS)
+    })
+    assert.isUndefined(account.outsideDreamPercent, "nothing is known of the new week's use outside Dream")
+    assert.deepStrictEqual(account.observedAt, DateTime.makeUnsafe(nowMs), "the reading's own time, not now")
+    const usage = buildProjectUsage({
+      project: { id: A, harness: "claude-code" },
+      snapshot: snapshot(),
+      turns,
+      nowMs: later,
+      timeZone,
+      projects
+    })
+    assert.deepStrictEqual(usage.weekWindow, {
+      usedPercent: 0,
+      projectPercent: 0,
+      resetSinceReading: DateTime.makeUnsafe(WEEK_RESETS)
+    })
+  })
+
   it("says subagents are included only when every turn of the week says so", () => {
     const usage = buildProjectUsage({
       project: { id: A, harness: "claude-code" },
