@@ -47,6 +47,7 @@ import {
   ProjectEvent,
   type ProjectId,
   type ProjectShare,
+  projectIconProblem,
   projectTitleProblem,
   type ProjectSummary,
   type PushData,
@@ -915,6 +916,20 @@ export class FakeBackend extends Context.Service<
               const problem = projectTitleProblem(name)
               if (problem !== undefined) return yield* new InvalidRequest({ message: `The name ${problem}.` })
               yield* setProject(record, { title: name, titleBy: "person", titledAt: yield* DateTime.now })
+              return record.project
+            })
+          ),
+        SetProjectIcon: ({ projectId, icon }) =>
+          stallable(
+            Effect.gen(function* () {
+              const record = yield* find(projectId)
+              const chosen = icon?.trim()
+              const problem = chosen === undefined || chosen === "" ? undefined : projectIconProblem(chosen)
+              if (problem !== undefined) return yield* new InvalidRequest({ message: `The icon ${problem}.` })
+              const { icon: _icon, iconBy: _by, ...rest } = record.project
+              record.project =
+                chosen === undefined || chosen === "" ? rest : { ...rest, icon: chosen, iconBy: "person" }
+              yield* setProject(record, {})
               return record.project
             })
           ),

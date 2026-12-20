@@ -5,52 +5,23 @@
  * The phone has no photo picker in this build, so the person's icons are an SF Symbol or an emoji on a colour; an
  * agent's own image stays until they pick something else.
  */
-import {
-  type AppLink,
-  isSingleEmoji,
-  type LinkColor,
-  type LinkIcon,
-  linkHost,
-  type Project,
-  type ProjectSummary
-} from "@dream/domain"
+import { type AppLink, type LinkColor, type LinkIcon, linkHost, type Project, type ProjectSummary } from "@dream/domain"
 import { useAtom, useAtomValue } from "@effect/atom-react"
 import { Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { type ReactNode, useEffect, useRef, useState } from "react"
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
-import { KeyboardAvoidingView } from "react-native-keyboard-controller"
-import Animated, { Easing, SlideInDown } from "react-native-reanimated"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useEffect, useRef, useState } from "react"
+import { Linking, Pressable, ScrollView, Text, View } from "react-native"
 import Svg, { Rect } from "react-native-svg"
 import { linkChoices } from "../data/linkChoices.ts"
 import { linksAtom, prepareHomeScreenFn, removedLinksAtom, restoreLinkFn, updateLinkFn } from "../state/atoms.ts"
 import { linkSheetAtom } from "../state/ui.ts"
 import { useAction, useToast } from "./actions.ts"
+import { GlyphPicker, Heading, Sheet } from "./IconPicker.tsx"
 import { Button, Icon } from "./kit.tsx"
 import { capture, LinkTile, LinkTileSvg, type TileLook } from "./LinkTile.tsx"
-import { color, gutter, linkTile } from "./theme.ts"
+import { color, linkTile } from "./theme.ts"
 
 const colors = Object.keys(linkTile) as ReadonlyArray<LinkColor>
-
-/** Symbols to choose from; the link's own comes first when it isn't one of them. */
-const symbols = [
-  "house",
-  "dumbbell",
-  "sun.horizon",
-  "calendar",
-  "cart",
-  "fork.knife",
-  "book",
-  "music.note",
-  "chart.bar",
-  "heart",
-  "leaf",
-  "tram",
-  "airplane",
-  "gamecontroller",
-  "list.bullet"
-] as const
 
 const sameHost = (url: string, project: Project) => linkHost(url) === linkHost(project.publicUrl)
 
@@ -78,66 +49,6 @@ export function LinkSheets(props: { readonly projects: ReadonlyArray<ProjectSumm
   )
 }
 
-function Sheet(props: { readonly visible: boolean; readonly onClose: () => void; readonly children: ReactNode }) {
-  const insets = useSafeAreaInsets()
-  return (
-    <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose} statusBarTranslucent>
-      <View style={{ flex: 1 }}>
-        <Pressable
-          accessibilityLabel="Close"
-          onPress={props.onClose}
-          style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.58)" }]}
-        />
-        <KeyboardAvoidingView
-          behavior="padding"
-          style={{ flex: 1, justifyContent: "flex-end" }}
-          pointerEvents="box-none"
-        >
-          <Animated.View
-            entering={SlideInDown.duration(340).easing(Easing.bezier(0.2, 0.8, 0.2, 1))}
-            style={{
-              backgroundColor: color.sheet,
-              borderTopLeftRadius: 34,
-              borderTopRightRadius: 34,
-              borderCurve: "continuous",
-              borderWidth: 1,
-              borderBottomWidth: 0,
-              borderColor: color.line,
-              paddingHorizontal: gutter,
-              paddingTop: 10,
-              paddingBottom: Math.max(insets.bottom, 16) + 8,
-              maxHeight: "90%"
-            }}
-          >
-            <View
-              style={{
-                alignSelf: "center",
-                width: 38,
-                height: 5,
-                borderRadius: 3,
-                backgroundColor: "rgba(255,255,255,0.22)",
-                marginBottom: 18
-              }}
-            />
-            {props.children}
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </View>
-    </Modal>
-  )
-}
-
-function Heading(props: { readonly title: string; readonly sub?: string | undefined }) {
-  return (
-    <View style={{ marginBottom: 18 }}>
-      <Text style={{ fontSize: 24, fontWeight: "600", letterSpacing: -0.6, color: color.t1 }}>{props.title}</Text>
-      {props.sub ? (
-        <Text style={{ fontSize: 15, lineHeight: 21, color: color.t2, marginTop: 6 }}>{props.sub}</Text>
-      ) : null}
-    </View>
-  )
-}
-
 // ---------------------------------------------------------------------------
 // Choosing a tile: a symbol, an emoji or the first letter, and a colour
 // ---------------------------------------------------------------------------
@@ -154,68 +65,16 @@ const applyTile = <A extends TileLook>(look: A, change: TileChange): A => {
 
 function TilePicker(props: { readonly look: TileLook; readonly onChange: (change: TileChange) => void }) {
   const { look } = props
-  const [emoji, setEmoji] = useState(look.icon?._tag === "Emoji" ? look.icon.emoji : "")
-  const current = look.icon
-  const own = current?._tag === "Symbol" && !symbols.some((s) => s === current.name) ? [current.name] : []
-  const choices: ReadonlyArray<LinkIcon | undefined> = [
-    undefined,
-    ...[...own, ...symbols].map((name): LinkIcon => ({ _tag: "Symbol", name }))
-  ]
-  const chosen = (icon: LinkIcon | undefined) =>
-    icon === undefined
-      ? look.icon === undefined
-      : icon._tag === "Symbol" && look.icon?._tag === "Symbol" && look.icon.name === icon.name
-  const pick = (icon: LinkIcon | undefined) => props.onChange({ icon })
   return (
     <View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
-        {choices.map((icon, i) => (
-          <Pressable
-            key={icon?._tag === "Symbol" ? icon.name : `letter-${i}`}
-            accessibilityRole="button"
-            accessibilityLabel={icon?._tag === "Symbol" ? icon.name : "First letter"}
-            accessibilityState={{ selected: chosen(icon) }}
-            onPress={() => pick(icon)}
-            style={{
-              padding: 2,
-              borderRadius: 14,
-              borderWidth: 2,
-              borderColor: chosen(icon) ? color.t1 : "transparent"
-            }}
-          >
-            <LinkTile look={{ title: look.title, color: look.color, ...(icon ? { icon } : {}) }} size={42} />
-          </Pressable>
-        ))}
-        <View
-          style={{
-            padding: 2,
-            borderRadius: 14,
-            borderWidth: 2,
-            borderColor: look.icon?._tag === "Emoji" ? color.t1 : "transparent"
-          }}
-        >
-          <TextInput
-            value={emoji}
-            onChangeText={(text) => {
-              const value = [...text.trim()].slice(-8).join("")
-              setEmoji(value)
-              if (isSingleEmoji(value)) props.onChange({ icon: { _tag: "Emoji", emoji: value } })
-            }}
-            placeholder="☺︎"
-            placeholderTextColor={color.t3}
-            accessibilityLabel="An emoji"
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 10,
-              backgroundColor: color.s3,
-              textAlign: "center",
-              fontSize: 22,
-              color: color.t1
-            }}
-          />
-        </View>
-      </View>
+      <GlyphPicker
+        icon={look.icon}
+        blank="First letter"
+        tile={(icon) => (
+          <LinkTile look={{ title: look.title, color: look.color, ...(icon ? { icon } : {}) }} size={42} />
+        )}
+        onPick={(icon) => props.onChange({ icon })}
+      />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 16 }}>
         {colors.map((name) => (
           <Pressable
