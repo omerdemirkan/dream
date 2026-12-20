@@ -1,5 +1,5 @@
 /**
- * Archived projects, from under Home's list: each keeps everything and comes back as it was with Restore;
+ * Archived projects, from Settings (direction B): each keeps everything and comes back as it was with Restore;
  * swiping one left offers Delete, which asks first (VoiceOver has it as an action on the row).
  */
 import type { ArchivedProject } from "@dream/domain"
