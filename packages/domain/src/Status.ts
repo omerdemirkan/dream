@@ -13,7 +13,7 @@ import { MessageId } from "./Ids.ts"
 import { fitLine, linkUrlProblem, wrapLines } from "./Links.ts"
 import { MediaRef } from "./Media.ts"
 import { type NoteBlockInput, type NoteInput, NoteLimits, NotePresence, StatusNote } from "./Note.ts"
-import { ProjectName, ProjectPhase } from "./Project.ts"
+import { ProjectIconChoice, ProjectName, ProjectPhase } from "./Project.ts"
 import { UsageLimitReached } from "./Usage.ts"
 import { Workstream } from "./Workstream.ts"
 
@@ -85,7 +85,9 @@ export type StatusCard = typeof StatusCard.Type
  */
 export const AgentStatusCard = Schema.Struct({
   ...StatusCard.fields,
-  name: Schema.optionalKey(ProjectName)
+  name: Schema.optionalKey(ProjectName),
+  /** The project's icon and who chose it, when it has one. Added December 2026; absent from older APIs too. */
+  icon: Schema.optionalKey(ProjectIconChoice)
 })
 export type AgentStatusCard = typeof AgentStatusCard.Type
 

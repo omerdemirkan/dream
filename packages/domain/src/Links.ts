@@ -39,8 +39,13 @@ export const LinkColor = Schema.Literals([
 ])
 export type LinkColor = typeof LinkColor.Type
 
+const symbolNamePattern = /^[a-z0-9]+(\.[a-z0-9]+)*$/
+
 /** SF Symbol names are lowercase ASCII words joined by dots, e.g. "dumbbell", "sun.horizon.fill". */
-export const SymbolName = Schema.String.check(Schema.isPattern(/^[a-z0-9]+(\.[a-z0-9]+)*$/), Schema.isMaxLength(64))
+export const SymbolName = Schema.String.check(Schema.isPattern(symbolNamePattern), Schema.isMaxLength(64))
+
+/** Whether `text` reads as an SF Symbol name (`SymbolName`). Whether iOS has a symbol by that name, only iOS knows. */
+export const isSymbolName = (text: string): boolean => symbolNamePattern.test(text) && text.length <= 64
 
 const emojiPattern = (() => {
   // One emoji: a flag, a keycap, or a pictograph with modifiers and ZWJ joins. Built at runtime so an engine
