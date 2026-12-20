@@ -128,18 +128,26 @@ function NotePin(props: {
   readonly onRoadmap: () => void
   readonly onHeight: (height: number) => void
 }) {
-  const { note } = props
+  const { note, onHeight } = props
   if (note._tag === "None") return <Hairline onHeight={props.onHeight} />
-  return (
+  const pin = (
     <PinFrame
       compact={props.compact}
       look={note.quiet ? "quiet" : note.ask ? "need" : "card"}
       label={foldedText(note)}
       onPress={note.opens ? props.onRoadmap : undefined}
-      onHeight={props.onHeight}
+      onHeight={note.quiet ? (height) => onHeight(height + 1) : onHeight}
       full={<NoteLine note={note} />}
       line={note.quiet ? undefined : <NoteFolded note={note} working={props.state.working} height={lineHeight} />}
     />
+  )
+  if (!note.quiet) return pin
+  // A quiet line has no surface of its own, so a hairline closes it off from Chat, as when nothing is pinned.
+  return (
+    <>
+      {pin}
+      <View style={{ height: 1, marginHorizontal: -gutter, backgroundColor: color.line }} />
+    </>
   )
 }
 
