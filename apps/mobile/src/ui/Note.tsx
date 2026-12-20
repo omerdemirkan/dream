@@ -1,7 +1,7 @@
 /**
- * The agent's note (mocks/screens/status-directions/a-note.html): folded above Chat, its line; opened over Chat (in
- * `RoadmapSheet`), the blocks the agent chose, in order, and when it wrote them (not for the note made from its card
- * before it wrote one). What it says is `noteView.ts`'s.
+ * The agent's note (mocks/screens/status-directions/a-note.html), opened over Chat (in `NoteSheet`): its line, the
+ * blocks the agent chose, in order, and when it wrote them (not for the note made from its card before it wrote one).
+ * Folded, its line is the header's subtitle. What it says is `noteView.ts`'s.
  */
 import { type AppLink, linkHost, type NoteMedia, type PlanStep, type WorkstreamId } from "@dream/domain"
 import { useAtomValue } from "@effect/atom-react"
@@ -23,13 +23,7 @@ import { bigTextScale, color } from "./theme.ts"
 
 type Shown = Extract<NoteView, { _tag: "Note" }>
 
-/** The note's line and the folded card's size: 16 pt on up to two lines; a quiet one 14 pt on one. */
-export const noteType = {
-  line: { fontSize: 16, lineHeight: 22, letterSpacing: -0.19 },
-  quiet: { fontSize: 14, lineHeight: 19, letterSpacing: -0.1 }
-} as const
-
-function Chevron(props: { readonly up?: boolean; readonly size?: number }) {
+export function Chevron(props: { readonly up?: boolean; readonly size?: number }) {
   return (
     <Icon
       name="chevDown"
@@ -38,75 +32,6 @@ function Chevron(props: { readonly up?: boolean; readonly size?: number }) {
       weight="semibold"
       style={props.up ? { transform: [{ rotate: "180deg" }] } : undefined}
     />
-  )
-}
-
-/** What the folded note says: Dream's pause while one holds the project, else the agent's line. */
-export const foldedText = (note: Shown) => note.pause?.text ?? note.line
-
-/** The note above Chat, at its full folded size: the line beside the chevron, or a quiet line with no surface. */
-export function NoteLine(props: { readonly note: Shown }) {
-  const { note } = props
-  if (note.quiet)
-    return (
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 12,
-          paddingLeft: 2,
-          paddingRight: 10,
-          paddingVertical: 8
-        }}
-      >
-        <Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={bigTextScale}
-          style={{ flex: 1, ...noteType.quiet, color: color.t2 }}
-        >
-          {note.line}
-        </Text>
-        {note.opens ? <Chevron size={12} /> : null}
-      </View>
-    )
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "flex-start",
-        gap: 12,
-        paddingLeft: 18,
-        paddingRight: 16,
-        paddingVertical: 13
-      }}
-    >
-      <Text
-        numberOfLines={2}
-        maxFontSizeMultiplier={bigTextScale}
-        style={{ flex: 1, ...noteType.line, color: color.t1 }}
-      >
-        {foldedText(note)}
-      </Text>
-      {note.opens ? (
-        <View style={{ marginTop: 5 }}>
-          <Chevron />
-        </View>
-      ) : null}
-    </View>
-  )
-}
-
-/** The note folded to one line while they read back through Chat or type. */
-export function NoteFolded(props: { readonly note: Shown; readonly working: boolean; readonly height: number }) {
-  const { note } = props
-  return (
-    <View style={{ height: props.height, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 }}>
-      <Dot kind={note.ask ? "need" : props.working && !note.pause ? "live" : "quiet"} />
-      <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, letterSpacing: -0.15, color: color.t1 }}>
-        {foldedText(note)}
-      </Text>
-      {note.opens ? <Chevron /> : null}
-    </View>
   )
 }
 

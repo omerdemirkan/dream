@@ -9,12 +9,12 @@ card, notifications); Home's project rows say which projects are waiting for the
 
 | Path | What |
 | --- | --- |
-| `src/app` | Routes: Home (`index`), `project/[id]` (Chat with the agent's note on top), `new`, `sign-in`, `connect`, `settings`, `oauth/google`, `oauth/[provider]`, `fixtures/[scenario]` |
+| `src/app` | Routes: Home (`index`), `project/[id]` (Chat under a header whose subtitle is the agent's note's line), `new`, `sign-in`, `connect`, `settings`, `oauth/google`, `oauth/[provider]`, `fixtures/[scenario]` |
 | `src/data` | Services (no React Native): `AppClient` (AppRpcs over HTTP), `LiveProjects` (ProjectLiveRpcs over WebSocket, re-subscribing with a fresh ticket), `ProjectStates`, `Answers`, `Session`, formatting |
 | `src/fake` | The fixtures backend: `AppRpcs` handlers and live events over the Deck v3 sample world, with a small simulated agent |
 | `src/state` | The atom runtime and the atoms screens use |
 | `src/platform` | Expo/iOS pieces: keychain, streaming fetch, push, dictation, Google Sign-In |
-| `src/ui` | Components: the note above Chat and its opened sheet, Chat messages, the expanded view and its grow/shrink animation |
+| `src/ui` | Components: the note opened over Chat (`NoteSheet`), Chat messages, the expanded view and its grow/shrink animation |
 | `modules/dream-native` | Local Expo module (Swift): Live Activity push-to-start and update tokens, launch arguments |
 | `targets/widget` | The Live Activity widget (lock screen + Dynamic Island), via `@bacons/apple-targets` |
 | `scripts/build-ios.sh` | `expo prebuild` + CocoaPods + `xcodebuild`, for the Simulator or TestFlight |
@@ -75,8 +75,8 @@ xcrun simctl launch --terminate-running-process booted build.omer.dream \
 | Route | Screen |
 | --- | --- |
 | `/` | Home: the projects; one waiting for them has an amber dot and "Waiting for you" |
-| `/project/prj_liftlog` · `prj_morningbrief` · `prj_cabin` · `prj_recipescaler` | Chat, with the note pinned under the header (none of these has written one, so each shows the note made from its card: Lift Log working, Cabin needing them, Morning Brief and Recipe Scaler nothing pinned) |
-| `…?tab=status` | The note opened over Chat; `?tab=chat` folds it |
+| `/project/prj_liftlog` · `prj_morningbrief` · `prj_cabin` · `prj_recipescaler` | Chat, under the header, whose subtitle is the note's line (none of these has written one, so each shows the line made from its card: Lift Log working, Cabin needing them in amber; Morning Brief and Recipe Scaler pin nothing, so their headers say Dream's state line) |
+| `…?tab=status` | The note opened over Chat, as tapping the name does when the subtitle has a chevron; `?tab=chat` folds it |
 | `…?focus=<messageId>` · `…?land=<messageId>` | Expand a message; land on it in Chat, highlighted |
 | `/new` · `/new?sample=long` · add `dictate=1` | New idea (the page), with a long brain dump, dictating at the cursor (simulated in the Simulator) |
 | `/new?advanced=open` | New idea with its Advanced sheet open: the plan (with `two-plans`), the agent's model and effort, usage limits |
@@ -119,8 +119,8 @@ Spotify), `spotify-stopped` (Lift Log's Spotify connection stopped working: its 
 `long-question`, `desktop-sent` and `desktop-opened` (Cabin's Google Calendar card, emailed to finish on a
 computer, then opened there), `vague-access`, `question-context` (see the message ids above), `options-sounds` (Lift Log asks
 which rest-timer sound to use, with the sounds to play),
-`unsupported-message`, `now-two-lines` and `now-three-lines` (Lift Log's now sentence on two lines, and cut at two), `long-chat` (an afternoon of Lift Log messages to read back through: open
-`/project/prj_liftlog?land=msg_long8` and the note folds to one line), `stall-next-write` (the next answer, message, new idea, key or decline hangs until the app
+`unsupported-message`, `now-two-lines` and `now-three-lines` (Lift Log's now sentence long enough to be cut in the subtitle, so tapping the name opens it), `long-chat` (an afternoon of Lift Log messages to read back through: open
+`/project/prj_liftlog?land=msg_long8`), `stall-next-write` (the next answer, message, new idea, key or decline hangs until the app
 gives up after 25 s; the retry goes through), `live-slow` (each live connection takes 6 s to send its snapshot: a project
 opened for the first time shows the waiting card, one opened before shows what it showed last and "Catching up"),
 `live-down` (no live connection gets through: "Can’t reach Dream" after a few seconds; `reset` brings it back), `archived` (Recipe Scaler and Morning Brief are archived: off Home,
@@ -149,14 +149,14 @@ history (`msg_briefnotify` is its card). `notify-ask` has Lift Log's app ask (`m
 delivers a Morning Brief digest as a local notification, as APNs would.
 
 Holding a project on Home opens iOS's context menu (expo-router's `Link.Menu`) with Rename, Archive and Delete. Rename
-(also a tap on the name in the project's header) is iOS's text prompt; the name is tidied to one line of 40 characters
+is iOS's text prompt; the name is tidied to one line of 40 characters
 at most and the header shows it at once. Archive takes it off Home at once with Undo in the toast; Settings lists
 archived projects with Restore and Delete. Delete asks first and has no Undo. `placeholder-title` adds a project the
 agent hasn't named yet, still under Dream's few words of the idea ("Something to show up in Apple podcasts"), first on
 Home: `dream://fixtures/signed-in,placeholder-title?to=/project/prj_podcast` shows how a long name fits the header.
 
-The agent's presence (Deck v3 "A+B+C": the row at the bottom of Chat, the dot and state line in the header and on
-Home, the receipt under their latest message) follows the mock's scenario, a new question in Lift
+The agent's presence (Deck v3 "A+B+C": the row at the bottom of Chat, the dot in the header and on Home, the state
+line on Home and in the header while the agent pins no note line, the receipt under their latest message) follows the mock's scenario, a new question in Lift
 Log (`msg_askrest`, reply `msg_replyrest`): `activity-sent` (Sent, typing dots, "Asleep · waking up"),
 `activity-starting` ("Starting its computer…", Seen), `activity-working` ("Working · 2m"), `activity-done` (the
 reply, "Done for now", a green dot), `activity-home` (Home with every state: done, done for now until 6:55 AM, waiting
@@ -196,16 +196,21 @@ xcrun simctl launch --terminate-running-process booted build.omer.dream \
   -dreamScenario signed-in,threads -dreamRoute "/project/prj_liftlog?tab=chat&thread=msg_thsound"
 ```
 
-The agent's note (mocks/screens/status-directions/a-note.html, direction A): the note the agent pins above Chat in
-place of the old Status card (`StatusCard.note`, `packages/domain/src/Note.ts`; drawn by `src/ui/Note.tsx` from
-`src/ui/noteView.ts`). Until the agent writes one, the app makes one from the card: its `now` sentence as the line
-(nothing pinned without one), small and plain unless the first question or access request waiting on them, or the
-workstreams' rows, go in it; it doesn't say the agent wrote it. Each of the mock's nine
+The agent's note (mocks/screens/status-directions/a-note.html, direction A), in place of the old Status card
+(`StatusCard.note`, `packages/domain/src/Note.ts`; drawn by `src/ui/Note.tsx` from `src/ui/noteView.ts`). Its line
+is the one subtitle under the project's name, cut to one line, amber while an ask in it is open, and Dream's pause
+sentence while a pause holds the project. Dream's own state line ("Done for now · wakes 4:30 AM", "Working · 2m")
+shows instead only when nothing is pinned or the snapshot hasn't arrived, when the plan is missing, and for the
+minute after they send something while it starts, wakes or picks it up (`subtitleOf`). When the note has more than
+the subtitle shows (blocks, a pause, a line cut), a small chevron sits beside it and tapping the name opens the whole
+note over Chat (`NoteSheet`); otherwise the name isn't a button. Until the agent writes a note, the app makes one
+from the card: its `now` sentence as the line (nothing pinned without one), with the first question or access
+request waiting on them, or the workstreams' rows; it doesn't say the agent wrote it. Each of the mock's nine
 states puts its note on a sample project, as Dream would send it (`now` and Home's line follow the note's line):
 `note-interview` (Recipe Scaler pins nothing), `note-exploring` (Cabin's three prototypes and an ask for
 `msg_cabinpick`), `note-building` (Lift Log: a paragraph, the Health import recording and a plan),
 `note-building-needs` (Lift Log: an ask for the Apple account around Thursday, `msg_apple`, and the plan),
-`note-paused` (Lift Log paused for usage, with when it's back), `note-live-quiet` (Morning Brief's quiet line, a link
+`note-paused` (Lift Log paused for usage, with when it's back), `note-live-quiet` (Morning Brief's short line, a link
 with its reason, and the next run), `note-live-fixed` (Morning Brief fixed overnight: an account, a picture, a link),
 `note-shipped-tweak` (Cabin live months later, one small change and a link to the site) and `note-workstreams`
 (Lift Log in `workstreams-waiting`, with a `Workstreams` block). The notes are `noteScenes` in

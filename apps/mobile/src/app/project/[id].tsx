@@ -1,6 +1,7 @@
 /**
- * A project: Chat (only what Dream chose to send) with the agent's note pinned
- * under the header, which opens over Chat.
+ * A project: Chat (only what Dream chose to send) under a header whose subtitle
+ * is the agent's note's line; tapping the name opens the whole note over Chat
+ * when it has more to show.
  *
  * `?tab=status` opens the note and `?tab=chat` folds it; `?focus=<messageId>`
  * opens that question or access request expanded (deep links and notifications
@@ -25,7 +26,7 @@ import { useAtomSet, useAtomValue } from "@effect/atom-react"
 import { DateTime, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router"
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Keyboard, Pressable, Text, type TextInputInstance, View } from "react-native"
 import { KeyboardStickyView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -57,26 +58,29 @@ import { samplesFor } from "../../ui/attachmentSamples.ts"
 import { useStagedAttachments } from "../../ui/Attachments.tsx"
 import { ChatComposer } from "../../ui/Composer.tsx"
 import { HoldMenu } from "../../ui/HoldMenu.tsx"
-import { useProjectActions } from "../../ui/ProjectMenu.tsx"
 import { ThreadView } from "../../ui/Thread.tsx"
 import { LayerBoundary } from "../../ui/ErrorBoundary.tsx"
 import { useKeyboardShown, useOpenMessage, usePlanMissing, useProject, useRequestId } from "../../ui/hooks.ts"
+import { Chevron } from "../../ui/Note.tsx"
+import { NoteSheet } from "../../ui/NoteSheet.tsx"
+import { noteOf, type Subtitle, subtitleOf, subtitleRoom, subtitleSize } from "../../ui/noteView.ts"
 import { useOpenOptions } from "../../ui/Options.tsx"
 import { hideKeyboard, IconButton } from "../../ui/kit.tsx"
 import { PresenceTile, StateLineText, useTickingNow } from "../../ui/Presence.tsx"
-import { RoadmapSheet, StatusCardPin } from "../../ui/StatusCard.tsx"
 import { labelsOf } from "../../ui/workstreamRows.ts"
 import { UsageBadge } from "../../ui/Usage.tsx"
 import { UsageSheet, type UsageSheetStart } from "../../ui/UsageSheet.tsx"
 import { WaitingCard, WaitingLine } from "../../ui/Waiting.tsx"
-import { color, gutter } from "../../ui/theme.ts"
+import { bigTextScale, color, gutter } from "../../ui/theme.ts"
 
 const decodeProjectId = Schema.decodeUnknownOption(ProjectId)
 const decodeMessageId = Schema.decodeUnknownOption(MessageId)
 
 /** The back button, icon and title row. */
 const header = 48
-/** Between the header and the card, and between the card and Chat's first message. */
+/** Between the header's row and the hairline under it. */
+const edge = 6
+/** Between the hairline and the waiting card, before the snapshot. */
 const gap = 8
 /** `?sheet=` values that open the usage sheet, and where. `adjust` (a page that's gone) opens the index it was split into. */
 const usageStarts: Readonly<Record<string, UsageSheetStart>> = {
@@ -278,21 +282,15 @@ function Project(props: {
     )
   )
 
-  // The card folds to one line while they read back through Chat, or type.
-  const [away, setAway] = useState(false)
   const typing = useKeyboardShown()
-  // Unknown until the note is laid out; a note that pins nothing leaves only a hairline.
-  const [cardHeight, setCardHeight] = useState<number | undefined>(undefined)
-  const onCardHeight = useCallback(
-    (height: number) => setCardHeight((h) => (h === undefined || Math.abs(h - height) > 1 ? height : h)),
-    []
-  )
+  // The subtitle's width: the bell, when it shows, takes some of it.
+  const room = notifies ? subtitleRoom.bell : subtitleRoom.plain
 
   const top = insets.top + 4
-  // Messages scrolling up fade out before they reach the note, so a line never sits flush against it.
+  // The header ends in a hairline; messages scrolling up fade out under it, so a line never sits flush against it.
   // Chat starts just below the fade, so its first message isn't dimmed at rest.
   const fade = 28
-  const cardTop = top + header + gap
+  const headerBottom = top + header + edge + 1
   // The composer sits this far above the home indicator, and 10 pt above the keyboard, riding it as it moves.
   const composerBottom = Math.max(insets.bottom, 12) + 2
   const keyboardOffset = composerBottom - 10
@@ -323,10 +321,9 @@ function Project(props: {
         <View style={{ flex: 1 }}>
           <ChatTab
             state={state}
-            topInset={cardTop + (cardHeight ?? 150) + fade}
+            topInset={headerBottom + fade}
             bottomInset={24}
             keyboardOffset={keyboardOffset}
-            onAway={setAway}
             labels={labels}
             scope={scope?.id}
           />
@@ -383,7 +380,7 @@ function Project(props: {
             label="Back"
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
           />
-          <Identity project={project} state={state} summary={summary} />
+          <Identity project={project} state={state} summary={summary} room={room} onOpen={openRoadmap} />
           {typing ? (
             // While they type, the keyboard's way down takes the place of the bell and the ring.
             <IconButton
@@ -414,11 +411,8 @@ function Project(props: {
             </>
           )}
         </View>
-        {state ? (
-          <View style={{ marginTop: gap }}>
-            <StatusCardPin state={state} compact={away || typing} onRoadmap={openRoadmap} onHeight={onCardHeight} />
-          </View>
-        ) : (
+        <View style={{ height: 1, marginTop: edge, marginHorizontal: -gutter, backgroundColor: color.line }} />
+        {state ? null : (
           <View style={{ marginTop: gap }}>
             <WaitingCard connection={connection} title={project?.title} onRetry={() => retry()} />
           </View>
@@ -436,12 +430,12 @@ function Project(props: {
         />
       </View>
       {state ? (
-        <RoadmapSheet
+        <NoteSheet
           state={state}
           open={roadmap}
           onClose={() => setRoadmap(false)}
-          top={cardTop}
-          from={away || typing ? Math.min(48, cardHeight ?? 48) : (cardHeight ?? 0)}
+          top={top + header + edge}
+          room={room}
           onUsage={() => {
             setRoadmap(false)
             setUsage(true)
@@ -498,13 +492,18 @@ const pausedByLimit = (state: ProjectState | undefined, summary: ProjectSummary 
 }
 
 /**
- * The tile with its presence dot, the title, and the state line (B), from the live state, else Home's row until
- * the snapshot arrives. Its own component, so the elapsed time ticking each second redraws only this.
+ * The tile with its presence dot, the title, and one line under it (`subtitleOf`): the agent's note's line, else
+ * Dream's state line, from the live state, else Home's row until the snapshot arrives. Its own component, so the
+ * elapsed time ticking each second redraws only this.
  */
 function Identity(props: {
   readonly project: ProjectRecord | undefined
   readonly state: ProjectState | undefined
   readonly summary: ProjectSummary | undefined
+  /** The subtitle's width (`subtitleRoom`). */
+  readonly room: number
+  /** Opens the note over Chat. */
+  readonly onOpen: () => void
 }) {
   const { project, state, summary } = props
   const activity = state ? state.activity : summary?.activity
@@ -518,63 +517,93 @@ function Identity(props: {
     pausedBy: state ? state.status.pausedBy : summary?.pausedBy,
     now
   })
-  const line = project
-    ? headerLine(presence, {
-        now,
-        harness: project.harness,
-        openAsks: state ? state.messages.filter(needsThem).length : (summary?.openAsks ?? 0),
-        messages: state?.messages ?? []
+  const messages = state?.messages ?? []
+  const subtitle = project
+    ? subtitleOf({
+        presence,
+        note: state ? noteOf(state, now, undefined, props.room) : undefined,
+        state: headerLine(presence, {
+          now,
+          harness: project.harness,
+          openAsks: state ? state.messages.filter(needsThem).length : (summary?.openAsks ?? 0),
+          messages
+        }),
+        messages,
+        now
       })
     : undefined
+  const title = (
+    <Text
+      numberOfLines={1}
+      // A long name is set a size smaller before it's cut, so more of it shows beside the bell and the ring.
+      // (iOS's adjustsFontSizeToFit shrank it well past its minimum scale, below the state line, in the Simulator.)
+      style={{
+        fontSize: titleSize(project?.title),
+        fontWeight: "700",
+        letterSpacing: titleSize(project?.title) === 20 ? -0.7 : -0.5,
+        lineHeight: 22,
+        color: color.t1
+      }}
+    >
+      {project?.title ?? ""}
+    </Text>
+  )
+  const opens = subtitle?._tag === "Note" && subtitle.opens
   return (
     <>
       <PresenceTile icon={project?.icon} size="md" dot={dotOf(presence)} />
-      <TitleArea project={project}>
-        <Text
-          numberOfLines={1}
-          // A long name is set a size smaller before it's cut, so more of it shows beside the bell and the ring.
-          // (iOS's adjustsFontSizeToFit shrank it well past its minimum scale, below the state line, in the Simulator.)
-          style={{
-            fontSize: titleSize(project?.title),
-            fontWeight: "700",
-            letterSpacing: titleSize(project?.title) === 20 ? -0.7 : -0.5,
-            lineHeight: 22,
-            color: color.t1
-          }}
+      {opens ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${project?.title ?? ""}, ${spoken(subtitle)}`}
+          accessibilityHint="Opens the note"
+          accessibilityState={{ expanded: false }}
+          onPress={props.onOpen}
+          style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
         >
-          {project?.title ?? ""}
-        </Text>
-        {line ? (
-          <StateLineText line={line} style={{ fontSize: 13, marginTop: 1 }} />
-        ) : project?.kind ? (
-          <Text style={{ fontSize: 13, color: color.t3, marginTop: 1 }}>{project.kind}</Text>
-        ) : null}
-      </TitleArea>
+          {title}
+          <SubtitleText subtitle={subtitle} opens />
+        </Pressable>
+      ) : (
+        <View style={{ flex: 1 }}>
+          {title}
+          {subtitle ? (
+            <SubtitleText subtitle={subtitle} opens={false} />
+          ) : project?.kind ? (
+            <Text style={{ fontSize: subtitleSize, color: color.t3, marginTop: 1 }}>{project.kind}</Text>
+          ) : null}
+        </View>
+      )}
     </>
+  )
+}
+
+/** The subtitle as VoiceOver reads it. */
+const spoken = (subtitle: Subtitle) =>
+  subtitle._tag === "Note"
+    ? subtitle.text
+    : `${subtitle.line.lead}${subtitle.line.rest ? `, ${subtitle.line.rest}` : ""}`
+
+/** The line under the name, cut to one line; beside it a small chevron when tapping opens the note. */
+function SubtitleText(props: { readonly subtitle: Subtitle; readonly opens: boolean }) {
+  const { subtitle } = props
+  if (subtitle._tag === "State")
+    return <StateLineText line={subtitle.line} style={{ fontSize: subtitleSize, marginTop: 1 }} />
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 }}>
+      <Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={bigTextScale}
+        style={{ flexShrink: 1, fontSize: subtitleSize, color: subtitle.need ? color.need : color.t2 }}
+      >
+        {subtitle.text}
+      </Text>
+      {props.opens ? <Chevron size={10} /> : null}
+    </View>
   )
 }
 
 /** The header title's size: 20 pt, or 17 pt for a name longer than about what fits at 20 beside the ring. */
 const titleSize = (title: string | undefined) => ([...(title ?? "")].length > 18 ? 17 : 20)
-
-/** The header's name and state line; a tap renames the project, as Home's hold menu does. */
-function TitleArea(props: { readonly project: ProjectRecord | undefined; readonly children: ReactNode }) {
-  if (props.project === undefined) return <View style={{ flex: 1 }}>{props.children}</View>
-  return <RenameButton project={props.project}>{props.children}</RenameButton>
-}
-
-function RenameButton(props: { readonly project: ProjectRecord; readonly children: ReactNode }) {
-  const { rename } = useProjectActions(props.project)
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Rename ${props.project.title}`}
-      onPress={rename}
-      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
-    >
-      {props.children}
-    </Pressable>
-  )
-}
 
 const needsThem = (m: Message) => m._tag !== "Text" && m.state._tag === "Open" && !(m._tag === "Access" && m.when)
