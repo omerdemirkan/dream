@@ -15,6 +15,12 @@
  *   harness doesn't forward either, so dreamd reads the rollout after each turn
  *   (and once after the turn's first model call, for a fresh "before").
  *
+ * The top-level `utilization` and `resetsAt` are the binding window's, named by
+ * `rateLimitType`, which can be a model's own weekly limit (Fable, Opus, Sonnet)
+ * or extra usage: those never stand in for the plan's week. Claude Code 2.1.322
+ * sends the top-level `utilization` only near a limit; `unifiedWindows` (the
+ * `anthropic-ratelimit-unified-{5h,7d}-*` headers) carries the plan's windows.
+ *
  * Claude Code puts a window in `unifiedWindows` only when the API's response
  * headers carry its utilization (`anthropic-ratelimit-unified-5h-utilization`,
  * `…-7d-…`; checked against Claude Code 2.1.318 with a fake server), and the
@@ -96,8 +102,17 @@ export const ClaudeRateLimitEvent = Schema.Struct({
 
 const decodeClaudeRateLimit = Schema.decodeUnknownOption(ClaudeRateLimitEvent)
 
+/**
+ * Which of the plan's windows a `rateLimitType` is. Only `five_hour` and `seven_day` are: the others are a model's
+ * own weekly limit (`seven_day_opus`, `seven_day_sonnet`, `seven_day_overage_included`, the Fable bucket), a
+ * surface's (`seven_day_oauth_apps`, …), or extra usage (`overage`), and their figures aren't the plan's week.
+ */
 const claudeWindowName = (rateLimitType: string | undefined): UsageWindowName | undefined =>
-  rateLimitType === "five_hour" ? "fiveHour" : rateLimitType?.startsWith("seven_day") ? "weekly" : undefined
+  rateLimitType === "five_hour" ? "fiveHour" : rateLimitType === "seven_day" ? "weekly" : undefined
+
+/** A weekly limit of its own (a model's, a surface's) that, once reached, still stops the turn until it resets. */
+const isOtherWeekly = (rateLimitType: string | undefined) =>
+  rateLimitType !== undefined && rateLimitType !== "seven_day" && rateLimitType.startsWith("seven_day")
 
 /** A `raw` stream part from the Claude Code harness, if it's a rate-limit event. */
 export const fromClaudeRaw = (raw: unknown, now: DateTime.Utc): Option.Option<UsageReading> =>
@@ -115,7 +130,11 @@ export const fromClaudeRaw = (raw: unknown, now: DateTime.Utc): Option.Option<Us
         : named === "weekly"
           ? top
           : undefined
-      const limitWindow = named ?? ((weekly?.usedPercent ?? 0) >= (fiveHour?.usedPercent ?? 0) ? "weekly" : "fiveHour")
+      const limitWindow =
+        named ??
+        (isOtherWeekly(info.rateLimitType) || (weekly?.usedPercent ?? 0) >= (fiveHour?.usedPercent ?? 0)
+          ? "weekly"
+          : "fiveHour")
       const limit =
         info.status !== "rejected"
           ? undefined
