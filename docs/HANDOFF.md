@@ -105,6 +105,9 @@ already done there:
   .niteshift/files/with-secrets node packages/sandbox-template/scripts/resource-review.ts
   ```
 
+  In a shell that isn't a login shell, run `. .niteshift/files/env.sh` first, or `bun` isn't found and `node` is the
+  sandbox's own.
+
   It names any credential nobody has saved yet. `DREAM_OPERATORS` is kept there too (it's the founder's email), so
   deploy through the wrapper or the operator's view goes away.
 - Git goes through Niteshift's GitHub integration, so the founder's token isn't needed for pushes.
@@ -229,25 +232,29 @@ The founder's direction through all of it: "I want to simplify and reduce comple
    check the Live Activity on a device then. Until then the lock screen may still draw steps for a project whose
    agent sends them (none should).
 2. **Which Claude account Dream is using.** The founder says they reconnected Claude to their personal account "a
-   long time ago", after leaving a work plan. D1 holds one Claude connection, saved 2026-11-05T03:16Z, and its secret
-   was never replaced. They were asked roughly when they reconnected and haven't answered. If it was after Nov 5, the
-   reconnect didn't save and that flow has a bug; either way the plan page's figures may describe the wrong account.
-   Read-only checks only, and never print the token.
+   long time ago", after leaving a work plan. Dream's records (checked Dec 22) say the token in use was pasted on the
+   one-time connect page on 2026-11-05T03:16Z, an hour after their Dream account was made, and nothing has been saved
+   since: a reconnect always makes a new row, and there is no newer row, failed attempt or connect link. So Dream runs
+   on whichever account made that token, which the records can't name. The founder can tell from the weekly reset:
+   every Claude turn since Nov 6 reports Wednesdays at 14:00 UTC (6:00 am Pacific), so if their personal account's
+   usage page shows another time, it's the wrong account, and connecting Claude again in Dream replaces it. (Other
+   resets in `turn_usage` are ChatGPT's, Nov 10 to Dec 4.) Read-only checks only, and never print the token.
 3. **Nothing from this period was seen on a physical iPhone.** Everything was checked in the Simulator on fixtures.
    Not checked at all: the "Change icon" entry in Home's hold menu (no long-press in the simulator tools), a real
    agent writing its line with `dream note`, and the Live Activity without steps.
-4. **The daily cost and resource review isn't scheduled.** Outerloop's timer ran it; no Niteshift automation does
-   (see Recurring duties). It hasn't been run regularly since Dec 4. Run on Dec 22 it found nothing new: about
-   $0.30 a day in all, nearly all of it visits to two published apps (The Morning Build, Arabic Vocab Podcast), and
-   the standing note that The Morning Build's large sandbox is more than it needs.
-5. **Namespace, not rechecked since November, and its token no longer works.** On Dec 22 the review's call to
-   Namespace's `ListInstances` came back HTTP 401 with the `NAMESPACE_TOKEN` saved in Niteshift, so the token has
-   expired or the trial's end closed the account; the Worker's own secret may be in the same state, which would
-   stop projects renting a Mac. Ask the founder before anything that costs money. Earlier: the command service was down from Nov 8 (`RunCommandSync` timed out
-   on every new Mac), which makes a forgotten Mac stop 60 minutes after its last SSH instead of 15. The free trial
-   was due to end around Dec 6, after which a project's Mac costs about $3.60/h. Find out where both stand: retest
-   with a read-only `uptime` on a Mac that isn't a project agent's, and tell the founder if real charges have
-   started. The planned fallback is dreamd probing the Mac over the SSH it already has.
+4. **The daily cost and resource review is scheduled** since Dec 22 (see Recurring duties). The standing finding is
+   that The Morning Build's large sandbox is more than it needs. Usual spend is $0.20 to $0.40 a day, nearly all of it
+   visits to two published apps (The Morning Build, Arabic Vocab Podcast).
+5. **Namespace's token has expired.** On Dec 22 `ListInstances` answered HTTP 401, "token has expired", with the
+   `NAMESPACE_TOKEN` saved in Niteshift. The Worker's secret was set to the same token and can't be read back, so
+   assume projects can't rent a Mac either; none has since Nov 9. TestFlight builds on a Namespace Mac need it too.
+   A new one comes from the founder (cloud.namespace.so, with every instance action, `ssh` included), saved in
+   Niteshift and as the Worker secret. Still unknown until then: whether the free trial, due to end around Dec 6, has
+   turned into real charges (about $3.60/h for a project's Mac), and whether the command service works again. It was
+   down from Nov 8 (`RunCommandSync` timed out on every new Mac), which makes a forgotten Mac stop 60 minutes after
+   its last SSH instead of 15. Retest with a read-only `uptime` on a Mac that isn't a project agent's, and ask the
+   founder before anything that costs money. The planned fallback is dreamd probing the Mac over the SSH it already
+   has.
 6. **The OpenAI gateway is built but switched off.** It waits for the founder to add an `OPENAI_API_KEY` Worker
    secret, ideally with a spend limit. Then set `DREAM_AI_GATEWAY_ENABLED=true` in `.env`, redeploy, and run
    `node packages/sandbox-template/scripts/gateway-live-check.ts`.
@@ -256,7 +263,8 @@ The founder's direction through all of it: "I want to simplify and reduce comple
    - `dream note` accepts about two lines' worth of text; the header shows one.
    - `docs/PLAN.md`, `apps/api/README.md` and the HTML mocks (`mocks/deck-v3.html` included) still describe the
      Status card and milestones. The app is the truth where they differ.
-   - Settings lists "AnkiWeb" twice under the founder's connections. Not looked into.
+   - Settings lists "AnkiWeb" twice because two projects (Arabic conversation partner, Arabic Vocab Podcast) each hold
+     an AnkiWeb key file of their own. The rows just don't say which project they belong to.
 8. **On hold or parked:** a Google (Antigravity) plan as a third harness, since Google ties its subscription to its
    own harness; follow-up questions on `architecture.html`; `harness:update` currently wants to cross a major
    version of a CLI, so read `harness:update status` before running it.
@@ -282,8 +290,9 @@ The founder's direction through all of it: "I want to simplify and reduce comple
   Chase each finding to its root cause and fix it. Only bring the founder genuine decisions. The founder made the
   agent own cost and resource monitoring and doesn't want routine findings.
 
-  In Niteshift nothing runs this on a schedule yet. Either run it at the start of a session or set up an automation
-  for it.
+  The Niteshift automation "Dream: daily cost and resource review" (`aut_wMvWyYOdaCWhx8WWslfQC`) runs this every day
+  at 15:10 UTC on Sonnet. It reads this file for what's already known, so keep the open items current. It may open a
+  draft pull request with a fix, but never merges or deploys; the maintaining agent does that.
 
 ## 6. How the founder works
 
