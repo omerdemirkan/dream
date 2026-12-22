@@ -286,8 +286,8 @@ the other workstreams to agree first.
   deploying a stale branch silently rolls back other fixes. Run `bun run check` first.
 - `bun run infra:deploy` from the workspace root. The root `.env` needs `DREAM_DOMAIN=omer.build`,
   `DREAM_R2_ENABLED=true`, `CLOUDFLARE_ACCOUNT_ID=2d98de7c4511e98d2f774c4fcc9b9b93` and `CLOUDFLARE_API_TOKEN`
-  (the real token; `anything` in the Outerloop workspace, whose `cloudflare-api` connection adds it; see
-  `docs/HANDOFF.md` for every credential a new environment needs). Without `DREAM_R2_ENABLED=true` a deploy unbinds
+  (see `docs/HANDOFF.md` for every credential; in a Niteshift task run deploys, template builds and OTA publishes
+  through `.niteshift/files/with-secrets`, which supplies them). Without `DREAM_R2_ENABLED=true` a deploy unbinds
   media storage. D1 and R2 names are pinned in `apps/api/src/Resources.ts`, so a deploy from any machine adopts the
   live resources.
 - Worker secrets set in the dashboard or through the API survive deploys; plain vars don't.
@@ -305,7 +305,9 @@ the other workstreams to agree first.
   person's credentials in plain text. Read only the fields you need, and never print or log the whole response.
 - The iPhone app's JavaScript: `node apps/mobile/scripts/updates.ts publish` from main (rollback and status too;
   see apps/mobile/README.md). Native changes still need a TestFlight build, and `publish` says so.
-- `main` is mirrored to the private GitHub repository `omerdemirkan/dream`: after each deploy, the deployer runs
-  `git push https://github.com/omerdemirkan/dream.git origin/main:refs/heads/main`. The workspace's `github-git`
-  connection supplies the credential, so don't add GitHub as a remote and don't put a token in a URL. A push too large
-  for the proxy fails with HTTP 413; push older first-parent commits of `main` first, then the rest.
+- GitHub (`omerdemirkan/dream`, private) is the origin. Work reaches `main` through pull requests, never a direct
+  push, and deploys run from a checkout of the merged `origin/main`.
+- A change under `apps/mobile/targets` or `apps/mobile/modules` (Swift) changes the runtime version, and updates
+  published after it no longer reach the installed TestFlight build. Check with
+  `node apps/mobile/scripts/updates.ts runtime` before merging, and keep such changes on a branch until a TestFlight
+  build goes out with them.
