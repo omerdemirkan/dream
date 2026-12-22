@@ -1,8 +1,10 @@
 # Handoff: continuing Dream in a new environment
 
-Written 2026-11-09 by the coordinating agent that built and ran Dream in Outerloop, for whoever picks the work up
-next. Dream is live and in daily use. Read this first, then `AGENTS.md` (the project guide; `CLAUDE.md` is a link to
-it) and `docs/PLAN.md`.
+Written 2026-11-09 by the coordinating agent that built and ran Dream in Outerloop, and brought up to date on
+2026-12-22 by the agent that maintained it in Niteshift from Dec 4. Dream is live and in daily use. Read this first
+(section 5 is where the work stands), then `AGENTS.md` (the project guide; `CLAUDE.md` is a link to it) and
+`docs/PLAN.md`. Sections 1 to 4 and 8 describe setting up outside Niteshift; in a Niteshift task, "In a Niteshift
+task" under section 3 replaces most of them.
 
 ## 1. Get the code
 
@@ -31,7 +33,7 @@ bun install
 bun run check
 ```
 
-`bun run check` runs the format check, typechecks every package, then runs all tests (about 950; around three
+`bun run check` runs the format check, typechecks every package, then runs all tests (about 1,100; around three
 minutes). The typecheck runs all packages in parallel, and on machines with little memory the mobile package gets
 killed. If that happens, typecheck one package at a time, then run the tests:
 
@@ -109,6 +111,19 @@ already done there:
 - `.niteshift/services.yaml` runs Metro on the fixtures backend, and `.niteshift/mobile.yaml` declares the app's
   development build (`ns mobile build dream`), so Simulator checks run on Niteshift's rented simulators, not a
   Namespace Mac.
+- **Pull requests, not pushes to `main`.** Branch as `omerdemirkan/<slug>`, open a PR, merge it, then deploy from a
+  checkout of the merged `origin/main`. A second worktree kept on `main` (the last agent used `/root/ship`, with a
+  copy of the root `.env`) keeps deploys apart from work in progress; `updates.ts publish` insists on a local branch
+  named `main` that matches the origin.
+- **Checking a screen.** Rent a simulator with the mobile tools (bundle id `build.omer.dream`), give the app about
+  30 seconds to load from Metro, then open a fixtures link:
+  `lim ios open-url "dream://fixtures/signed-in?to=/project/prj_liftlog"`. Scenarios combine with commas
+  (`dream://fixtures/signed-in,live-slow?to=…`); `apps/mobile/README.md` lists them. The development menu covers the
+  first launch (tap it away), `lim ios screenshot <path>` and `lim ios tap x y` work in a 402 by 874 point space, and
+  there is no long-press, so hold menus go unchecked. Release the simulator when done. The simulator leaves after
+  five minutes without a `lim` action.
+- Subagents' worktrees under `.claude/worktrees` break `bun run check` (biome finds a nested config). Run checks from
+  a checkout outside the repo's tree, and remove the worktree afterwards.
 
 ## 4. Deploying from a new machine
 
@@ -136,12 +151,44 @@ Live identifiers, in case something needs checking:
 - **API:** `https://dream.omer.build`. Published apps are served at `*.omer.build`.
 - **Cloudflare:** Worker `dream-api`. Main D1 is `Dream-Database-prod-kccyzam25lk62vk7` (uuid
   `9bb56e9d-a0b2-47f9-a10c-a18d51c7d86f`). R2 buckets are `dream-media` and `dream-updates`.
-- **E2B templates:** `dream-sandbox` and `dream-sandbox-large`. The current build is `release-bb73d2abe8f5f223`.
+- **E2B templates:** `dream-sandbox` and `dream-sandbox-large`. The current build is `release-75c0e94260f15ba1`.
   Roll back with `bun run template:build promote <release>`.
-- **App:** the iPhone app is TestFlight build `26858598`. The latest OTA on `production` is `44d5d908`
-  (commit `8024c2d`, Settings B). Commits after it change only docs and scripts.
+- **App:** the iPhone app is TestFlight build `26858598`, runtime version
+  `a1f567dbc9c6183f7d3fbf850f60f325cec74a1d`. The latest OTA on `production` is `ecd3ec30` (commit `0747119`, PR
+  #26); the two before it are `5332d146` and `11384862`. `node apps/mobile/scripts/updates.ts status` shows them.
+- **Everything on `main` up to PR #26 is deployed** (Worker with D1 migration 0024, template, OTA). Later commits
+  change only docs.
 
 ## 5. Where we left off
+
+### Shipped Dec 4–20 from Niteshift (all live)
+
+The founder's direction through all of it: "I want to simplify and reduce complexity wherever possible."
+
+- **The Status card above Chat is gone.** So are milestone bars and steps, everywhere (project screen, Home, the
+  prompts). What replaced them is one line the agent writes with `dream note`, shown as the subtitle under the
+  project's name; without one, the subtitle is the deterministic line (`apps/mobile/src/ui/subtitle.ts`). The old
+  wire fields (`StatusNote.blocks`, `quiet`, milestones) still decode, since a phone may be a build behind, but
+  nothing produces or shows them. The turn prompt tells the agent when it hasn't written a line (`NotePresence`).
+- **The project header is as plain as it gets:** Back, the name (tap to rename) and its one-line subtitle, the bell
+  when there is something, and a cog. Several expandable-header versions were built and dropped on the way (PRs
+  #17–#21); don't bring them back. Nothing is pinned above Chat, questions included.
+- **The cog opens the project's settings** (`ProjectSettings.tsx`): what share of the plan's week or session this
+  project used, and the plan and agent choices. The full cost breakdown per project lives under Settings → Dream
+  usage (`app/costs/[id].tsx`), not in the project.
+- **Usage figures say how old they are.** Claude's figures come only from Claude Code's `rate_limit_event` during a
+  turn that calls the model, so the plan page gives the reading's age and whether the window has reset since
+  (`resetSinceReading`). `docs/research/verified-facts.md` has what was established.
+- **Project names and icons.** Dream notices an unnamed project and names it; the person can rename it (tap the
+  name) and change its icon from Home's hold menu (`SetProjectIcon`, `Project.iconBy`, D1 migration 0024). The
+  person's choice wins over the agent's.
+- **Archived projects** have a group of their own in Settings, apart from the account. They are not on Home (PR #22
+  put a line there and was reverted).
+- **A plan that stops working says so** in Chat instead of being retried silently (PR #10).
+- **Loading.** A project opening before its snapshot shows nothing, then "Catching up", then "Can't reach Dream.
+  Trying again." as one quiet line. No card, and no light corners while the screen slides in.
+- Smaller: New idea no longer counts words; dreamd's socket refuses `ReportProgress`; `architecture.html` at the
+  root explains how Dream fits together; the status-card mocks are in `mocks/screens/status-directions/`.
 
 ### Shipped on Nov 8–9 (all live)
 
@@ -176,41 +223,56 @@ Live identifiers, in case something needs checking:
 
 ### Open items, most important first
 
-1. **Namespace's command service has been down since about 23:00 UTC Nov 8.**
-   - **Symptom:** `RunCommandSync` times out (`dial tcp 10.1.135.x:41xx`) on every new Mac.
-   - **Effect:** the Mac idle probe can't see use, so a forgotten Mac stops 60 minutes after its last SSH instead of
-     15. That's at most about $3.60 a Mac, and nothing during the trial.
-   - **Next:** retest with a read-only `uptime` on a Mac that isn't a project agent's. If it's still failing, build
-     the planned fallback: dreamd probes the Mac over the SSH it already has and reports busy or idle to the
-     ProjectDO, used when the command service fails.
-2. **Namespace's free trial ends around Dec 6.** After that a project's Mac costs about $3.60/h (list price). The
-   founder keeps Namespace on the trial (one Mac at a time, shared with project agents). Don't propose upgrading, but
-   tell them before real charges start.
-3. **The GitHub token expires Dec 9.** Pushes stop until there's a new credential.
-4. **The OpenAI gateway is built but switched off.** It waits for the founder to add an `OPENAI_API_KEY` Worker
-   secret, ideally with a spend limit. Then:
-   - set `DREAM_AI_GATEWAY_ENABLED=true` in `.env`,
-   - redeploy,
-   - run `node packages/sandbox-template/scripts/gateway-live-check.ts`.
-5. **Optional credential hygiene the founder may still do.** On Nov 8 a sub-agent read a sandbox's details from
-   E2B's API. The response contained Anki Voice's injected credentials (its OpenAI key and the founder's Claude token)
-   in plain text, inside that agent's transcript. Nothing leaked outside, and `AGENTS.md` now forbids printing that
-   response. Replacing the OpenAI key is optional; the founder knows and decides.
-6. **Smaller known gaps:**
+1. **Draft PR #18 must wait for a TestFlight build.** It removes the step segments from the Live Activity's Swift.
+   Swift changes the runtime version, so merging it without a build cuts the installed app off from updates. Merge
+   it together with the next TestFlight build (`apps/mobile/scripts/build-ios.sh`, `docs/setup/testflight.md`), and
+   check the Live Activity on a device then. Until then the lock screen may still draw steps for a project whose
+   agent sends them (none should).
+2. **Which Claude account Dream is using.** The founder says they reconnected Claude to their personal account "a
+   long time ago", after leaving a work plan. D1 holds one Claude connection, saved 2026-11-05T03:16Z, and its secret
+   was never replaced. They were asked roughly when they reconnected and haven't answered. If it was after Nov 5, the
+   reconnect didn't save and that flow has a bug; either way the plan page's figures may describe the wrong account.
+   Read-only checks only, and never print the token.
+3. **Nothing from this period was seen on a physical iPhone.** Everything was checked in the Simulator on fixtures.
+   Not checked at all: the "Change icon" entry in Home's hold menu (no long-press in the simulator tools), a real
+   agent writing its line with `dream note`, and the Live Activity without steps.
+4. **The daily cost and resource review isn't scheduled.** Outerloop's timer ran it; no Niteshift automation does
+   (see Recurring duties). It hasn't been run regularly since Dec 4. Run on Dec 22 it found nothing new: about
+   $0.30 a day in all, nearly all of it visits to two published apps (The Morning Build, Arabic Vocab Podcast), and
+   the standing note that The Morning Build's large sandbox is more than it needs.
+5. **Namespace, not rechecked since November, and its token no longer works.** On Dec 22 the review's call to
+   Namespace's `ListInstances` came back HTTP 401 with the `NAMESPACE_TOKEN` saved in Niteshift, so the token has
+   expired or the trial's end closed the account; the Worker's own secret may be in the same state, which would
+   stop projects renting a Mac. Ask the founder before anything that costs money. Earlier: the command service was down from Nov 8 (`RunCommandSync` timed out
+   on every new Mac), which makes a forgotten Mac stop 60 minutes after its last SSH instead of 15. The free trial
+   was due to end around Dec 6, after which a project's Mac costs about $3.60/h. Find out where both stand: retest
+   with a read-only `uptime` on a Mac that isn't a project agent's, and tell the founder if real charges have
+   started. The planned fallback is dreamd probing the Mac over the SSH it already has.
+6. **The OpenAI gateway is built but switched off.** It waits for the founder to add an `OPENAI_API_KEY` Worker
+   secret, ideally with a spend limit. Then set `DREAM_AI_GATEWAY_ENABLED=true` in `.env`, redeploy, and run
+   `node packages/sandbox-template/scripts/gateway-live-check.ts`.
+7. **Leftovers of the simplification:**
+   - `dream work --help` and `dream work list` still talk about rows on the card.
+   - `dream note` accepts about two lines' worth of text; the header shows one.
+   - `docs/PLAN.md`, `apps/api/README.md` and the HTML mocks (`mocks/deck-v3.html` included) still describe the
+     Status card and milestones. The app is the truth where they differ.
+   - Settings lists "AnkiWeb" twice under the founder's connections. Not looked into.
+8. **On hold or parked:** a Google (Antigravity) plan as a third harness, since Google ties its subscription to its
+   own harness; follow-up questions on `architecture.html`; `harness:update` currently wants to cross a major
+   version of a CLI, so read `harness:update status` before running it.
+9. **Older known gaps:**
+   - Optional credential hygiene: on Nov 8 a sub-agent's transcript captured Anki Voice's injected credentials from
+     E2B's sandbox details. Nothing left the workspace; replacing the OpenAI key is the founder's call.
    - `turn_usage` cost is null for turns stopped at a usage limit.
-   - The Codex half of `scripts/prompt-refresh-check.ts` never ran (proxy trouble in Outerloop).
-   - The Morning Build sits on a large sandbox (4 vCPU, 8 GB) it rarely needs, about $2 a month. Only its agent can
-     move it.
-   - The `dream-updates` R2 bucket has no pruning. It grows about 150 MB a day and stays inside R2's free 10 GB for
-     roughly two months.
-   - E2B is on the Hobby plan (1-hour run cap, handled by pausing and resuming). Pro is optional; see
-     `docs/setup/e2b-pro.md`.
-   - Not covered in the Settings B Simulator pass: swipe-to-delete on archived projects, the restart-to-update row,
-     and a removal run to completion.
+   - The Codex half of `scripts/prompt-refresh-check.ts` never ran.
+   - `test/daemon.test.ts` in dreamd fails now and then with `EADDRINUSE`; a rerun passes.
+   - The Morning Build sits on a large sandbox it rarely needs, about $2 a month. Only its agent can move it.
+   - The `dream-updates` R2 bucket has no pruning. It held 673 MB on Dec 22, far inside R2's free 10 GB.
+   - E2B is on the Hobby plan (1-hour run cap, handled by pausing and resuming); see `docs/setup/e2b-pro.md`.
 
 ### Recurring duties
 
-- **Daily cost and resource review (was 15:00 UTC).** Run it with `.env` loaded:
+- **Daily cost and resource review (was 15:00 UTC).** Run each through `.niteshift/files/with-secrets`:
 
   ```sh
   node packages/sandbox-template/scripts/costs.ts --days 1 --budget 5
@@ -219,7 +281,9 @@ Live identifiers, in case something needs checking:
 
   Chase each finding to its root cause and fix it. Only bring the founder genuine decisions. The founder made the
   agent own cost and resource monitoring and doesn't want routine findings.
-- **Reminder on Dec 8:** the GitHub token. **Reminder before Dec 6:** the Namespace trial.
+
+  In Niteshift nothing runs this on a schedule yet. Either run it at the start of a session or set up an automation
+  for it.
 
 ## 6. How the founder works
 
@@ -236,6 +300,13 @@ These are standing preferences, learned over the build. Follow them without bein
 - **"Add" affordances** are dashed tiles shaped like the items they add, never a small standalone "+".
 - **Vendor-neutral billing design.** Metering is built so a usage-billing vendor can be added later. Don't name a
   vendor or adopt one's shapes until they choose one.
+- **Simplify.** When something isn't working after a couple of tries, they would sooner remove it than refine it.
+  Delete the code that goes with it in the same change.
+- **Read their words narrowly.** "The placement feels weird" meant move it within the page, not to another screen.
+  When a request could mean a small change or a large one, make the small one.
+- **They report from their phone with screenshots,** usually minutes after an update. Fix, check in the Simulator,
+  merge, publish, and say what was and wasn't verified.
+- **Delegate heavy work to smaller models.** Subagents run on Opus or smaller unless they ask for more.
 - **Restate open questions.** Their UI collapses messages, so repeat any open question at the end of each message.
 - **Settled calls.** Claude and ChatGPT terms-of-service risk in Dream is decided; don't re-raise it.
 
@@ -251,6 +322,8 @@ These are standing preferences, learned over the build. Follow them without bein
   - Anki Voice (`prj_fc22f93d64294d6b9ba03eda1eda0ac1`)
   - Arabic conversation partner (`prj_50afbb8354364385a4bac4bcf6380bbc`)
   - The Morning Build (`prj_07bb28f6d1524f67830c55ba4396b5e8`)
+  - Arabic Vocab Podcast (`prj_1c4548dce94c4965aa62a2f493588309`), First Word, and anything else on their account
+    that a check of yours didn't create
 
   Read-only checks are fine. Never stop or touch a project agent's Namespace Mac.
 - **Don't spend the founder's Claude or ChatGPT subscription on tests.** The checks run against fake model servers
