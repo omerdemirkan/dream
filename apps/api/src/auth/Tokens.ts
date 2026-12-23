@@ -6,7 +6,6 @@
  * - upload: a one-media-file PUT to the Worker
  * - attachment: the PUT of one photo or file they attach
  * - connect: a `CreateConnectLink` page (single use, recorded in D1 by `jti`)
- * - openai: a project's credential for Dream's OpenAI gateway, which only egress adds (`OpenAIGateway`)
  */
 import { ConnectLinkProvider, MediaContentType, MediaId, ProjectId, UserId } from "@dream/domain"
 import { Clock, Context, Data, Duration, Effect, Layer, Redacted, Schema } from "effect"
@@ -73,39 +72,6 @@ const ConnectClaims = Schema.Struct({
   jti: Schema.String,
   exp: Schema.Number
 })
-/**
- * No `iat` or `exp`: the same project always gets the same credential, so the egress rules that carry it hash the
- * same and aren't pushed again. Deleting the project revokes it (the gateway looks the project up).
- */
-const OpenAIGatewayClaims = Schema.Struct({
-  iss: Schema.Literal(issuer),
-  typ: Schema.Literal("openai"),
-  sub: UserId,
-  pid: ProjectId
-})
-
-/**
- * A gateway credential for a dev pseudo-project (`prj_dev_<label>`, owned by `dream`): for checks against the live
- * Worker that must not run an agent. Minted only by the operator's route, and good for an hour.
- */
-const OpenAIDevClaims = Schema.Struct({
-  iss: Schema.Literal(issuer),
-  typ: Schema.Literal("openai-dev"),
-  sub: UserId,
-  pid: ProjectId,
-  exp: Schema.Number
-})
-
-/** The dev pseudo-projects' ids, and who they belong to. */
-export const DevProjectPrefix = "prj_dev_"
-export const DevCredentialLifetime = Duration.hours(1)
-
-export interface GatewayCaller {
-  readonly projectId: ProjectId
-  readonly userId: UserId
-  /** A dev pseudo-project: no D1 row, metered to Dream. */
-  readonly dev: boolean
-}
 
 export interface ConnectTicket {
   readonly userId: UserId
@@ -151,17 +117,6 @@ export class Tokens extends Context.Service<
       claims: Omit<ConnectTicket, "expiresAtMs">
     ) => Effect.Effect<{ readonly token: string; readonly expiresAtMs: number }>
     readonly verifyConnectTicket: (token: string) => Effect.Effect<ConnectTicket, InvalidToken>
-    readonly openaiGateway: (projectId: ProjectId, userId: UserId) => Effect.Effect<Redacted.Redacted<string>>
-    readonly verifyOpenAIGateway: (token: string) => Effect.Effect<GatewayCaller, InvalidToken>
-    /** A dev pseudo-project's credential (`label`: lowercase letters, digits and dashes). */
-    readonly openaiDevGateway: (
-      label: string,
-      owner: UserId
-    ) => Effect.Effect<{
-      readonly token: Redacted.Redacted<string>
-      readonly projectId: ProjectId
-      readonly expiresAtMs: number
-    }>
   }
 >()("@dream/api/Tokens") {
   static readonly layer = Layer.effect(
@@ -247,30 +202,7 @@ export class Tokens extends Context.Service<
               ticketId: claims.jti,
               expiresAtMs: claims.exp * 1000
             }))
-          ),
-        openaiGateway: (projectId, userId) =>
-          Effect.map(signHs256(key, { iss: issuer, typ: "openai", sub: userId, pid: projectId }), Redacted.make),
-        verifyOpenAIGateway: (token) =>
-          verify(token, OpenAIGatewayClaims).pipe(
-            Effect.map((claims): GatewayCaller => ({ projectId: claims.pid, userId: claims.sub, dev: false })),
-            Effect.catch(() =>
-              verify(token, OpenAIDevClaims).pipe(
-                Effect.flatMap(notExpired),
-                Effect.flatMap((claims) =>
-                  claims.pid.startsWith(DevProjectPrefix)
-                    ? Effect.succeed<GatewayCaller>({ projectId: claims.pid, userId: claims.sub, dev: true })
-                    : Effect.fail(new InvalidToken({ reason: "not a dev project" }))
-                )
-              )
-            )
-          ),
-        openaiDevGateway: (label, owner) =>
-          Effect.gen(function* () {
-            const exp = (yield* nowSeconds) + Duration.toSeconds(DevCredentialLifetime)
-            const projectId = `${DevProjectPrefix}${label}` as ProjectId
-            const token = yield* signHs256(key, { iss: issuer, typ: "openai-dev", sub: owner, pid: projectId, exp })
-            return { token: Redacted.make(token), projectId, expiresAtMs: exp * 1000 }
-          })
+          )
       })
     })
   )

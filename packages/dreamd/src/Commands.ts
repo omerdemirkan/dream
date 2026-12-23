@@ -34,7 +34,7 @@ import {
 import { ChildProcess, ChildProcessSpawner } from "effect/process"
 import { Api } from "./Api.ts"
 import { DreamdConfig } from "./Config.ts"
-import { commandEnv } from "./harness/HarnessEnv.ts"
+import { agentEnv } from "./harness/HarnessEnv.ts"
 import { Hold } from "./Hold.ts"
 import { Inbox, type RunResult, type WakeDueEvent } from "./Inbox.ts"
 import * as JsonFile from "./JsonFile.ts"
@@ -142,7 +142,7 @@ export class Commands extends Context.Service<
             return decided.wake
           })
         )
-      const env = commandEnv(process.env, config)
+      const env = agentEnv(process.env, config)
       const running = yield* Ref.make<ReadonlySet<string>>(new Set())
       const fibers = yield* FiberSet.make()
       const done = yield* PubSub.unbounded<void>()

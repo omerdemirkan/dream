@@ -165,11 +165,6 @@ the other workstreams to agree first.
   decrypted only inside the Worker. The key and the operator keys (E2B, Browserbase, Namespace, APNs, Google client
   secret) are Worker secrets. Rows reference a secret id, and domain records never carry one. It is deployed at
   https://dream.omer.build (see Deploying below); R2 media storage is on (`DREAM_R2_ENABLED=true`).
-  Dream's AI gateway (`apps/api/src/openai/`, docs/metering.md) serves OpenAI's API at `openai.<domain>/v1` to the
-  apps the agent builds, on Dream's `OPENAI_API_KEY`, metered per project (`model_request`), behind
-  `DREAM_AI_GATEWAY_ENABLED`; sandboxes reach it with a placeholder key and a per-project credential egress adds,
-  and WebRTC calls are metered by a sideband (`OpenAICallDO`). `apps/api/scripts/gateway-smoke.ts` makes real calls
-  through it; `packages/sandbox-template/scripts/gateway-check.ts` checks it from a sandbox on each harness.
   The published-app gateway hands what it sees of each request to the project's DO a few seconds at a time
   (`http/GatewayLog.ts`), which keeps the DO's half of the project's log in its SQLite with notifications, relay
   alerts, refreshes and visit checks (`project/ProjectLog.ts`, read by `SandboxRpcs.ReadLog`), and tells the agent

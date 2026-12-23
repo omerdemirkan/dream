@@ -81,7 +81,7 @@ Scripts expect it loaded into the shell: `set -a; . ./.env; set +a`.
 
 - **Worker secrets in Cloudflare**, readable by name only: `APNS_*`, `ASC_TESTFLIGHT_KEY_P8`, `BROWSERBASE_*`,
   `DEV_LOGIN_SECRET`, `DREAM_ENCRYPTION_KEY`, `DREAM_SIGNING_KEY`, `E2B_API_KEY`, `GOOGLE_*`, `NAMESPACE_TOKEN`,
-  `UPDATES_PUBLISH_SECRET`, and a few flags. `OPENAI_API_KEY` is deliberately not set yet (see section 6).
+  `UPDATES_PUBLISH_SECRET`, and a few flags.
 - **D1 `dream-ops`** (uuid `3f029b08-1f70-4f63-be13-6dc90ffd5f03`): its `settings` table holds `DEV_LOGIN_SECRET`
   and `UPDATES_PUBLISH_SECRET` for scripts. `qa.ts` and `updates.ts` read them with the Cloudflare token.
 - **Namespace's vault** holds the App Store Connect key used for TestFlight builds (`docs/setup/testflight.md`).
@@ -254,20 +254,17 @@ The founder's direction through all of it: "I want to simplify and reduce comple
    stop 60 minutes after its last SSH instead of 15. Both need a Mac, about $3.60/h, so ask the founder first; the
    next TestFlight build would show the first. The planned fallback is dreamd probing the Mac over the SSH it
    already has.
-6. **The OpenAI gateway is built but switched off.** It waits for the founder to add an `OPENAI_API_KEY` Worker
-   secret, ideally with a spend limit. Then set `DREAM_AI_GATEWAY_ENABLED=true` in `.env`, redeploy, and run
-   `node packages/sandbox-template/scripts/gateway-live-check.ts`.
-7. **Leftovers of the simplification:**
+6. **Leftovers of the simplification:**
    - `dream work --help` and `dream work list` still talk about rows on the card.
    - `dream note` accepts about two lines' worth of text; the header shows one.
    - `docs/PLAN.md`, `apps/api/README.md` and the HTML mocks (`mocks/deck-v3.html` included) still describe the
      Status card and milestones. The app is the truth where they differ.
    - Settings lists "AnkiWeb" twice because two projects (Arabic conversation partner, Arabic Vocab Podcast) each hold
      an AnkiWeb key file of their own. The rows just don't say which project they belong to.
-8. **On hold or parked:** a Google (Antigravity) plan as a third harness, since Google ties its subscription to its
+7. **On hold or parked:** a Google (Antigravity) plan as a third harness, since Google ties its subscription to its
    own harness; follow-up questions on `architecture.html`; `harness:update` currently wants to cross a major
    version of a CLI, so read `harness:update status` before running it.
-9. **Older known gaps:**
+8. **Older known gaps:**
    - Optional credential hygiene: on Nov 8 a sub-agent's transcript captured Anki Voice's injected credentials from
      E2B's sandbox details. Nothing left the workspace; replacing the OpenAI key is the founder's call.
    - `turn_usage` cost is null for turns stopped at a usage limit.
@@ -316,7 +313,8 @@ These are standing preferences, learned over the build. Follow them without bein
   merge, publish, and say what was and wasn't verified.
 - **Delegate heavy work to smaller models.** Subagents run on Opus or smaller unless they ask for more.
 - **Restate open questions.** Their UI collapses messages, so repeat any open question at the end of each message.
-- **Settled calls.** Claude and ChatGPT terms-of-service risk in Dream is decided; don't re-raise it.
+- **Settled calls.** Claude and ChatGPT terms-of-service risk in Dream is decided; don't re-raise it. Model tokens always
+  come from the person's own plan: Dream never pays for or meters them.
 
 ## 7. Safety rules
 

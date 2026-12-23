@@ -30,15 +30,7 @@ const E2bApi = process.env.E2B_API_URL ?? "https://api.e2b.app"
 const NamespaceApi = process.env.NAMESPACE_API_URL ?? "https://us.compute.namespaceapis.com"
 const Mb = 1024 * 1024
 /** D1 tables that grow with use, counted for the storage line. */
-const GrowingTables = [
-  "meter_events",
-  "turn_usage",
-  "mac_activity",
-  "notifications",
-  "openai_objects",
-  "media",
-  "attachments"
-]
+const GrowingTables = ["meter_events", "turn_usage", "mac_activity", "notifications", "media", "attachments"]
 const DayMs = 86_400_000
 
 /**

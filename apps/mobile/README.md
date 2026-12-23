@@ -256,10 +256,10 @@ xcrun simctl launch --terminate-running-process booted build.omer.dream \
 
 What Dream pays to run their projects (docs/metering.md, `ui/Costs.tsx`, `data/costs.ts`) is dollars, not the
 plan's percentages, and never shares a total or a row with them. Settings has a Dream usage row under the plans (this
-month so far) that opens `/costs`: the 30 days (touch a bar to read the day), what it paid for with OpenAI by model,
+month so far) that opens `/costs`: the 30 days (touch a bar to read the day), what it paid for,
 each project largest first (archived ones say so, deleted ones are one row, sign-ins are Outside your projects).
 Tapping a project opens `/costs/<projectId>`: its total, last month beside it, and a line for each thing it paid for
-(machine time, cloud browsers, Macs, OpenAI with its models, storage, email). An
+(machine time, cloud browsers, Macs, storage, email). An
 operator (`costs-operator`) also gets "Everyone on this Dream" at the foot, which opens `/costs/everyone`: each
 person's month and the overhead no one caused. `costs-none` is before anything cost anything (`costs-machine` is a month where each project only ran its computer, 2.5 hours; Settings' row says "Nothing yet" and opens nothing); `costs-normal` goes back to the default. Against an API without
 the cost RPCs, nothing shows. `screenshots/costs/` has each state from the Simulator, and `screenshots/settings-b/` Settings

@@ -30,7 +30,6 @@ const period = (from: DateTime.Utc, to: DateTime.Utc, over: Partial<CostPeriod> 
   to,
   usd: 0,
   lines: [],
-  models: [],
   ...over
 })
 
@@ -54,7 +53,7 @@ describe("dollars and quantities", () => {
     assert.strictEqual(quantityLabel({ quantity: 0.66, unit: "hour" }), "40 minutes")
     assert.strictEqual(quantityLabel({ quantity: 52, unit: "minute" }), "52 minutes")
     assert.strictEqual(quantityLabel({ quantity: 150, unit: "minute" }), "2.5 hours")
-    assert.strictEqual(quantityLabel({ quantity: 1240, unit: "request" }), "1,240 requests")
+    assert.strictEqual(quantityLabel({ quantity: 1240, unit: "message" }), "1,240 emails")
     assert.strictEqual(quantityLabel({ quantity: 1, unit: "message" }), "1 email")
     // GB-months so far this month don't read as anything.
     assert.isUndefined(quantityLabel({ quantity: 0.4, unit: "gbMonth" }))
@@ -74,16 +73,15 @@ describe("projectCostsPage", () => {
     assert.isUndefined(projectCostsPage(costs({})))
   })
 
-  it("names the month for the row, compares with the last, and puts a single model in the line's title", () => {
+  it("names the month, compares with the last, and says what each line bought", () => {
     const page = projectCostsPage(
       costs(
         {
           usd: 7.72,
           lines: [
             { center: "sandbox", payer: "dream", usd: 6.79, quantity: 41, unit: "hour" },
-            { center: "models", payer: "dream", usd: 0.93, quantity: 412, unit: "request" }
-          ],
-          models: [{ model: "gpt-4o-mini-tts", payer: "dream", usd: 0.93, requests: 412 }]
+            { center: "mac", payer: "dream", usd: 0.93, quantity: 16, unit: "minute" }
+          ]
         },
         7.42
       )
@@ -92,40 +90,27 @@ describe("projectCostsPage", () => {
     assert.strictEqual(page?.lastMonth, "$7.42 in October")
     assert.strictEqual(page?.about, "What Dream paid to run this project in November.")
     assert.deepStrictEqual(
-      page?.rows.map((r) => [r.title, r.detail, r.amount, r.models.length]),
+      page?.rows.map((r) => [r.title, r.detail, r.amount]),
       [
-        ["Machine time", "41 hours", "$6.79", 0],
-        ["OpenAI · gpt-4o-mini-tts", "412 requests", "$0.93", 0]
+        ["Machine time", "41 hours", "$6.79"],
+        ["Macs", "16 minutes", "$0.93"]
       ]
     )
   })
 
-  it("lists several models by name, and leaves out anything Dream didn't pay", () => {
+  it("leaves out anything Dream didn't pay", () => {
     const page = projectCostsPage(
       costs({
-        usd: 6.59,
+        usd: 3.64,
         lines: [
           { center: "sandbox", payer: "dream", usd: 3.64, quantity: 22, unit: "hour" },
-          { center: "models", payer: "dream", usd: 2.95, quantity: 496, unit: "request" },
-          { center: "models", payer: "person", usd: 9, quantity: 9, unit: "request" }
-        ],
-        models: [
-          { model: "gpt-image-2", payer: "dream", usd: 2.94, requests: 84 },
-          { model: "text-embedding-3-small", payer: "dream", usd: 0.01, requests: 412 },
-          { model: "openai/gpt-x", payer: "person", usd: 9, requests: 9 }
+          { center: "browser", payer: "person", usd: 9, quantity: 9, unit: "minute" }
         ]
       })
     )
     assert.deepStrictEqual(
       page?.rows.map((r) => r.title),
-      ["Machine time", "OpenAI"]
-    )
-    assert.deepStrictEqual(
-      page?.rows[1]?.models.map((m) => [m.title, m.detail]),
-      [
-        ["gpt-image-2", "84 requests"],
-        ["text-embedding-3-small", "412 requests"]
-      ]
+      ["Machine time"]
     )
     assert.isUndefined(page?.lastMonth)
   })
@@ -257,7 +242,7 @@ describe("the fixtures' costs through the app's services", () => {
         const view = projectCostsPage(lift as ProjectCosts)
         assert.deepStrictEqual(
           view?.rows.map((r) => r.title),
-          ["Machine time", "Macs", "OpenAI", "Storage"]
+          ["Machine time", "Macs", "Storage"]
         )
       })
     )

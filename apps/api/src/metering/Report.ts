@@ -2,14 +2,13 @@
  * The read side of the ledger: what Dream paid, summed from `meter_events` for the app (`AppRpcs.GetProjectCosts`,
  * `GetAccountCosts`) and the agent (`SandboxRpcs.GetProjectCosts`, `dream usage`). Months are UTC calendar months;
  * `days` are the last 30 UTC days, today included. Every figure is the price book's estimate, recorded with each
- * event; `usd` totals count what Dream paid; lines and models also show anything a `person` payer paid.
+ * event; `usd` totals count what Dream paid; lines also show anything a `person` payer paid.
  */
 import type {
   AccountCosts,
   CostDay,
   CostLine,
   CostPeriod,
-  ModelCost,
   OperatorCosts,
   PersonCost,
   ProjectCost,
@@ -30,11 +29,9 @@ const SumRow = Schema.Struct({
   project_id: Schema.NullOr(Schema.String),
   center: CostCenter,
   payer: CostPayer,
-  model: Schema.NullOr(Schema.String),
   day: Schema.String,
   usd: Schema.Finite,
-  units: Schema.Finite,
-  n: Schema.Finite
+  units: Schema.Finite
 })
 type SumRow = typeof SumRow.Type
 
@@ -96,31 +93,12 @@ export const linesOf = (rows: ReadonlyArray<SumRow>): Array<CostLine> => {
     .sort((a, b) => b.usd - a.usd || b.quantity - a.quantity)
 }
 
-const modelsOf = (rows: ReadonlyArray<SumRow>): Array<ModelCost> => {
-  const models = new Map<string, ModelCost>()
-  for (const row of rows) {
-    if (row.center !== "models") continue
-    const model = row.model ?? "unknown"
-    const key = `${model}:${row.payer}`
-    const found = models.get(key)
-    models.set(key, {
-      model,
-      payer: row.payer,
-      usd: (found?.usd ?? 0) + row.usd,
-      requests: (found?.requests ?? 0) + row.n
-    })
-  }
-  return [...models.values()]
-    .map((model) => ({ ...model, usd: round(model.usd) }))
-    .sort((a, b) => b.usd - a.usd || b.requests - a.requests)
-}
-
 const dreamUsd = (rows: ReadonlyArray<SumRow>) =>
   round(rows.reduce((sum, row) => (row.payer === "dream" ? sum + row.usd : sum), 0))
 
 export const periodOf = (rows: ReadonlyArray<SumRow>, from: DateTime.Utc, to: DateTime.Utc): CostPeriod => {
   const within = rows.filter((row) => inPeriod(row, from, to))
-  return { from, to, usd: dreamUsd(within), lines: linesOf(within), models: modelsOf(within) }
+  return { from, to, usd: dreamUsd(within), lines: linesOf(within), models: [] }
 }
 
 const daysOf = (rows: ReadonlyArray<SumRow>, days: ReadonlyArray<string>): Array<CostDay> => {
@@ -152,13 +130,12 @@ export class CostReport extends Context.Service<
       const sums = (window: Window, scope: { readonly project?: string; readonly owner?: string }) =>
         sql`
           SELECT owner, project_id, center, payer,
-            CASE WHEN center = 'models' THEN json_extract(dimensions_json, '$.model') END AS model,
-            substr(at, 1, 10) AS day, SUM(cost_usd) AS usd, SUM(units) AS units, COUNT(*) AS n
+            substr(at, 1, 10) AS day, SUM(cost_usd) AS usd, SUM(units) AS units
           FROM meter_events
           WHERE at >= ${DateTime.formatIso(window.from)} AND at < ${DateTime.formatIso(window.monthEnd)}
             ${scope.project === undefined ? sql`` : sql`AND project_id = ${scope.project}`}
             ${scope.owner === undefined ? sql`` : sql`AND owner = ${scope.owner}`}
-          GROUP BY owner, project_id, center, payer, model, day`.pipe(decodeRows(SumRow))
+          GROUP BY owner, project_id, center, payer, day`.pipe(decodeRows(SumRow))
 
       const project = Effect.fn("CostReport.project")(function* (projectId: ProjectId) {
         const window = windowAt(yield* DateTime.now)
@@ -181,14 +158,12 @@ export class CostReport extends Context.Service<
           }
           const costOf = (id: ProjectId): ProjectCost => {
             const mine = rows.filter((row) => row.project_id === id)
-            const personUsd = round(mine.reduce((sum, row) => (row.payer === "person" ? sum + row.usd : sum), 0))
             const found = known.get(id)
             return {
               projectId: id,
               title: found?.title ?? "Deleted project",
               ...(found?.icon ? { icon: found.icon } : {}),
               usd: dreamUsd(mine),
-              ...(personUsd > 0 ? { personUsd } : {}),
               ...(found === undefined || found.archived_at !== null ? { archived: true } : {})
             }
           }
@@ -197,7 +172,7 @@ export class CostReport extends Context.Service<
               const id = Schema.decodeUnknownOption(ProjectId)(raw)
               return Option.isNone(id) ? [] : [costOf(id.value)]
             })
-            .sort((a, b) => b.usd - a.usd || (b.personUsd ?? 0) - (a.personUsd ?? 0))
+            .sort((a, b) => b.usd - a.usd)
         })
 
       const isOperator = (userId: UserId) =>

@@ -9,6 +9,7 @@ import { ModelConnect } from "./connect/ModelConnect.ts"
 import { DesktopAccess } from "./desktop/DesktopAccess.ts"
 import { Mailer, type SendEmailBinding } from "./email/Mailer.ts"
 import { SandboxReaper } from "./e2b/Reaper.ts"
+import { AfterResponse } from "./http/AfterResponse.ts"
 import { MediaStore } from "./http/Media.ts"
 import { E2BMetering } from "./metering/E2BMetering.ts"
 import { SandboxWakes } from "./db/SandboxWakes.ts"
@@ -22,9 +23,6 @@ import { AppLinks } from "./links/AppLinks.ts"
 import { type PlatformOverrides, platformLayer } from "./Platform.ts"
 import { type ProjectFetch, ProjectDirectory } from "./project/Client.ts"
 import { noRelays } from "./relay/RelayClients.ts"
-import { ClientSecrets } from "./openai/ClientSecrets.ts"
-import { sweepBackgroundResponses } from "./openai/Gateway.ts"
-import { AfterResponse, CallSideband, OpenAIUpstream } from "./openai/Runtime.ts"
 
 export interface WorkerBindings {
   readonly d1: D1Database
@@ -37,25 +35,13 @@ export interface WorkerBindings {
   readonly email?: SendEmailBinding | undefined
   /** Work after the response (workerd's `waitUntil`); forked when absent. */
   readonly afterResponse?: AfterResponse["Service"]["run"] | undefined
-  /** Starts a WebRTC call's sideband (`OpenAICallDO`). */
-  readonly attachSideband?: CallSideband["Service"]["attach"] | undefined
 }
 
-/** Dream's OpenAI gateway's services (`openai/`); its platform parts can be replaced in tests. */
-const openaiLayer = (bindings: WorkerBindings, overrides: PlatformOverrides) =>
-  Layer.mergeAll(
-    ClientSecrets.layer,
-    overrides.openaiUpstream ?? OpenAIUpstream.layer,
-    bindings.afterResponse === undefined
-      ? AfterResponse.layerFork
-      : Layer.succeed(AfterResponse, AfterResponse.of({ run: bindings.afterResponse })),
-    bindings.attachSideband === undefined
-      ? CallSideband.layerNone
-      : Layer.succeed(CallSideband, CallSideband.of({ attach: bindings.attachSideband }))
-  )
+const afterResponseLayer = (run: WorkerBindings["afterResponse"]) =>
+  run === undefined ? AfterResponse.layerFork : Layer.succeed(AfterResponse, AfterResponse.of({ run }))
 
 export const workerLayer = (bindings: WorkerBindings, overrides: PlatformOverrides = {}) =>
-  Layer.mergeAll(ConnectLinks.layer, DesktopAccess.layer, openaiLayer(bindings, overrides)).pipe(
+  Layer.mergeAll(ConnectLinks.layer, DesktopAccess.layer, afterResponseLayer(bindings.afterResponse)).pipe(
     Layer.provideMerge(Layer.mergeAll(ModelConnect.layer, Access.layer, AppLinks.layer, Mailer.layer(bindings.email))),
     Layer.provideMerge(
       platformLayer({ d1: bindings.d1, fetchProject: bindings.fetchProject, fetchRelay: noRelays }, overrides)
@@ -80,7 +66,6 @@ export const maintenance = Effect.gen(function* () {
   for (const { userId, integration, failure } of lapsed) yield* directory.integrationGone(userId, integration, failure)
   yield* modelConnect.cleanup
   yield* reaper.sweep
-  yield* sweepBackgroundResponses
 }).pipe(Effect.withSpan("maintenance"))
 
 /**

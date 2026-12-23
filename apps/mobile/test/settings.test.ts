@@ -281,8 +281,7 @@ describe("costsRow", () => {
     from: DateTime.makeUnsafe(from),
     to: DateTime.makeUnsafe(from),
     usd,
-    lines: usd > 0 ? [{ center: "sandbox", payer: "dream", usd, quantity: 3, unit: "hour" }] : [],
-    models: []
+    lines: usd > 0 ? [{ center: "sandbox", payer: "dream", usd, quantity: 3, unit: "hour" }] : []
   })
   const costs = (month: number, last: number, everyone = false): AccountCosts => ({
     month: period(month, "2026-11-01T00:00:00Z"),

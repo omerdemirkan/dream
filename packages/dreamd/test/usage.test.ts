@@ -197,8 +197,7 @@ describe("what Dream paid, in `dream usage`", () => {
     from: now,
     to: now,
     usd,
-    lines,
-    models: []
+    lines
   })
   const report = (month: ProjectCosts["month"], lastMonth = period(0, [])): ProjectCosts => ({
     projectId: "prj_a" as ProjectId,
@@ -207,12 +206,11 @@ describe("what Dream paid, in `dream usage`", () => {
     days: []
   })
 
-  it("says the month, what it went to, and what their own key paid", () => {
+  it("says the month, and what it went to", () => {
     const text = Format.costs(
       report(
-        period(3.19, [
-          { center: "models", payer: "dream", usd: 3, quantity: 12, unit: "request" },
-          { center: "models", payer: "person", usd: 2, quantity: 1, unit: "request" },
+        period(0.77, [
+          { center: "mac", payer: "dream", usd: 0.6, quantity: 10, unit: "minute" },
           { center: "sandbox", payer: "dream", usd: 0.17, quantity: 1.24, unit: "hour" },
           { center: "browser", payer: "dream", usd: 0.002, quantity: 1, unit: "minute" }
         ]),
@@ -222,9 +220,8 @@ describe("what Dream paid, in `dream usage`", () => {
     assert.strictEqual(
       text,
       [
-        "Dream has paid about $3.19 to run this project this month, at list prices. Last month: $0.60.",
-        "AI models $3.00 (12 calls), this sandbox $0.17 (1.2 hours), browsers under a cent (1 minute).",
-        "Their own key paid $2.00 more for AI models (1 call)."
+        "Dream has paid about $0.77 to run this project this month, at list prices. Last month: $0.60.",
+        "Macs $0.60 (10 minutes), this sandbox $0.17 (1.2 hours), browsers under a cent (1 minute)."
       ].join("\n")
     )
   })

@@ -6,9 +6,9 @@
  */
 import type { ProjectId } from "@dream/domain"
 import { Effect } from "effect"
-import { AfterResponse } from "../openai/Runtime.ts"
 import { ProjectClients } from "../project/Client.ts"
 import { GatewayPathMax, type GatewayRequest } from "../project/ProjectRpcs.ts"
+import { AfterResponse } from "./AfterResponse.ts"
 
 /** How long a batch gathers before it's sent. */
 export const GatewayLogDelay = "3 seconds"
