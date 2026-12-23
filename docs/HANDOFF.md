@@ -241,6 +241,9 @@ The founder's direction through all of it: "I want to simplify and reduce comple
    Reconnect, on the personal account) settles it: a new `model_connections` row, then a Tuesday reset after the next
    turn. If the reset stays on Wednesdays after that, setup tokens are metered apart from the app and the account was
    right all along. Read-only checks only, and never print the token.
+   Their first try (2026-12-23) failed with "Claude didn't respond": Dream typed the code and Enter in one write, which
+   Claude Code takes as a paste and never submits, and it would have saved the token with text glued on. Both are fixed;
+   a real account's code hasn't been through the fixed flow yet. The old connection was left as it was.
 3. **Nothing from this period was seen on a physical iPhone.** Everything was checked in the Simulator on fixtures.
    Not checked at all: the "Change icon" entry in Home's hold menu (no long-press in the simulator tools), a real
    agent writing its line with `dream note`, and the Live Activity without steps.

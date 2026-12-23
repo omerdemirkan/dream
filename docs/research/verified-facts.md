@@ -226,7 +226,7 @@
   `chatgpt-account-id`. GET /backend-api/wham/accounts/check must list the account id.
 - Claude Code 2.1.318: `claude setup-token` needs a PTY (no flags); headless it prints the URL at once:
   https://claude.com/cai/oauth/authorize?code=true&client_id=9d1c250a-e61b-44d9-88ed-5944d1962f5e&…; wrapped lines are
-  OSC 8 hyperlinks carrying the full URL; prompt "Paste code here if prompted >"; paste `CODE#STATE` + CR (masked);
+  OSC 8 hyperlinks carrying the full URL; prompt "Paste code here if prompted >"; paste `CODE#STATE`, then CR in a write of its own (masked);
   success prints "Your OAuth token (valid for 1 year):" then the `sk-ant-oat…` token; exit 0. With
   CLAUDE_CODE_OAUTH_TOKEN set (no local validation) all bearer traffic goes to api.anthropic.com
   (`authorization: Bearer`, `anthropic-beta: …oauth-2025-04-20…`).
@@ -637,3 +637,11 @@ fake-responses.ts, in a clean environment), then in E2B (`packages/sandbox-templ
   people. So the CLI itself has to run in the sandbox and make its own calls.
 - Unknown: signing in from a sandbox. Headless mode reuses a cached interactive sign-in and otherwise exits with an
   error, and whether Dream may add the token at egress, as it does for Claude and Codex, isn't addressed.
+
+## Connecting Claude in the app (2026-12-23; Claude Code 2.1.322 and 2.1.357)
+- The founder's reconnect failed with "Claude didn't confirm the code". `claude setup-token` takes a code and its CR in
+  one PTY write as a paste and never submits it (reproduced on E2B with a made-up code); a CR written 500 ms later
+  submits. The CLI had also printed a sentence after the token, which Dream's reader glued onto it.
+- Sign-in used to install the day's Claude Code, since the template has no `claude` on PATH. It now runs the pinned one.
+- Checked end to end in a sandbox with a fake `platform.claude.com` (hosts file, own CA in `NODE_EXTRA_CA_CERTS`): both
+  versions print the token and Dream's functions read it exactly. A real account's code wasn't used.

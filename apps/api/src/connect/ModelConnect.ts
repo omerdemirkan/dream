@@ -32,10 +32,17 @@ import { CodexAuthFile, fromAuthFile } from "./ChatGpt.ts"
 const AuthSandboxLifetime = Duration.minutes(20)
 const CodexAuthPath = "/home/user/.codex/auth.json"
 
-/** Installs the CLI if the template doesn't have it, then runs the sign-in. */
+/**
+ * The harness CLIs the template carries, at the versions Dream pins. Sign-in reads their screens, so it runs those
+ * rather than the day's release, which it installs only when the template has none.
+ */
+const pinnedCli = (harness: "claude-code" | "codex") =>
+  `export PATH="$HOME/.ai-sdk-harness/.harness-bootstrap/${harness}/node_modules/.bin:$PATH"; `
 export const ClaudeSetupCommand =
+  pinnedCli("claude-code") +
   "command -v claude >/dev/null 2>&1 || npm install -g @anthropic-ai/claude-code >/dev/null 2>&1; exec claude setup-token"
 export const CodexLoginCommand =
+  pinnedCli("codex") +
   "command -v codex >/dev/null 2>&1 || npm install -g @openai/codex >/dev/null 2>&1; mkdir -p ~/.codex && exec codex login --device-auth"
 
 // biome-ignore lint: control characters are the point
@@ -51,8 +58,12 @@ export const findClaudeUrl = (output: string): Option.Option<string> => {
   return Option.fromUndefinedOr(plain?.[1])
 }
 
+/**
+ * The token `claude setup-token` prints on a line of its own (its terminal is wide enough not to wrap it). It counts
+ * only once the line has ended: output arrives in pieces, and more text follows the token.
+ */
 export const findClaudeToken = (output: string): Option.Option<string> => {
-  const match = /(sk-ant-oat[A-Za-z0-9_-]{20,})/.exec(stripAnsi(output).replace(/\s+/g, ""))
+  const match = /(sk-ant-oat[A-Za-z0-9_-]{20,})\s/.exec(stripAnsi(output))
   return Option.fromUndefinedOr(match?.[1])
 }
 
@@ -280,7 +291,10 @@ export class ModelConnect extends Context.Service<
         ).pipe(Effect.forkChild)
         // Let the attach stream open before typing into the PTY.
         yield* Effect.sleep("500 millis")
-        yield* envd.sendInput(sandbox, session.pid, `${code.trim()}\r`, true)
+        // Enter goes on its own: in one write with the code, the CLI takes both as a paste and never submits it.
+        yield* envd.sendInput(sandbox, session.pid, code.trim(), true)
+        yield* Effect.sleep("500 millis")
+        yield* envd.sendInput(sandbox, session.pid, "\r", true)
         const result = yield* Fiber.join(reader)
         if (Option.isNone(result)) {
           yield* fail(row, "Claude didn't confirm the code")
