@@ -193,6 +193,18 @@ export class AuthedAppRpcs extends RpcGroup.make(
     success: Project,
     error: Schema.Union([NotFound, InvalidRequest])
   }),
+  /**
+   * Choose a project's icon (Home's hold menu): `icon` is trimmed and must then be a `ProjectIcon` (an SF Symbol name
+   * or one emoji), else `InvalidRequest` says why. Their icon stays: the agent's `dream status --icon` no longer
+   * replaces it. Without `icon`, the icon goes (theirs or the agent's) and the tile shows the app's default until the
+   * agent sets one again. Phones watching the project get `ProjectChanged`; Home's rows follow. Added December 2026;
+   * an older API answers it with "Unknown request tag".
+   */
+  Rpc.make("SetProjectIcon", {
+    payload: { projectId: ProjectId, icon: Schema.optionalKey(Schema.String) },
+    success: Project,
+    error: Schema.Union([NotFound, InvalidRequest])
+  }),
   /** Their archived projects for Settings, most recently archived first. */
   Rpc.make("ListArchivedProjects", { success: Schema.Array(ArchivedProject) }),
 

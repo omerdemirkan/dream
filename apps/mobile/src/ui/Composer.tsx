@@ -7,12 +7,12 @@
  * - `ReasonField`: why they decline an access request, in the decline sheet (no send button; the sheet sends).
  */
 import { type Ref, useCallback, useEffect, useRef, useState } from "react"
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } from "react-native"
+import { Keyboard, StyleSheet, Text, TextInput, type TextInputInstance, View } from "react-native"
 import type { MediaId } from "@dream/domain"
 import { caretAt, insertAt, type Selection } from "../data/draft.ts"
 import { useDictation } from "../platform/dictation.ts"
 import { AttachButton, AttachmentTray, type StagedAttachments } from "./Attachments.tsx"
-import { Bars, Icon, IconButton } from "./kit.tsx"
+import { Bars, IconButton } from "./kit.tsx"
 import { color } from "./theme.ts"
 
 /**
@@ -160,37 +160,6 @@ const useDraft = (draft: string | undefined, setText: (update: (current: string)
     if (draft) setText((current) => (current.trim() ? current : draft))
   }, [draft, setText])
 
-/** The workstream they're writing to, on the composer: tap it to write to the whole project again. */
-function ScopeTag(props: { readonly title: string; readonly onClear: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Writing to ${props.title}`}
-      accessibilityHint="Writes to the whole project instead"
-      onPress={props.onClear}
-      hitSlop={6}
-      style={({ pressed }) => ({
-        alignSelf: "flex-start",
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 7,
-        height: 30,
-        maxWidth: "100%",
-        paddingLeft: 11,
-        paddingRight: 9,
-        borderRadius: 15,
-        backgroundColor: pressed ? color.line2 : color.s3
-      })}
-    >
-      <Icon name="reply" size={13} color={color.t2} weight="semibold" />
-      <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 13.5, fontWeight: "600", color: color.t1 }}>
-        {props.title}
-      </Text>
-      <Icon name="close" size={11} color={color.t3} weight="semibold" />
-    </Pressable>
-  )
-}
-
 /** Chat's send also carries what they attached (uploaded ones, in order); `sent` clears both. */
 type SendWithAttachments = (text: string, sent: () => void, attachments: ReadonlyArray<MediaId>) => void
 
@@ -201,8 +170,6 @@ export function ChatComposer(props: {
   readonly sample?: string
   readonly busy?: boolean
   readonly draft?: string | undefined
-  /** Writing to one workstream: its tag sits above the field, and clearing it writes to the whole project. */
-  readonly scope?: { readonly title: string; readonly onClear: () => void } | undefined
   /** What the empty field says, when it isn't Chat's ("Reply" in a thread). */
   readonly placeholder?: string
   readonly inputRef?: Ref<TextInputInstance>
@@ -230,7 +197,6 @@ export function ChatComposer(props: {
     attached > 0
   )
   const has = hasText || attached > 0
-  const scope = props.scope
   const clip = attachments !== undefined
   return (
     <View
@@ -239,40 +205,29 @@ export function ChatComposer(props: {
           borderRadius: 28,
           backgroundColor: color.s1,
           borderWidth: 1,
-          borderColor: dictation.listening ? color.needLine : scope ? color.line2 : color.line,
+          borderColor: dictation.listening ? color.needLine : color.line,
           boxShadow: "0 10px 34px rgba(0,0,0,0.55)"
         },
-        scope ? { paddingTop: 9, paddingLeft: 9, borderRadius: 26 } : null,
         attached > 0 ? { borderRadius: 26 } : null
       ]}
     >
-      {scope ? <ScopeTag title={scope.title} onClear={scope.onClear} /> : null}
       {attachments ? (
-        <AttachmentTray
-          staged={attachments.staged}
-          onRemove={attachments.remove}
-          ring={color.s1}
-          inset={scope ? 2 : 10}
-        />
+        <AttachmentTray staged={attachments.staged} onRemove={attachments.remove} ring={color.s1} inset={10} />
       ) : null}
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
           gap: clip ? 6 : 12,
-          height: scope ? 50 : 54,
-          paddingLeft: clip ? (scope ? 0 : 7) : scope ? 11 : 20,
+          height: 54,
+          paddingLeft: clip ? 7 : 20,
           paddingRight: 8
         }}
       >
         {attachments && !dictation.listening ? <AttachButton onPress={attachments.attach} /> : null}
         <View style={{ flex: 1, height: "100%" }}>
           {text ? null : (
-            <FieldPlaceholder
-              text={scope ? `Message about ${scope.title}` : (props.placeholder ?? "Message Dream")}
-              color={color.t2}
-              fontSize={16}
-            />
+            <FieldPlaceholder text={props.placeholder ?? "Message Dream"} color={color.t2} fontSize={16} />
           )}
           <TextInput
             ref={field.ref}

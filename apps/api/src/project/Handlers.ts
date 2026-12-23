@@ -21,6 +21,7 @@ import {
   type NoteInput,
   noteProblems,
   NotFound,
+  projectIconProblem,
   projectTitleProblem,
   nowFromNote,
   ProjectLiveRpcs,
@@ -47,7 +48,7 @@ import {
 import { Clock, Cron, DateTime, Effect, Layer, Option, Result } from "effect"
 import { Connections } from "../db/Connections.ts"
 import { Secrets } from "../db/Secrets.ts"
-import { projectNameOf, Projects, titleSourceOf } from "../db/Projects.ts"
+import { iconChoiceOf, iconSourceOf, projectNameOf, Projects, titleSourceOf } from "../db/Projects.ts"
 import { Users } from "../db/Users.ts"
 import { CredentialStore } from "../integrations/CredentialStore.ts"
 import { newEventId, newMessageId, newNotificationId, newWakeId, newWorkstreamId } from "../lib/Ids.ts"
@@ -560,6 +561,24 @@ export const ProjectHandlers = ProjectRpcs.toLayer(
           const next: Project = { ...current, title, titleBy: "person", titledAt: now, updatedAt: now }
           yield* core.saveProject(next)
           yield* Effect.logInfo("they renamed the project", { from: titleSourceOf(current) })
+          return next
+        }),
+      SetIcon: ({ icon }) =>
+        Effect.gen(function* () {
+          const current = yield* core.project
+          if (icon === undefined ? current.icon === undefined : current.icon === icon && current.iconBy === "person")
+            return current
+          const now = yield* DateTime.now
+          const { icon: _i, iconBy: _b, ...rest } = current
+          // Cleared, whoever chose it, the tile is the agent's to set again; until it does, the app draws its default.
+          const next: Project = { ...rest, ...(icon === undefined ? {} : { icon, iconBy: "person" }), updatedAt: now }
+          yield* core.saveProject(next)
+          yield* Effect.logInfo(
+            icon === undefined ? "they cleared the project's icon" : "they chose the project's icon",
+            {
+              from: iconSourceOf(current) ?? "none"
+            }
+          )
           return next
         }),
       SwitchPlan: ({ to }) => plans.request(to),
@@ -1078,7 +1097,9 @@ export const AgentHandlers = SandboxRpcs.toLayer(
         Effect.gen(function* () {
           const card = yield* core.shownStatus
           const current = yield* core.projectOption
-          return Option.isNone(current) ? card : { ...card, name: projectNameOf(current.value) }
+          return Option.isNone(current)
+            ? card
+            : { ...card, name: projectNameOf(current.value), ...iconChoiceOf(current.value) }
         }),
 
       UpdateStatus: (patch) =>
@@ -1090,6 +1111,11 @@ export const AgentHandlers = SandboxRpcs.toLayer(
           if (titleProblem !== undefined) {
             return yield* new InvalidRequest({ message: `--title ${titleProblem}. A few words that name it.` })
           }
+          const icon = patch.icon === undefined || patch.icon === null ? patch.icon : patch.icon.trim()
+          const iconProblem = icon === undefined || icon === null || icon === "" ? undefined : projectIconProblem(icon)
+          if (iconProblem !== undefined) return yield* new InvalidRequest({ message: `--icon ${iconProblem}.` })
+          // An icon they chose stays; the reply's `icon` tells the agent so.
+          const theirIcon = iconSourceOf(current) === "person"
           // A name they gave it stays; the reply's `name` tells the agent so.
           const renames =
             title !== undefined &&
@@ -1114,7 +1140,7 @@ export const AgentHandlers = SandboxRpcs.toLayer(
           status = { ...status, updatedAt: now }
 
           const headline = status.now ?? status.justDid
-          const { kind: _k, icon: _i, headline: _h, ...base } = current
+          const { kind: _k, icon: _i, iconBy: _b, headline: _h, ...base } = current
           const next = {
             ...base,
             ...(renames ? { title, titleBy: "agent" as const, titledAt: now } : {}),
@@ -1127,18 +1153,18 @@ export const AgentHandlers = SandboxRpcs.toLayer(
               : patch.kind === null
                 ? {}
                 : { kind: patch.kind }),
-            ...(patch.icon === undefined
+            ...(icon === undefined || theirIcon
               ? current.icon === undefined
                 ? {}
-                : { icon: current.icon }
-              : patch.icon === null
+                : { icon: current.icon, ...(current.iconBy === undefined ? {} : { iconBy: current.iconBy }) }
+              : icon === null || icon === ""
                 ? {}
-                : { icon: patch.icon }),
+                : { icon, iconBy: "agent" as const }),
             updatedAt: now
           }
           yield* core.saveStatus(status)
           yield* core.saveProject(next)
-          return { ...(yield* core.shown(status)), name: projectNameOf(next) }
+          return { ...(yield* core.shown(status)), name: projectNameOf(next), ...iconChoiceOf(next) }
         }),
 
       StartLiveActivity: ({ content }) => notifier.startLive(content),

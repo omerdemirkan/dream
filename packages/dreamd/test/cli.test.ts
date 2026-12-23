@@ -626,22 +626,13 @@ describe("dream link", () => {
 })
 
 describe("dream status", () => {
-  it("echoes what the card shows: the now line as cut, and what's not shown", () => {
+  it("says what shows under the project's name, and what's not shown", () => {
     const now = DateTime.makeUnsafe("2026-11-04T22:12:00Z")
     const out = status(Fx.liftLogStatus, now)
-    assert.include(out, "It takes two lines on the card above their Chat")
+    assert.include(out, `No note yet: your --now sentence, "${Fx.liftLogStatus.now}", shows under the project's name.`)
+    assert.include(out, `Now: "${Fx.liftLogStatus.now}"`)
     assert.notInclude(out, "ilestone")
     assert.include(out, "Not shown in the app: just did, next.")
-    const short = status({ ...Fx.liftLogStatus, now: "Building the charts" }, now)
-    assert.include(short, `Now: "Building the charts" (fits the card's one line)`)
-    const long = status(
-      {
-        ...Fx.liftLogStatus,
-        now: `${Fx.liftLogStatus.now} Then the rest timer, with its own Live Activity and sounds.`
-      },
-      now
-    )
-    assert.include(long, "Too long: the card above their Chat cuts it to two lines")
   })
 })
 

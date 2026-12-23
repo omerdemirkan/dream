@@ -1,6 +1,6 @@
 /**
- * How a project's use of the subscription reads on screen: the ring in the project header (Deck v3, project usage
- * option A) and the usage sheet it opens. Pure, so it's tested in Node. Shares are estimates.
+ * How a project's use of the subscription reads on screen: the settings sheet the settings button in its header opens
+ * (amber when it needs a look), and a plan's page from Settings. Pure, so it's tested in Node. Shares are estimates.
  */
 import type {
   AccountUsage,
@@ -21,7 +21,7 @@ import { providerName, resetLabel, timeLabel } from "./format.ts"
 import { connectedPlans } from "./plans.ts"
 import { planNotice } from "./planSwitch.ts"
 
-/** From this much of the week used, the ring turns amber and says what's left. */
+/** From this much of the week used, the usage row turns amber and says what's left. */
 export const nearLimitPercent = 85
 
 /** The newer of the glance held and one that just arrived, by when each was observed; a tie goes to the arrival. */
@@ -67,61 +67,13 @@ export interface RingArcs {
 }
 
 /**
- * A window drawn as a ring. This project's arc is at least `minProject` of the circle, so a typical 2–5% isn't an
- * invisible sliver; the labels stay truthful. Everything else follows it, shortened if the two would overrun.
+ * Whether the project's usage needs a look, which turns the settings button in its header amber: near the end of the
+ * plan's week, or a limit they set holds the project.
  */
-export const ringArcs = (window: WindowShare, minProject: number): RingArcs => {
-  const used = clamp(window.usedPercent / 100)
-  const share = clamp(Math.min(window.projectPercent, window.usedPercent) / 100)
-  const project = Math.max(share, minProject)
-  return { project, others: Math.max(0, Math.min(used - share, 1 - project)) }
-}
-
-/**
- * The header's ring: absent when the week isn't known or this project hasn't used any of it (never a fake 0%), unless
- * a limit they set holds it, when it says so.
- */
-export interface UsageBadge {
-  readonly arcs: RingArcs
-  readonly nearLimit: boolean
-  /** "4%" (this project's share), or near the limit "8% left" (the whole week's). */
-  readonly value: string
-  readonly caption: "of week" | "paused"
-  /** What VoiceOver reads. */
-  readonly accessibilityLabel: string
-}
-
-export const usageBadge = (
+export const usageAttention = (
   glance: ProjectUsageGlance | undefined,
-  pausedBy?: UsageLimitReached | undefined
-): UsageBadge | undefined => {
-  const week = glance?.weekly
-  if (pausedBy) {
-    return {
-      arcs: week ? ringArcs(week, 0.08) : { project: 0, others: 0 },
-      nearLimit: true,
-      value: week ? percentLabel(week.projectPercent) : "—",
-      caption: "paused",
-      accessibilityLabel: "Usage: paused at a limit you set"
-    }
-  }
-  if (!week) return undefined
-  const nearLimit = week.usedPercent >= nearLimitPercent
-  const left = leftPercent(week)
-  const share = percentLabel(week.projectPercent)
-  return {
-    arcs: ringArcs(week, 0.08),
-    nearLimit,
-    value: nearLimit ? `${left}% left` : share,
-    caption: "of week",
-    accessibilityLabel: nearLimit
-      ? `Usage: ${left}% of this week left; this project used about ${share}`
-      : `Usage: this project used about ${share} of this week`
-  }
-}
-
-/** What's left of a window, in whole percent, from the rounded used figure so the parts add up to 100. */
-const leftPercent = (window: WindowShare) => 100 - Math.round(window.usedPercent)
+  pausedBy: UsageLimitReached | undefined
+): boolean => pausedBy !== undefined || (glance?.weekly?.usedPercent ?? 0) >= nearLimitPercent
 
 // ---------------------------------------------------------------------------
 // Pieces the project sheet and Settings' plan page share
@@ -245,27 +197,15 @@ const limitCallout = (
 })
 
 // ---------------------------------------------------------------------------
-// The sheet (usage sheet direction A, "Index": mocks/screens/usage-sheet-directions)
+// A project's settings sheet
 // ---------------------------------------------------------------------------
 
-/**
- * The top of the usage sheet: the week as a ring with this project's share in it, one line beside it on where the
- * project stands, and the rows that open the sheet's pages, each with its answer on the right. When something needs
- * them, the line and the row it concerns say so in amber.
- */
-export interface UsageIndex {
-  /** The week as a ring, absent when the week isn't known. */
-  readonly ring?: {
-    readonly arcs: RingArcs
-    /** This project's share: "4%". */
-    readonly label: string
-    /** Amber: near the end of the week, the week ran out, or a limit they set holds the project. */
-    readonly need: boolean
-  }
-  /** "62% of your week is left.", "Paused at its 4% limit." */
-  readonly lead: { readonly text: string; readonly need: boolean }
-  /** Under the lead: when it resets, or what happens next. */
-  readonly detail?: string
+/** A project's settings sheet, opened from the settings button in its header: what it used, and its settings' rows. */
+export interface ProjectSettingsView {
+  /** "This project has used 4% of your ChatGPT week and 12% of this five-hour session." */
+  readonly used: string
+  /** In amber, when something holds the project or its plan runs low: what, and the way out. */
+  readonly alert?: string
   /** The Limits row's answer: "None", "Up to 25%", or "Paused at 4%" in amber. */
   readonly limits: { readonly value: string; readonly need: boolean }
   /** The Plan row, with more than one plan connected or a move to speak of. */
@@ -335,24 +275,24 @@ const limitsValue = (limits: UsageLimits, reached: UsageLimitReached | undefined
   return { value: "None", need: false }
 }
 
+/** A window this project worked in, known as of Dream's last reading (not one that reset since). */
+const readWindow = (window: WindowShare | undefined) => (window?.resetSinceReading === undefined ? window : undefined)
+
 /**
- * The sheet's index. `connections` are their plans (`ListModelConnections`): the project's says when the plan itself
- * paused it (its five hours or its week ran out), and the other's whether a move would help.
+ * The project's settings sheet. `connections` are their plans (`ListModelConnections`): the project's says when the
+ * plan itself paused it (its five hours or its week ran out), and the other's whether a move would help.
  */
-export const usageIndex = (
+export const projectSettings = (
   usage: ProjectUsage,
   project: Pick<Project, "harness" | "planSwitch">,
   connections: ReadonlyArray<ModelConnection>,
   now: DateTime.Utc,
   timeZone?: string
-): UsageIndex => {
+): ProjectSettingsView => {
   const name = providerName(usage.provider)
   // `weekWindow` is there whether or not this project worked this week; APIs from before it send `weekly` alone.
-  const known = usage.weekWindow ?? usage.weekly
-  // A week that reset after Dream's last reading is unknown, not empty.
-  const resetSince = known?.resetSinceReading
-  const week = resetSince === undefined ? known : undefined
-  const age = week === undefined ? undefined : readingAge(usage.provider, usage.observedAt, now, timeZone)
+  const week = readWindow(usage.weekWindow ?? usage.weekly)
+  const session = readWindow(usage.fiveHourWindow)
   const reached = usage.limitReached
   const paused = pauseOf(
     connections.find((c) => c.provider === usage.provider && c.status === "connected"),
@@ -360,69 +300,39 @@ export const usageIndex = (
   )
   const nearLimit = week !== undefined && week.usedPercent >= nearLimitPercent
   const resets = week?.resetsAt ? resetLabel(week.resetsAt, now, timeZone) : undefined
-  const left = week === undefined ? undefined : leftOf(week.usedPercent)
-  const orWhenResets = resets ? `, or when your week resets ${resets}` : ""
 
-  const ring =
-    week === undefined
-      ? {}
-      : {
-          ring: {
-            arcs: ringArcs(week, 0.03),
-            label: percentLabel(week.projectPercent),
-            need: nearLimit || reached !== undefined || paused?.window === "weekly"
-          }
-        }
-  const [lead, detail]: readonly [UsageIndex["lead"], string | undefined] = reached
-    ? [
-        {
-          text:
-            reached.limit === "project"
-              ? `Paused at its ${reached.percent}% limit.`
-              : `Paused to keep ${reached.percent}% of your week free.`,
-          need: true
-        },
-        `It picks up when you ${reached.limit === "project" ? "raise" : "lower"} or clear the limit${orWhenResets}.`
-      ]
-    : paused
-      ? [
-          { text: `Paused until ${resetLabel(paused.until, now, timeZone)}.`, need: true },
-          paused.window === "fiveHour"
-            ? `Your five hours ran out.${left === undefined ? "" : ` ${left}% of your week is left.`}`
-            : "Your week ran out. It picks up on its own then."
-        ]
+  const used =
+    usage.billing === "apiKey"
+      ? "It runs on an API key, so there’s no weekly limit to share."
       : week === undefined
-        ? [
-            {
-              text:
-                usage.billing === "apiKey"
-                  ? "It runs on an API key, so there’s no weekly limit to share."
-                  : resetSince !== undefined
-                    ? `Your ${name} week reset ${resetLabel(resetSince, now, timeZone)}, after Dream last read it.`
-                    : `Dream doesn’t know yet how much of your ${name} week is used.`,
-              need: false
-            },
-            resetSince !== undefined ? `Dream shows what’s left once a project runs on ${name} again.` : undefined
-          ]
-        : nearLimit
-          ? [
-              { text: `${left}% of your week is left.`, need: true },
-              resets
-                ? `If it runs out, its work pauses until ${resets}, then picks up on its own.`
-                : "If it runs out, its work pauses until the week resets, then picks up on its own."
-            ]
-          : [{ text: `${left}% of your week is left.`, need: false }, resets ? `It resets ${resets}.` : undefined]
+        ? `Dream doesn’t know yet how much of your ${name} week this project has used.`
+        : `This project has used ${percentLabel(week.projectPercent)} of your ${name} week${
+            session === undefined ? "" : ` and ${percentLabel(session.projectPercent)} of this five-hour session`
+          }.`
+  const alert = reached
+    ? `${
+        reached.limit === "project"
+          ? `Paused at its ${reached.percent}% limit.`
+          : `Paused to keep ${reached.percent}% of your week free.`
+      } It picks up when you ${reached.limit === "project" ? "raise" : "lower"} or clear the limit${
+        resets ? `, or when your week resets ${resets}` : ""
+      }.`
+    : paused
+      ? `Paused until ${resetLabel(paused.until, now, timeZone)}: ${
+          paused.window === "fiveHour" ? "your five hours ran out" : `your ${name} week ran out`
+        }. It picks up on its own then.`
+      : nearLimit
+        ? `Your ${name} week is nearly used up. If it runs out, this project pauses until ${resets ?? "it resets"}, then picks up on its own.`
+        : undefined
 
-  const told = age === undefined ? detail : detail === undefined ? age : `${detail} ${age}`
   // A move would help when the plan runs low or its week ran out, and the other has room.
   const trouble = nearLimit || paused?.window === "weekly"
   const other =
     trouble && project.planSwitch?.state !== "waiting" ? roomyOtherPlan(connections, usage.provider, now) : undefined
   const plan = planRow(project, connections, now, other)
   return {
-    ...ring,
-    lead,
-    ...(told === undefined ? {} : { detail: told }),
+    used,
+    ...(alert === undefined ? {} : { alert }),
     limits: limitsValue(usage.limits ?? {}, reached),
     ...(plan === undefined ? {} : { plan })
   }

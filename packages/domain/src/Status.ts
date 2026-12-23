@@ -1,9 +1,8 @@
 /**
  * The Status card: what the agent keeps current with `dream status` and `dream note`.
  *
- * Since December 2026 the agent writes a note (`note`, Note.ts): apps that know it show the note above Chat in place
- * of the card below, and the card's other fields stay for Home (`now`) and older builds. Until the agent writes one,
- * those apps pin `now` alone in the note's place, and nothing when there's no `now`.
+ * Since December 2026 the agent writes a note (`note`, Note.ts): its line is the one under the project's name, in the
+ * project and on Home (as `now`). Until the agent writes one, apps show `now` there.
  *
  * Older builds show the card pinned above Chat: `now`, and opened, the media with their captions. `justDid` and
  * `next` are no longer shown or asked for (November 2026), nor are milestones (December 2026); they stay in the
@@ -14,7 +13,7 @@ import { MessageId } from "./Ids.ts"
 import { fitLine, linkUrlProblem, wrapLines } from "./Links.ts"
 import { MediaRef } from "./Media.ts"
 import { type NoteBlockInput, type NoteInput, NoteLimits, NotePresence, StatusNote } from "./Note.ts"
-import { ProjectName, ProjectPhase } from "./Project.ts"
+import { ProjectIconChoice, ProjectName, ProjectPhase } from "./Project.ts"
 import { UsageLimitReached } from "./Usage.ts"
 import { Workstream } from "./Workstream.ts"
 
@@ -47,7 +46,7 @@ export const StatusCard = Schema.Struct({
   phase: ProjectPhase,
   /** When the current phase began ("Building · day 3"). */
   phaseSince: Schema.DateTimeUtc,
-  /** One sentence: meant for one line on the card above Chat, which shows up to two (see `nowOnCard`); large when opened. */
+  /** One sentence: the line under the project's name until the agent writes a note, whose line then fills it. */
   now: Schema.optionalKey(Schema.String),
   /** No longer shown (see above). */
   justDid: Schema.optionalKey(Schema.String),
@@ -71,9 +70,9 @@ export const StatusCard = Schema.Struct({
    */
   pausedBy: Schema.optionalKey(UsageLimitReached),
   /**
-   * The agent's note (Note.ts), pinned above Chat in place of the card in apps that know it. Absent: the agent hasn't
-   * written one, and those apps pin `now` in its place (older ones show the card). A note with no `line` pins nothing. Added December 2026; older
-   * apps ignore it and keep showing `now`, which Dream fills from the note's line.
+   * The agent's note (Note.ts): its line is the one under the project's name. Absent: the agent hasn't written one,
+   * and apps show `now` there. A note with no `line` pins nothing. Added December 2026; older apps ignore it and keep
+   * showing `now`, which Dream fills from the note's line.
    */
   note: Schema.optionalKey(StatusNote),
   updatedAt: Schema.DateTimeUtc
@@ -86,30 +85,21 @@ export type StatusCard = typeof StatusCard.Type
  */
 export const AgentStatusCard = Schema.Struct({
   ...StatusCard.fields,
-  name: Schema.optionalKey(ProjectName)
+  name: Schema.optionalKey(ProjectName),
+  /** The project's icon and who chose it, when it has one. Added December 2026; absent from older APIs too. */
+  icon: Schema.optionalKey(ProjectIconChoice)
 })
 export type AgentStatusCard = typeof AgentStatusCard.Type
-
-/**
- * How `now` lays out on the card above Chat on a 6.3" iPhone: 17 pt type, about 300 pt wide beside the card's
- * chevron (315 here: the estimate runs a little wide; checked in the Simulator). It's meant for one line; the card
- * shows up to two, and past two it shows `shown`, cut with "…".
- */
-export const nowOnCard = (now: string): { readonly lines: number; readonly shown: string; readonly whole: boolean } => {
-  const text = now.replace(/\s+/g, " ").trim()
-  const lines = wrapLines(text, 315, 17)
-  if (lines.length <= 2) return { lines: lines.length, shown: text, whole: true }
-  return { lines: lines.length, shown: `${lines[0]} ${fitLine(lines.slice(1).join(" "), 315, 17).shown}`, whole: false }
-}
 
 // ---------------------------------------------------------------------------
 // The agent's note (Note.ts)
 // ---------------------------------------------------------------------------
 
 /**
- * How a note's line lays out above Chat on a 6.3" iPhone (mocks/screens/status-directions/a-note.html): in the app,
- * 16 pt type about 303 pt wide beside the chevron, two lines at most; a quiet note's line is 14 pt, about 326 pt
- * wide, on one. The widths here run over, as `nowOnCard`'s do, because the estimate runs a little wide. Checked in
+ * The most Dream takes for a note's line: how it laid out when apps showed it above Chat on a 6.3" iPhone
+ * (mocks/screens/status-directions/a-note.html), 16 pt type about 303 pt wide, two lines at most; a quiet line 14
+ * pt, about 326 pt wide, on one. Apps now show it on one line under the project's name and cut the rest, so a short
+ * line reads best; the limit stays so a script that passed it still does. The widths here run over, because the estimate runs a little wide. Checked in
  * the Simulator (iPhone, iOS 26, December 2026): every fixture line breaks where this says it does.
  */
 export const noteLineOnCard = (
@@ -125,7 +115,7 @@ export const noteLineOnCard = (
   return { lines: lines.length, shown: [...kept, last].join(" "), whole: false }
 }
 
-/** Whether the card has the agent's note, and if not, the `now` sentence apps pin in its place (if any). */
+/** Whether the card has the agent's note, and if not, the `now` sentence apps show in its place (if any). */
 export const notePresenceOf = (card: Pick<StatusCard, "note" | "now">): NotePresence => {
   if (card.note !== undefined) return NotePresence.cases.Written.make({})
   const now = card.now?.replace(/\s+/g, " ").trim()
@@ -157,7 +147,7 @@ export const noteProblems = (note: NoteInput): ReadonlyArray<string> => {
   }
   if (note.line === undefined) {
     if (blocks.length > 0 || note.quiet !== undefined)
-      problems.push("A note with blocks needs a line: it's what shows above Chat until they open it.")
+      problems.push("A note needs a line: it's what shows under the project's name.")
   } else {
     long("The line", note.line, NoteLimits.lineChars)
     if (note.line.trim() !== "" && note.line.length <= NoteLimits.lineChars) {
@@ -165,8 +155,8 @@ export const noteProblems = (note: NoteInput): ReadonlyArray<string> => {
       if (!fit.whole)
         problems.push(
           note.quiet === true
-            ? `A quiet line gets one line above Chat, and this takes ${fit.lines}; it would read "${fit.shown}". Say less, or put the rest in a block.`
-            : `The line takes ${fit.lines} lines above Chat, which shows two; it would read "${fit.shown}". Say less, or put the rest in a block.`
+            ? `A quiet line gets one line, and this takes ${fit.lines}; it would read "${fit.shown}". Say less: the project's name shows one short line under it.`
+            : `The line takes ${fit.lines} lines where two at most fit; it would read "${fit.shown}". Say less: the project's name shows one short line under it.`
         )
     }
   }

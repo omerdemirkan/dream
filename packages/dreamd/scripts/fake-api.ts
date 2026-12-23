@@ -16,7 +16,9 @@
  *
  * The project starts with Dream's placeholder name (`FAKE_TITLE`, default "Something to show up in Apple podcasts"),
  * which `dream status --title` replaces, as the ProjectDO does, unless the person renamed it: `POST /fake/rename?title=…`
- * stands in for their `RenameProject`. `dream status` shows the name and who gave it.
+ * stands in for their `RenameProject`. `dream status` shows the name and who gave it. Likewise the agent's
+ * `--icon` sets the project's icon unless the person chose one: `POST /fake/icon?icon=…` stands in for their
+ * `SetProjectIcon` (no `icon` clears theirs).
  */
 import { randomUUID } from "node:crypto"
 import { createServer } from "node:http"
@@ -47,6 +49,8 @@ import {
   type QuestionMessage,
   NotFound,
   type ProjectId,
+  type ProjectIconChoice,
+  projectIconProblem,
   type ProjectName,
   projectTitleProblem,
   type Relay,
@@ -92,6 +96,9 @@ let projectName: ProjectName = {
   title: process.env.FAKE_TITLE ?? "Something to show up in Apple podcasts",
   by: "dream"
 }
+// The project's icon and who chose it, as the ProjectDO keeps it.
+let projectIcon: ProjectIconChoice | undefined
+const iconOf = () => (projectIcon === undefined ? {} : { icon: projectIcon })
 const serverErrors: Array<string> = []
 
 /** Tell dreamd, as the ProjectDO would, once three requests failed with server errors outside a turn. */
@@ -439,16 +446,20 @@ const Handlers = SandboxRpcs.toLayer(
       GetStatus: () =>
         log("GetStatus", {}).pipe(
           Effect.andThen(Ref.get(status)),
-          Effect.map((card) => ({ ...card, name: projectName }))
+          Effect.map((card) => ({ ...card, name: projectName, ...iconOf() }))
         ),
       UpdateStatus: (payload) =>
         log("UpdateStatus", encode(SandboxRpcs.requests.get("UpdateStatus")!.payloadSchema, payload)).pipe(
           Effect.andThen(() => {
             const title = payload.title?.trim()
             const problem = title === undefined ? undefined : projectTitleProblem(title)
-            return problem === undefined
-              ? Effect.void
-              : Effect.fail(new InvalidRequest({ message: `--title ${problem}. A few words that name it.` }))
+            const icon = payload.icon?.trim()
+            const iconProblem = icon === undefined || icon === "" ? undefined : projectIconProblem(icon)
+            return problem !== undefined
+              ? Effect.fail(new InvalidRequest({ message: `--title ${problem}. A few words that name it.` }))
+              : iconProblem !== undefined
+                ? Effect.fail(new InvalidRequest({ message: `--icon ${iconProblem}.` }))
+                : Effect.void
           }),
           Effect.andThen(DateTime.now),
           // Their name stays; the agent's replaces Dream's placeholder or its own.
@@ -457,6 +468,10 @@ const Handlers = SandboxRpcs.toLayer(
               const title = payload.title?.trim()
               if (title !== undefined && projectName.by !== "person" && title !== projectName.title)
                 projectName = { title, by: "agent", at: now }
+              // Their icon stays too.
+              const icon = payload.icon === null ? "" : payload.icon?.trim()
+              if (icon !== undefined && projectIcon?.by !== "person")
+                projectIcon = icon === "" ? undefined : { icon, by: "agent" }
             })
           ),
           // The note as the ProjectDO keeps it, roughly: its limits are checked, its media taken as uploaded, and
@@ -516,7 +531,7 @@ const Handlers = SandboxRpcs.toLayer(
               }
             })
           ),
-          Effect.map((card) => ({ ...card, name: projectName }))
+          Effect.map((card) => ({ ...card, name: projectName, ...iconOf() }))
         ),
       StartLiveActivity: (payload) => log("StartLiveActivity", payload),
       UpdateLiveActivity: (payload) => log("UpdateLiveActivity", payload),
@@ -720,6 +735,25 @@ const Rename = HttpRouter.add(
   })
 )
 
+/** The person chooses the project's icon, as `AppRpcs.SetProjectIcon` would: `POST /fake/icon?icon=…`. */
+const ChooseIcon = HttpRouter.add(
+  "POST",
+  "/fake/icon",
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest
+    const icon = (new URL(request.url, "http://fake").searchParams.get("icon") ?? "").trim()
+    if (icon === "") {
+      if (projectIcon?.by === "person") projectIcon = undefined
+      return HttpServerResponse.text("Cleared their icon")
+    }
+    const problem = projectIconProblem(icon)
+    if (problem !== undefined) return HttpServerResponse.text(`The icon ${problem}.`, { status: 400 })
+    projectIcon = { icon, by: "person" }
+    yield* log("SetProjectIcon", { icon })
+    return HttpServerResponse.text(`Icon ${icon}`)
+  })
+)
+
 HttpRouter.serve(
   Layer.mergeAll(
     RpcServer.layerHttp({ group: SandboxRpcs, path: Routes.sandbox, protocol: "http" }).pipe(
@@ -727,6 +761,7 @@ HttpRouter.serve(
     ),
     Uploads,
     Rename,
+    ChooseIcon,
     Gateway
   ),
   { disableLogger: true }

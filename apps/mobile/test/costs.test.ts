@@ -88,7 +88,6 @@ describe("projectCostsPage", () => {
         7.42
       )
     )
-    assert.strictEqual(page?.title, "November so far")
     assert.strictEqual(page?.total, "$7.72")
     assert.strictEqual(page?.lastMonth, "$7.42 in October")
     assert.strictEqual(page?.about, "What Dream paid to run this project in November.")

@@ -47,6 +47,7 @@ import {
   ProjectEvent,
   type ProjectId,
   type ProjectShare,
+  projectIconProblem,
   projectTitleProblem,
   type ProjectSummary,
   type PushData,
@@ -176,16 +177,12 @@ export const Scenario = [
   "notify-app",
   "attachments-sent",
   "threads",
-  // The agent's note (mocks/screens/status-directions/a-note.html), one per state of the mock.
+  // The agent's note, the line under the project's name, in a few of a project's moments.
   "note-interview",
   "note-exploring",
   "note-building",
-  "note-building-needs",
   "note-paused",
-  "note-live-quiet",
-  "note-live-fixed",
-  "note-shipped-tweak",
-  "note-workstreams"
+  "note-live-quiet"
 ] as const
 export type Scenario = (typeof Scenario)[number]
 
@@ -919,6 +916,20 @@ export class FakeBackend extends Context.Service<
               const problem = projectTitleProblem(name)
               if (problem !== undefined) return yield* new InvalidRequest({ message: `The name ${problem}.` })
               yield* setProject(record, { title: name, titleBy: "person", titledAt: yield* DateTime.now })
+              return record.project
+            })
+          ),
+        SetProjectIcon: ({ projectId, icon }) =>
+          stallable(
+            Effect.gen(function* () {
+              const record = yield* find(projectId)
+              const chosen = icon?.trim()
+              const problem = chosen === undefined || chosen === "" ? undefined : projectIconProblem(chosen)
+              if (problem !== undefined) return yield* new InvalidRequest({ message: `The icon ${problem}.` })
+              const { icon: _icon, iconBy: _by, ...rest } = record.project
+              record.project =
+                chosen === undefined || chosen === "" ? rest : { ...rest, icon: chosen, iconBy: "person" }
+              yield* setProject(record, {})
               return record.project
             })
           ),
@@ -1975,13 +1986,12 @@ export class FakeBackend extends Context.Service<
           case "workstreams":
           case "workstreams-waiting":
           case "workstreams-many":
-          case "workstreams-one":
-          case "note-workstreams": {
+          case "workstreams-one": {
             // Lift Log running several things at once (mocks/screens/workstreams, option A).
             const lift = Array.from(records.values()).find((r) => r.project.slug === "lift-log")
             if (!lift) return
             const stage =
-              name === "workstreams-waiting" || name === "note-workstreams"
+              name === "workstreams-waiting"
                 ? "waiting"
                 : name === "workstreams-many"
                   ? "many"
@@ -2002,18 +2012,14 @@ export class FakeBackend extends Context.Service<
               ...added
             ]
             lift.status = { ...lift.status, workstreams, updatedAt: now }
-            if (name === "note-workstreams") Object.assign(lift, withNote(lift, noteScene("workstreams", now), now))
             return yield* emit(lift, snapshotOf(lift))
           }
           case "note-interview":
           case "note-exploring":
           case "note-building":
-          case "note-building-needs":
           case "note-paused":
-          case "note-live-quiet":
-          case "note-live-fixed":
-          case "note-shipped-tweak": {
-            // The agent's note in one of the mock's states, on its sample project, as Dream would send it.
+          case "note-live-quiet": {
+            // The agent's note in one of its states, on its sample project, as Dream would send it.
             const scene = noteScene(name, now)
             const record = records.get(scene.projectId)
             if (!record) return

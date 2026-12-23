@@ -210,6 +210,7 @@ export class SandboxRpcs extends RpcGroup.make(
    * dreamds and ignored: Dream no longer keeps them (December 2026).
    * Title, kind and icon describe the project on Home. `title` is checked as `ProjectTitle` (`InvalidRequest`), and
    * doesn't replace a name the person gave the project (`RenameProject`): the reply's `name` says what it's called.
+   * `icon` is checked as `ProjectIcon`, and doesn't replace an icon they chose (`SetProjectIcon`; the reply's `icon`).
    *
    * `note` backs `dream note`: the whole note at once (Note.ts), checked against `NoteLimits`; `null` removes it, and
    * a note with no line pins nothing. Unless `now` is given too, `now` becomes the note's line (or goes, when it pins

@@ -1,10 +1,8 @@
 /**
- * Project usage, Deck v3 option A: a small ring of the subscription's week on the right of the project header
- * (this project's share, everything else, what's left), which opens the usage sheet (`UsageSheet.tsx`). What they
- * say comes from `data/usage.ts`; sizes and colours follow mocks/screens/project-usage (`.hr-u.ring`). Its pieces
- * (UsageRing, LimitField, WindowBar, ShareRow, LimitCallout, Footnote, SectionHeading) also draw the sheet and a
- * plan's page from Settings (`app/plan/[provider].tsx`), each taking the colour of what's in focus: white, or amber
- * near the limit.
+ * The pieces of usage (UsageRing, LimitField, WindowBar, ShareRow, LimitCallout, Footnote, SectionHeading) that draw
+ * a project's settings sheet (`ProjectSettings.tsx`, opened from the settings button in its header) and a plan's page from
+ * Settings (`app/plan/[provider].tsx`), each taking the colour of what's in focus: white, or amber near the limit.
+ * What they say comes from `data/usage.ts`; sizes and colours follow mocks/screens/project-usage.
  */
 import type { ProjectId, UsageLimitReached } from "@dream/domain"
 import { useAtomValue } from "@effect/atom-react"
@@ -12,14 +10,14 @@ import { useEffect, useRef, useState } from "react"
 import { Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { SymbolView, type SymbolViewProps } from "expo-symbols"
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
+import { StyleSheet, Text, TextInput, View } from "react-native"
 import Svg, { Circle, G } from "react-native-svg"
 import {
   type LimitRow,
   parseLimit,
   type RingArcs,
   type ShareRowView,
-  usageBadge,
+  usageAttention,
   type WindowBarView
 } from "../data/usage.ts"
 import { usageGlanceAtom } from "../state/atoms.ts"
@@ -66,54 +64,9 @@ export function UsageRing(props: {
   )
 }
 
-/**
- * The header's right side: the ring and "4%" over "of week", or nothing while no usage is known; "paused" in amber
- * while a limit they set holds the project.
- */
-export function UsageBadge(props: {
-  readonly projectId: ProjectId
-  readonly pausedBy?: UsageLimitReached | undefined
-  readonly onPress: () => void
-}) {
-  const glance = Option.getOrUndefined(AsyncResult.value(useAtomValue(usageGlanceAtom(props.projectId))))
-  const badge = usageBadge(glance, props.pausedBy)
-  if (!badge) return null
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={badge.accessibilityLabel}
-      accessibilityHint="Opens usage"
-      onPress={props.onPress}
-      hitSlop={8}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 7,
-        paddingVertical: 6,
-        paddingLeft: 6,
-        marginRight: -2,
-        opacity: pressed ? 0.6 : 1
-      })}
-    >
-      <UsageRing size={26} stroke={4} arcs={badge.arcs} focusColor={badge.nearLimit ? color.need : color.t1} />
-      <View style={{ alignItems: "flex-end" }}>
-        <Text
-          style={{
-            fontSize: 15,
-            lineHeight: 17,
-            fontWeight: "600",
-            letterSpacing: tracking(-0.02, 15),
-            fontVariant: ["tabular-nums"],
-            color: badge.nearLimit ? color.need : color.t1
-          }}
-        >
-          {badge.value}
-        </Text>
-        <Text style={{ fontSize: 12, lineHeight: 14, color: color.t3 }}>{badge.caption}</Text>
-      </View>
-    </Pressable>
-  )
-}
+/** Whether the project's usage needs a look (`usageAttention`), from its glance on the live stream. */
+export const useUsageAttention = (projectId: ProjectId, pausedBy: UsageLimitReached | undefined): boolean =>
+  usageAttention(Option.getOrUndefined(AsyncResult.value(useAtomValue(usageGlanceAtom(projectId)))), pausedBy)
 
 /**
  * One limit as a sentence with a field in it: "This project may use up to [25]% of the week". Empty means no limit;

@@ -25,9 +25,8 @@ import {
   percentLabel,
   planCard,
   profileHint,
-  ringArcs,
-  usageBadge,
-  usageIndex,
+  usageAttention,
+  projectSettings,
   withLimit
 } from "../src/data/usage.ts"
 
@@ -41,48 +40,24 @@ const glance = (weekly: ProjectUsageGlance["weekly"], iso = "2026-11-04T22:10:00
   observedAt: DateTime.makeUnsafe(iso)
 })
 
-describe("usageBadge", () => {
-  it("shows nothing without the week: no usage known, or none of it this project's", () => {
-    assert.isUndefined(usageBadge(undefined))
-    assert.isUndefined(usageBadge(glance(undefined)))
+describe("usageAttention", () => {
+  it("is calm without the week, and with room left in it", () => {
+    assert.isFalse(usageAttention(undefined, undefined))
+    assert.isFalse(usageAttention(glance(undefined), undefined))
+    assert.isFalse(usageAttention(glance({ usedPercent: 84, projectPercent: 31 }), undefined))
   })
 
-  it("shows this project's share, with an arc long enough to see", () => {
-    const badge = usageBadge(glance({ usedPercent: 38, projectPercent: 4 }))
-    assert.strictEqual(badge?.value, "4%")
-    assert.strictEqual(badge?.caption, "of week")
-    assert.isFalse(badge?.nearLimit)
-    assert.strictEqual(badge?.arcs.project, 0.08)
-    assert.closeTo(badge?.arcs.others ?? 0, 0.34, 1e-9)
-  })
-
-  it("says it's paused, in amber, while a limit they set holds the project", () => {
-    const paused = usageBadge(glance({ usedPercent: 40, projectPercent: 25 }), { limit: "project", percent: 25 })
-    assert.deepStrictEqual([paused?.value, paused?.caption, paused?.nearLimit], ["25%", "paused", true])
-    assert.strictEqual(usageBadge(undefined, { limit: "planLeft", percent: 10 })?.value, "—")
-  })
-
-  it("near the limit, says what's left of the week", () => {
-    const badge = usageBadge(glance({ usedPercent: 92, projectPercent: 31 }))
-    assert.isTrue(badge?.nearLimit)
-    assert.strictEqual(badge?.value, "8% left")
-    assert.closeTo(badge?.arcs.project ?? 0, 0.31, 1e-9)
-    assert.closeTo(badge?.arcs.others ?? 0, 0.61, 1e-9)
-    assert.isFalse(usageBadge(glance({ usedPercent: 84, projectPercent: 31 }))?.nearLimit)
-  })
-
-  it("a share too small to round reads <1%, never 0%", () => {
-    assert.strictEqual(usageBadge(glance({ usedPercent: 12, projectPercent: 0.2 }))?.value, "<1%")
-    assert.strictEqual(percentLabel(0), "<1%")
-    assert.strictEqual(percentLabel(3.6), "4%")
+  it("needs a look near the end of the week, or while a limit they set holds the project", () => {
+    assert.isTrue(usageAttention(glance({ usedPercent: 92, projectPercent: 31 }), undefined))
+    assert.isTrue(usageAttention(glance({ usedPercent: 40, projectPercent: 25 }), { limit: "project", percent: 25 }))
+    assert.isTrue(usageAttention(undefined, { limit: "planLeft", percent: 10 }))
   })
 })
 
-describe("ringArcs", () => {
-  it("never overruns the circle when the minimum arc meets a full week", () => {
-    const arcs = ringArcs({ usedPercent: 100, projectPercent: 1 }, 0.08)
-    assert.strictEqual(arcs.project, 0.08)
-    assert.closeTo(arcs.others, 0.92, 1e-9)
+describe("percentLabel", () => {
+  it("a share too small to round reads <1%, never 0%", () => {
+    assert.strictEqual(percentLabel(0), "<1%")
+    assert.strictEqual(percentLabel(3.6), "4%")
   })
 })
 
@@ -99,7 +74,7 @@ describe("latestGlance", () => {
   })
 })
 
-describe("usageIndex", () => {
+describe("projectSettings", () => {
   const resets = DateTime.makeUnsafe("2026-11-09T16:00:00Z")
   const chatgpt = (usage?: ModelConnection["usage"]): ModelConnection => ({
     id: "mcn_chatgpt" as ModelConnectionId,
@@ -119,75 +94,73 @@ describe("usageIndex", () => {
     }
   })
   const codex = { harness: "codex" } as const
-  const index = (
+  const settings = (
     usage: ProjectUsage,
     connections: ReadonlyArray<ModelConnection> = [chatgpt()],
-    project: Parameters<typeof usageIndex>[1] = codex
-  ) => usageIndex(usage, project, connections, now, la)
+    project: Parameters<typeof projectSettings>[1] = codex
+  ) => projectSettings(usage, project, connections, now, la)
   const week = (usedPercent: number, projectPercent: number) => ({ usedPercent, projectPercent, resetsAt: resets })
 
-  it("shows the week as a ring with this project's share, what's left and when it resets, and no limits", () => {
-    const view = index(Fx.liftLogUsage)
-    assert.strictEqual(view.ring?.label, "4%")
-    assert.isFalse(view.ring?.need)
-    assert.deepStrictEqual(view.lead, { text: "62% of your week is left.", need: false })
-    assert.strictEqual(view.detail, "It resets Mon 12:00 AM.")
+  it("says what this project used of the week and the session, and nothing plan-wide", () => {
+    const view = settings(Fx.liftLogUsage)
+    assert.match(view.used, /^This project has used 4% of your ChatGPT week( and \S+ of this five-hour session)?\.$/)
+    assert.isUndefined(view.alert)
     assert.deepStrictEqual(view.limits, { value: "None", need: false })
     // One plan, nothing to move: no Plan row.
     assert.isUndefined(view.plan)
+    const both = settings({ ...Fx.liftLogUsage, fiveHourWindow: week(40, 12) })
+    assert.strictEqual(both.used, "This project has used 4% of your ChatGPT week and 12% of this five-hour session.")
   })
 
-  it("says how old the reading is, and that a week which reset since it is unknown", () => {
-    const old: ProjectUsage = { ...Fx.liftLogUsage, observedAt: DateTime.subtract(now, { hours: 3 }) }
-    assert.strictEqual(
-      index(old).detail,
-      "It resets Mon 12:00 AM. ChatGPT’s figure from 11:10 AM, when a project last ran. Use since then isn’t in it yet."
-    )
-    const reset: ProjectUsage = {
-      ...old,
+  it("says Dream doesn't know when the week isn't known, or reset since it was read", () => {
+    const { weekly: _, fiveHourWindow: __, ...rest } = Fx.liftLogUsage
+    const unknown = "Dream doesn’t know yet how much of your ChatGPT week this project has used."
+    assert.strictEqual(settings(rest).used, unknown)
+    const reset = {
+      ...rest,
       weekWindow: { usedPercent: 0, projectPercent: 0, resetSinceReading: DateTime.subtract(now, { hours: 1 }) }
     }
-    const { weekly: _, ...view } = reset
-    const after = index(view)
-    assert.isUndefined(after.ring)
-    assert.deepStrictEqual(after.lead, {
-      text: "Your ChatGPT week reset 1:10 PM, after Dream last read it.",
-      need: false
-    })
-    assert.strictEqual(after.detail, "Dream shows what’s left once a project runs on ChatGPT again.")
+    assert.strictEqual(settings(reset).used, unknown)
+    assert.strictEqual(
+      settings({ ...rest, billing: "apiKey" }).used,
+      "It runs on an API key, so there’s no weekly limit to share."
+    )
   })
 
   it("answers the Limits row with what's set", () => {
     const limits = (l: ProjectUsage["limits"]) =>
-      index({ ...Fx.liftLogUsage, ...(l ? { limits: l } : {}) }).limits.value
+      settings({ ...Fx.liftLogUsage, ...(l ? { limits: l } : {}) }).limits.value
     assert.strictEqual(limits({ projectWeekPercent: 25 }), "Up to 25%")
     assert.strictEqual(limits({ planLeftPercent: 10 }), "Stops at 10% left")
     assert.strictEqual(limits({ projectWeekPercent: 25, planLeftPercent: 10 }), "Two set")
   })
 
   it("has a Plan row with both plans connected, naming the one it runs on", () => {
-    const view = index(Fx.liftLogUsage, [chatgpt(), claude(38)])
-    assert.deepStrictEqual(view.plan, { value: "ChatGPT", need: false, busy: false })
+    assert.deepStrictEqual(settings(Fx.liftLogUsage, [chatgpt(), claude(38)]).plan, {
+      value: "ChatGPT",
+      need: false,
+      busy: false
+    })
   })
 
-  it("near the end of the week, the line turns amber, and the Plan row says the other plan has room", () => {
-    const near: ProjectUsage = { ...Fx.liftLogUsage, weekly: week(92, 31) }
-    const view = index(near, [chatgpt(), claude(38)])
-    assert.deepStrictEqual(view.lead, { text: "8% of your week is left.", need: true })
-    assert.strictEqual(view.detail, "If it runs out, its work pauses until Mon 8:00 AM, then picks up on its own.")
-    assert.isTrue(view.ring?.need)
+  it("near the end of the week, says so in amber, and the Plan row says the other plan has room", () => {
+    const view = settings({ ...Fx.liftLogUsage, weekly: week(92, 31) }, [chatgpt(), claude(38)])
+    assert.strictEqual(
+      view.alert,
+      "Your ChatGPT week is nearly used up. If it runs out, this project pauses until Mon 8:00 AM, then picks up on its own."
+    )
     assert.strictEqual(view.plan?.note, "Your Claude plan has 62% of its week left.")
   })
 
   it("says nothing of the other plan's room when Dream doesn't know it, or when there's none", () => {
     const near: ProjectUsage = { ...Fx.liftLogUsage, weekly: week(92, 31) }
-    assert.isUndefined(index(near, [chatgpt(), claude()]).plan?.note)
-    assert.isUndefined(index(near, [chatgpt(), claude(90)]).plan?.note)
-    assert.isUndefined(index(near, [chatgpt(), claude(10, true)]).plan?.note)
-    assert.isUndefined(index(Fx.liftLogUsage, [chatgpt(), claude(38)]).plan?.note)
+    assert.isUndefined(settings(near, [chatgpt(), claude()]).plan?.note)
+    assert.isUndefined(settings(near, [chatgpt(), claude(90)]).plan?.note)
+    assert.isUndefined(settings(near, [chatgpt(), claude(10, true)]).plan?.note)
+    assert.isUndefined(settings(Fx.liftLogUsage, [chatgpt(), claude(38)]).plan?.note)
   })
 
-  it("paused at a limit they set, the line and the Limits row say so in amber", () => {
+  it("paused at a limit they set, says so and the way out, and the Limits row is amber", () => {
     const paused: ProjectUsage = {
       ...Fx.liftLogUsage,
       weekly: week(70, 25),
@@ -195,21 +168,17 @@ describe("usageIndex", () => {
       limits: { projectWeekPercent: 25, planLeftPercent: 10 },
       limitReached: { limit: "project", percent: 25 }
     }
-    const view = index(paused)
-    assert.deepStrictEqual(view.lead, { text: "Paused at its 25% limit.", need: true })
     assert.strictEqual(
-      view.detail,
-      "It picks up when you raise or clear the limit, or when your week resets Mon 8:00 AM."
+      settings(paused).alert,
+      "Paused at its 25% limit. It picks up when you raise or clear the limit, or when your week resets Mon 8:00 AM."
     )
-    assert.isTrue(view.ring?.need)
-    assert.deepStrictEqual(view.limits, { value: "Paused at 25%", need: true })
-    const floor = index({ ...paused, limitReached: { limit: "planLeft", percent: 10 } })
-    assert.strictEqual(floor.lead.text, "Paused to keep 10% of your week free.")
-    assert.include(floor.detail, "when you lower or clear the limit")
+    assert.deepStrictEqual(settings(paused).limits, { value: "Paused at 25%", need: true })
+    const floor = settings({ ...paused, limitReached: { limit: "planLeft", percent: 10 } })
+    assert.match(floor.alert ?? "", /^Paused to keep 10% of your week free\. It picks up when you lower or clear/)
     assert.deepStrictEqual(floor.limits, { value: "Paused at 10% left", need: true })
   })
 
-  it("says the five hours ran out only when they're what pauses it", () => {
+  it("says the plan paused it, and when it picks up", () => {
     const until = DateTime.makeUnsafe("2026-11-05T00:10:00Z")
     const limited = chatgpt({
       provider: "chatgpt",
@@ -218,64 +187,30 @@ describe("usageIndex", () => {
       observedAt: now
     })
     const usage: ProjectUsage = { ...Fx.liftLogUsage, weekly: week(36, 0.3) }
-    const view = index(usage, [limited, claude(38)])
-    assert.deepStrictEqual(view.lead, { text: "Paused until 4:10 PM.", need: true })
-    assert.strictEqual(view.detail, "Your five hours ran out. 64% of your week is left.")
-    assert.isFalse(view.ring?.need)
+    const view = settings(usage, [limited, claude(38)])
+    assert.strictEqual(view.alert, "Paused until 4:10 PM: your five hours ran out. It picks up on its own then.")
     // It picks up on its own soon: no move offered.
     assert.isUndefined(view.plan?.note)
-    // Over: back to the week.
-    const later = usageIndex(usage, codex, [limited], DateTime.add(until, { minutes: 1 }), la)
-    assert.deepStrictEqual(later.lead, { text: "64% of your week is left.", need: false })
-    // The window alone, nearly full, isn't a pause.
-    const busy = chatgpt({ provider: "chatgpt", fiveHour: { usedPercent: 97 }, observedAt: now })
-    assert.isFalse(index(usage, [busy]).lead.need)
-  })
-
-  it("when the week ran out, says when it picks up, and the Plan row offers the other plan", () => {
-    const limited = chatgpt({ provider: "chatgpt", limitedUntil: { window: "weekly", until: resets }, observedAt: now })
-    const view = index({ ...Fx.liftLogUsage, weekly: week(100, 31) }, [limited, claude(38)])
-    assert.deepStrictEqual(view.lead, { text: "Paused until Mon 8:00 AM.", need: true })
-    assert.strictEqual(view.detail, "Your week ran out. It picks up on its own then.")
-    assert.isTrue(view.ring?.need)
-    assert.strictEqual(view.plan?.note, "Your Claude plan has 62% of its week left.")
+    assert.isUndefined(projectSettings(usage, codex, [limited], DateTime.add(until, { minutes: 1 }), la).alert)
+    const weekOut = chatgpt({ provider: "chatgpt", limitedUntil: { window: "weekly", until: resets }, observedAt: now })
+    const out = settings({ ...Fx.liftLogUsage, weekly: week(100, 31) }, [weekOut, claude(38)])
+    assert.strictEqual(out.alert, "Paused until Mon 8:00 AM: your ChatGPT week ran out. It picks up on its own then.")
+    assert.strictEqual(out.plan?.note, "Your Claude plan has 62% of its week left.")
   })
 
   it("while a move waits, the Plan row says so with a spinner; after one failed, in amber", () => {
     const at = DateTime.subtract(now, { minutes: 3 })
-    const moving = index(Fx.liftLogUsage, [chatgpt(), claude(38)], {
+    const moving = settings(Fx.liftLogUsage, [chatgpt(), claude(38)], {
       harness: "codex",
       planSwitch: { from: "chatgpt", to: "claude", state: "waiting", requestedAt: at }
     })
     assert.deepStrictEqual(moving.plan, { value: "Moving to Claude", need: false, busy: true })
-    const failed = index(Fx.liftLogUsage, [chatgpt(), claude(38)], {
+    const failed = settings(Fx.liftLogUsage, [chatgpt()], {
       harness: "codex",
       planSwitch: { from: "chatgpt", to: "claude", state: "failed", requestedAt: at, endedAt: at }
     })
-    assert.deepStrictEqual(failed.plan, { value: "Didn’t move", need: true, busy: false })
     // Even with the other plan gone since, the row stays to say what happened.
-    assert.strictEqual(
-      index(Fx.liftLogUsage, [chatgpt()], {
-        harness: "codex",
-        planSwitch: { from: "chatgpt", to: "claude", state: "failed", requestedAt: at, endedAt: at }
-      }).plan?.value,
-      "Didn’t move"
-    )
-  })
-
-  it("without the week, has no ring and says Dream doesn't know yet", () => {
-    const { weekly: _, fiveHourWindow: __, ...rest } = Fx.liftLogUsage
-    const view = index(rest)
-    assert.isUndefined(view.ring)
-    assert.deepStrictEqual(view.lead, {
-      text: "Dream doesn’t know yet how much of your ChatGPT week is used.",
-      need: false
-    })
-    assert.isUndefined(view.detail)
-    assert.strictEqual(
-      index({ ...rest, billing: "apiKey" }).lead.text,
-      "It runs on an API key, so there’s no weekly limit to share."
-    )
+    assert.deepStrictEqual(failed.plan, { value: "Didn’t move", need: true, busy: false })
   })
 })
 
@@ -461,7 +396,7 @@ describe("Settings' plan card", () => {
   )
 })
 
-describe("the usage sheet in the fixtures world", () => {
+describe("the settings sheet in the fixtures world", () => {
   const appLayer = makeAppLayer(
     { apiUrl: "https://dream.test", backend: "fixtures" },
     { storage: SecureStorage.layerMemory(), webSocket: Socket.layerWebSocketConstructorGlobal, fetch: globalThis.fetch }
@@ -482,7 +417,7 @@ describe("the usage sheet in the fixtures world", () => {
       const usage = yield* (yield* ProjectUsages).sheet(Fx.liftLog.id)
       const connections = yield* app.ListModelConnections()
       const project = (yield* app.ListProjects()).find((p) => p.project.id === Fx.liftLog.id)?.project
-      return usageIndex(usage, project ?? { harness: "codex" }, connections, yield* DateTime.now)
+      return projectSettings(usage, project ?? { harness: "codex" }, connections, yield* DateTime.now)
     })
 
   it.effect("reaches every state the sheet has", () =>
@@ -490,29 +425,29 @@ describe("the usage sheet in the fixtures world", () => {
       Effect.gen(function* () {
         yield* signIn
         const normal = yield* sheetIn()
-        assert.match(normal.lead.text, /^\d+% of your week is left\.$/)
+        assert.match(normal.used, /^This project has used \S+ of your ChatGPT week/)
+        assert.isUndefined(normal.alert)
         assert.isUndefined(normal.plan)
 
         assert.strictEqual((yield* sheetIn("two-plans")).plan?.value, "ChatGPT")
 
         const near = yield* sheetIn("usage-near-limit", "two-plans")
-        assert.deepStrictEqual(near.lead, { text: "8% of your week is left.", need: true })
+        assert.match(near.alert ?? "", /^Your ChatGPT week is nearly used up\./)
         assert.strictEqual(near.plan?.note, "Your Claude plan has 62% of its week left.")
 
         const paused = yield* sheetIn("usage-limit")
-        assert.match(paused.lead.text, /^Paused at its \d+% limit\.$/)
+        assert.match(paused.alert ?? "", /^Paused at its \d+% limit\./)
         assert.isTrue(paused.limits.need)
 
         const five = yield* sheetIn("plan-limited", "paused")
-        assert.match(five.lead.text, /^Paused until /)
-        assert.match(five.detail ?? "", /^Your five hours ran out\./)
+        assert.match(five.alert ?? "", /^Paused until .*: your five hours ran out\./)
 
         const weekOut = yield* sheetIn("usage-near-limit", "two-plans", "plan-week-out")
-        assert.strictEqual(weekOut.detail, "Your week ran out. It picks up on its own then.")
+        assert.match(weekOut.alert ?? "", /your ChatGPT week ran out\. It picks up on its own then\.$/)
 
         assert.isTrue((yield* sheetIn("two-plans", "plan-moving")).plan?.busy)
         assert.isTrue((yield* sheetIn("two-plans", "plan-move-failed")).plan?.need)
-        assert.isUndefined((yield* sheetIn("usage-none")).ring)
+        assert.match((yield* sheetIn("usage-none")).used, /^Dream doesn’t know yet/)
       })
     )
   )

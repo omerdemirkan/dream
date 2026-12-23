@@ -10,7 +10,6 @@ import {
   linkLabel,
   linkMenuHeader,
   linkPath,
-  nowOnCard,
   LinkTitle,
   LinkUrl,
   linkUrlProblem,
@@ -115,18 +114,5 @@ describe("app links", () => {
       AgentEvent.cases.LinkEdited.make({ ...fields, title: "Lift Log", change: "icon", tile: "🏋️ on a red tile" })
     )
     assert.strictEqual(decoded._tag, "LinkEdited")
-  })
-})
-
-describe("the Status card's lines", () => {
-  it("cuts a long now sentence", () => {
-    assert.strictEqual(nowOnCard("Building the charts").lines, 1)
-    const two = nowOnCard("Building progress charts for squat, bench and deadlift.")
-    assert.deepStrictEqual([two.lines, two.whole], [2, true])
-    const three = nowOnCard(
-      "Building progress charts for squat, bench and deadlift, then wiring the rest timer into its own Live Activity."
-    )
-    assert.deepStrictEqual([three.lines, three.whole], [3, false])
-    assert.isTrue(three.shown.endsWith("…"))
   })
 })
