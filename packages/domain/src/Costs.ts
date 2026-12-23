@@ -1,10 +1,9 @@
 /**
- * What Dream pays for to run a project: sandbox time, cloud browsers, Macs, AI model calls through Dream's gateway,
- * media storage and email. Not the person's Claude or ChatGPT subscription, which is `Usage.ts`: the two are
+ * What Dream pays for to run a project: sandbox time, cloud browsers, Macs, media storage and email. Not the person's Claude or ChatGPT subscription, which is `Usage.ts`: the two are
  * measured differently (dollars at list prices here, a plan's percentages there) and are never added together.
  *
  * Dollar amounts are estimates: the Worker prices each metered event from a dated price book as it records it.
- * The ledger itself keeps the raw quantities (milliseconds, tokens, bytes) as usage events with no prices, so a
+ * The ledger itself keeps the raw quantities (milliseconds, bytes) as usage events with no prices, so a
  * billing platform added later can rate them itself. Added November 2026.
  */
 import { Schema } from "effect"
@@ -14,18 +13,18 @@ const Dollars = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))
 const Quantity = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))
 
 /** The things Dream pays a provider for. */
-export const CostCenter = Schema.Literals(["sandbox", "browser", "mac", "models", "storage", "email"])
+export const CostCenter = Schema.Literals(["sandbox", "browser", "mac", "storage", "email"])
 export type CostCenter = typeof CostCenter.Type
 
 /**
  * Who paid. Everything metered today is Dream's; `person` is kept for costs a person's own credential might carry
- * through Dream later.
+ * through Dream later. Never model tokens: those are always their own Claude or ChatGPT plan's.
  */
 export const CostPayer = Schema.Literals(["dream", "person"])
 export type CostPayer = typeof CostPayer.Type
 
 /** The unit a line's `quantity` is in. */
-export const CostUnit = Schema.Literals(["hour", "minute", "request", "gbMonth", "message"])
+export const CostUnit = Schema.Literals(["hour", "minute", "gbMonth", "message"])
 export type CostUnit = typeof CostUnit.Type
 
 /** One cost center's part of a period. */
@@ -34,20 +33,11 @@ export const CostLine = Schema.Struct({
   payer: CostPayer,
   /** Estimated, at list prices. */
   usd: Dollars,
-  /** What the dollars are for, in `unit`: sandbox hours, browser and Mac minutes, model requests, … */
+  /** What the dollars are for, in `unit`: sandbox hours, browser and Mac minutes, … */
   quantity: Quantity,
   unit: CostUnit
 })
 export type CostLine = typeof CostLine.Type
-
-/** What one model cost in a period, for the detail view, by the id the provider reports (`gpt-4o-mini-tts`). */
-export const ModelCost = Schema.Struct({
-  model: Schema.String,
-  payer: CostPayer,
-  usd: Dollars,
-  requests: Quantity
-})
-export type ModelCost = typeof ModelCost.Type
 
 /** One period's costs: a calendar month (UTC), or a day. */
 export const CostPeriod = Schema.Struct({
@@ -58,8 +48,11 @@ export const CostPeriod = Schema.Struct({
   usd: Dollars,
   /** Largest first; centers with nothing in the period are left out. */
   lines: Schema.Array(CostLine),
-  /** Model calls by model, largest first; empty without any. */
-  models: Schema.Array(ModelCost)
+  /**
+   * Always empty. It broke down Dream's own model spend, removed December 2026; apps and dreamds from before then
+   * require the key, so the Worker keeps sending it.
+   */
+  models: Schema.optionalKey(Schema.Tuple([]))
 })
 export type CostPeriod = typeof CostPeriod.Type
 
@@ -84,8 +77,6 @@ export const ProjectCost = Schema.Struct({
   icon: Schema.optionalKey(Schema.String),
   /** What Dream paid for it this month. */
   usd: Dollars,
-  /** What a credential of their own paid through Dream this month; absent when nothing (always, today). */
-  personUsd: Schema.optionalKey(Dollars),
   /** Archived or deleted projects still count in the month they cost something. */
   archived: Schema.optionalKey(Schema.Boolean)
 })

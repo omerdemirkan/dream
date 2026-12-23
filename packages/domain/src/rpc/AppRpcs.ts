@@ -340,9 +340,9 @@ export class AuthedAppRpcs extends RpcGroup.make(
     error: NotFound
   }),
   /**
-   * What Dream paid to run this project, this month and last, by cost center (sandbox time, browsers, Macs, OpenAI
-   * through Dream's gateway, storage, email), and each of the last 30 days. Estimates at list prices; separate from
-   * their subscription's usage. Added November 2026.
+   * What Dream paid to run this project, this month and last, by cost center (sandbox time, browsers, Macs,
+   * storage, email), and each of the last 30 days. Estimates at list prices; separate from their subscription's
+   * usage. Added November 2026.
    */
   Rpc.make("GetProjectCosts", {
     payload: { projectId: ProjectId },

@@ -24,7 +24,6 @@
 import {
   AgentEvent,
   DaemonEnv,
-  OpenAIGateway,
   DaemonEnvFile,
   DefaultDaemonPort,
   DefaultDaemonSocket,
@@ -160,8 +159,6 @@ export const daemonSettings = (options: {
   readonly agentEffort: Option.Option<ReasoningEffort>
   readonly chosen?: Pick<Project, "agentModel" | "agentEffort">
   readonly progressLine?: "off" | "model" | "model-free"
-  /** Dream's OpenAI gateway (`OpenAIGateway.baseUrl`), while it's on. */
-  readonly openaiBaseUrl?: string | undefined
 }): Record<string, string> => {
   const model = Option.orElse(options.harness === "claude-code" ? options.agentModel : options.codexAgentModel, () =>
     Option.fromUndefinedOr(options.chosen?.agentModel)
@@ -180,8 +177,7 @@ export const daemonSettings = (options: {
       ? { [DaemonEnv.progressLine]: "on" }
       : options.progressLine === "model-free"
         ? { [DaemonEnv.progressLine]: "model-free" }
-        : {}),
-    ...(options.openaiBaseUrl === undefined ? {} : { [DaemonEnv.openaiBaseUrl]: options.openaiBaseUrl })
+        : {})
   }
 }
 
@@ -465,8 +461,7 @@ export class SandboxManager extends Context.Service<
             codexAgentModel: config.codexAgentModel,
             agentEffort: config.agentEffort,
             chosen: project,
-            progressLine: config.progressLine,
-            openaiBaseUrl: config.aiGatewayEnabled ? OpenAIGateway.baseUrl(config.domain) : undefined
+            progressLine: config.progressLine
           })
         }))
 
@@ -522,8 +517,6 @@ export class SandboxManager extends Context.Service<
           const health = yield* daemon.health(access, daemonToken)
           if (health.turn === "running") return
           yield* Effect.logInfo("dreamd's settings changed; rewriting its env file", { sandboxId: access.sandboxId })
-          // A setting can come with an egress rule (the OpenAI gateway's), which must be there when dreamd says so.
-          yield* refreshRules
           yield* restartDaemon(access, daemonToken)
         }).pipe(Effect.catch((error) => Effect.logWarning("couldn't refresh dreamd's env file", error.message)))
 
@@ -561,7 +554,7 @@ export class SandboxManager extends Context.Service<
       const create = Effect.gen(function* () {
         const project = yield* core.project.pipe(Effect.orDie)
         const daemonToken = randomToken(40)
-        const setup = yield* credentials.setup(project.ownerId, project.harness, project.id)
+        const setup = yield* credentials.setup(project.ownerId, project.harness)
         yield* update((r) => ({ ...r, status: "creating" }))
         // The build it's about to get (unknown if the lookup fails; then the first refresh check settles it).
         const build = yield* e2b
@@ -626,7 +619,7 @@ export class SandboxManager extends Context.Service<
         Effect.gen(function* () {
           if (record.access === undefined) return
           const project = yield* core.project.pipe(Effect.orDie)
-          const setup = yield* credentials.setup(project.ownerId, project.harness, project.id)
+          const setup = yield* credentials.setup(project.ownerId, project.harness)
           if (setup.rulesHash === record.rulesHash && !record.rulesDirty) return
           if (resume) yield* e2b.connect(record.access.sandboxId, Duration.toSeconds(IdleTimeout)).pipe(Effect.ignore)
           const updated = yield* e2b.updateRules(record.access.sandboxId, setup.rules)
@@ -1465,7 +1458,7 @@ export class SandboxManager extends Context.Service<
                     )
               const setRules = (project: Project) =>
                 Effect.gen(function* () {
-                  const setup = yield* credentials.setup(project.ownerId, project.harness, project.id)
+                  const setup = yield* credentials.setup(project.ownerId, project.harness)
                   if (!(yield* e2b.updateRules(access.sandboxId, setup.rules))) {
                     return yield* new UpstreamFailure({
                       service: "E2B",
@@ -1587,7 +1580,7 @@ export class SandboxManager extends Context.Service<
                 .connect(old.sandboxId, Duration.toSeconds(RefreshTimeout))
                 .pipe(Effect.mapError((error) => new MoveFailed({ step: "wake", message: error.message })))
               yield* refreshIfDue(old, record.daemonToken!)
-              const setup = yield* credentials.setup(project.ownerId, project.harness, project.id)
+              const setup = yield* credentials.setup(project.ownerId, project.harness)
               const target = yield* mover.copy({
                 from: old,
                 template: templateFor(wanted.to),

@@ -29,9 +29,6 @@ import { gateway } from "./Gateway.ts"
 import { readClientErrors, receiveClientErrors } from "./ClientErrors.ts"
 import { macActivity } from "./MacActivity.ts"
 import { receiveE2bWebhook, registerE2bWebhook } from "./Metering.ts"
-import { OpenAIGateway } from "@dream/domain"
-import { devCredential, devEvents } from "../openai/Dev.ts"
-import { openaiGateway } from "../openai/Gateway.ts"
 import { downloadAttachmentForSandbox, downloadMedia, uploadAttachment, uploadMedia } from "./Media.ts"
 import { homePage, privacyPage } from "./PublicPages.ts"
 import { SandboxAuthServer, WorkerSandboxHandlers } from "./SandboxHandlers.ts"
@@ -89,8 +86,6 @@ export const route = (raw: Request) =>
     const host = url.hostname.toLowerCase()
 
     if (host !== config.apiHost) {
-      // Published apps' hosts always have a dash, so this one is never an app's.
-      if (host === OpenAIGateway.host(config.domain)) return yield* openaiGateway(raw)
       if (host.endsWith(`.${config.domain}`)) return yield* gateway(host, raw)
       return HttpServerResponse.text("Not found", { status: 404 })
     }
@@ -182,15 +177,6 @@ export const route = (raw: Request) =>
         Effect.map((instanceId) => HttpServerResponse.jsonUnsafe({ granted: instanceId })),
         Effect.catchTag("TestflightDenied", (e) => Effect.succeed(HttpServerResponse.text(e.reason, { status: 400 })))
       )
-    }
-    // Checks of the live AI gateway that run no agent: a dev pseudo-project's credential, and what it was metered.
-    if (path === Routes.openaiDevCredential && request.method === "POST") {
-      if (!operator()) return HttpServerResponse.text("Forbidden", { status: 403 })
-      return yield* devCredential(yield* request.json.pipe(Effect.orElseSucceed(() => null)))
-    }
-    if (path === Routes.openaiDevEvents && request.method === "GET") {
-      if (!operator()) return HttpServerResponse.text("Forbidden", { status: 403 })
-      return yield* devEvents(url.searchParams.get("project"))
     }
     if (path === Routes.macActivity && request.method === "GET") {
       if (!operator()) return HttpServerResponse.text("Forbidden", { status: 403 })

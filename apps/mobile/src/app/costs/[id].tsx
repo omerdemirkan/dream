@@ -43,7 +43,7 @@ function ProjectCosts(props: { readonly projectId: ProjectId }) {
             <>
               <SectionHeading>What it paid for</SectionHeading>
               {page.rows.map((row) => (
-                <CostRow key={row.key} row={row} nested />
+                <CostRow key={row.key} row={row} />
               ))}
             </>
           ) : null}

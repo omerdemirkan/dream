@@ -34,12 +34,6 @@ export const MeterD1 = Layer.effect(
     const insert = (event: MeterEvent, recordedAt: string) =>
       Effect.gen(function* () {
         const priced = price(event)
-        if (priced.unknownModel !== undefined) {
-          yield* Effect.logWarning("metered an OpenAI model the price book doesn't know, at $0", {
-            model: priced.unknownModel,
-            id: event.id
-          })
-        }
         yield* exec(sql`
           INSERT INTO meter_events (id, owner, meter, at, project_id, quantities_json, dimensions_json, center, payer,
             cost_usd, units, price_book, recorded_at)

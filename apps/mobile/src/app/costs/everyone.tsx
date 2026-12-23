@@ -27,7 +27,7 @@ export default function EveryoneCosts() {
           <DayChart days={view.days} />
           <SectionHeading>What it paid for</SectionHeading>
           {view.rows.map((row) => (
-            <CostRow key={row.key} row={row} nested />
+            <CostRow key={row.key} row={row} />
           ))}
           <SectionHeading>People</SectionHeading>
           {view.people.map((p) => (
@@ -37,7 +37,7 @@ export default function EveryoneCosts() {
             <>
               <SectionHeading>{`Builds, checks and throwaway sandboxes, ${view.overheadTotal}`}</SectionHeading>
               {view.overhead.map((row) => (
-                <CostRow key={row.key} row={row} nested={false} />
+                <CostRow key={row.key} row={row} />
               ))}
             </>
           ) : null}

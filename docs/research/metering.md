@@ -3,6 +3,8 @@
 What the providers report about usage and cost, checked for Dream's metering (docs/metering.md). Sources are inline;
 "unverified" marks what no source settled.
 
+The OpenAI section was for a gateway that called OpenAI on Dream's key; it was removed in December 2026, unused.
+
 ## E2B (live probe against api.e2b.app, a throwaway sandbox and webhook, both removed)
 
 - Webhooks: `POST /events/webhooks` `{name, url, events[], signatureSecret, enabled?}` → 201 `{id, name, createdAt,
