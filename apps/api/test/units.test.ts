@@ -131,6 +131,10 @@ describe("CLI output", () => {
       Option.some(token)
     )
     assert.isTrue(Option.isNone(findClaudeToken("Paste code here if prompted > ")))
+    // As Claude Code 2.1.357 prints it, with text right after; and cut off mid-token, which isn't a token yet.
+    const screen = ` Your OAuth token (valid for 1 year):\r\r\n\r\r\n\u001b[38;5;220m${token}\u001b[39m\r\r\n\r\r\n \u001b[38;5;248mStore this token securely.\u001b[39m\r\r\n`
+    assert.deepStrictEqual(findClaudeToken(screen), Option.some(token))
+    assert.isTrue(Option.isNone(findClaudeToken(screen.slice(0, screen.indexOf(token) + 60))))
   })
 
   it("finds Codex's device code", () => {

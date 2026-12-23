@@ -60,7 +60,10 @@ const setup = (cloud: Cloud) =>
         _tag: "Output",
         text: "\u001b[32m✓ Long-lived authentication token created successfully!\u001b[0m\r\nYour OAuth token (valid for 1 year):\r\n"
       },
-      { _tag: "Output", text: `\u001b[33m${claudeToken}\u001b[0m\r\n` }
+      {
+        _tag: "Output",
+        text: `\u001b[33m${claudeToken}\u001b[0m\r\r\n\r\r\n \u001b[38;5;248mStore this token securely. You won't be able to see it again.\u001b[39m\r\r\n`
+      }
     ]
     const connection = yield* cloud.phone.CompleteModelConnection({
       connectionId: started.connection.id,
@@ -153,9 +156,10 @@ describe("a project, end to end", () => {
       assert.strictEqual(started.flow._tag, "PasteCode")
       assert.strictEqual(started.flow._tag === "PasteCode" && started.flow.authorizeUrl, claudeUrl)
       assert.strictEqual(connection.status, "connected")
+      // Enter in a write of its own: together, the CLI takes them as one paste and never submits.
       assert.deepStrictEqual(
         cloud.world.inputs.map((input) => input.text),
-        ["code123#state\r"]
+        ["code123#state", "\r"]
       )
       // The auth sandbox is gone, and nothing in D1 holds the token in the clear.
       const authSandbox = [...cloud.world.sandboxes.values()].find((s) => s.metadata.purpose === "model-connect")!
