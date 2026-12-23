@@ -625,3 +625,15 @@ fake-responses.ts, in a clean environment), then in E2B (`packages/sandbox-templ
   the old plan can't run a turn (at a limit, disconnected), the move goes without it, and the model-free part
   (dreamd's `Session.planHandoff`: the old log's path, a plaintext compaction summary when there is one, the last
   exchanges; the ProjectDO's `PlanSwitched`: model, tasks, the latest of Chat) is what carries over.
+
+## Antigravity as a harness (2026-12-22)
+- Vercel publishes no Antigravity adapter: no `@ai-sdk/harness-antigravity`, `-gemini` or `-google` on npm, nothing in
+  vercel/ai's `packages/`. vercel/ai#25990 (opened Dec 2026, open, no maintainer commitment) asks for one.
+- A route exists: `@ai-sdk/harness-acp` runs any Agent Client Protocol agent, and Google's CLI has a server for it
+  (`agy acp`). It depends on `@ai-sdk/harness` 2.x; Dream is on 1.0.181. Nothing here was run.
+- Google's Antigravity Additional Terms (antigravity.google/terms, read 2026-12-22) permit running the unmodified
+  harness through its supported interfaces, naming ACP, headless mode and use from another harness. They forbid using
+  its OAuth tokens outside the official runtime, using it as a raw model proxy, and sharing one entitlement between
+  people. So the CLI itself has to run in the sandbox and make its own calls.
+- Unknown: signing in from a sandbox. Headless mode reuses a cached interactive sign-in and otherwise exits with an
+  error, and whether Dream may add the token at egress, as it does for Claude and Codex, isn't addressed.
