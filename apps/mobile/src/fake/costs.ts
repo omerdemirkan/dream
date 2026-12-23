@@ -1,7 +1,7 @@
 /**
  * The fixtures world's costs (docs/metering.md): what Dream paid this month and last to run the sample projects,
  * at the price book's list prices (a standard sandbox is about $0.17 an hour, a cloud browser $0.002 a minute, a
- * Mac $0.06 a minute), and the OpenAI calls their apps make through Dream's gateway.
+ * Mac $0.06 a minute).
  * `operator` adds everyone's costs; `none` is before anything cost anything; `machine` is a month where each
  * project only ran its computer, 2.5 hours ($0.41), as the founder's Arabic conversation partner did.
  */
@@ -12,7 +12,6 @@ import type {
   CostLine,
   CostPeriod,
   CostUnit,
-  ModelCost,
   OperatorCosts,
   ProjectCost,
   ProjectCosts,
@@ -36,7 +35,6 @@ interface Bill {
   readonly icon?: string
   readonly archived?: boolean
   readonly uses: ReadonlyArray<Use>
-  readonly models: ReadonlyArray<Omit<ModelCost, "payer">>
   readonly lastMonth: number
 }
 
@@ -61,26 +59,6 @@ const email = (messages: number): Use => ({
   quantity: messages,
   unit: "message"
 })
-const aiModels = (models: ReadonlyArray<Omit<ModelCost, "payer">>): Use => ({
-  center: "models",
-  usd: models.reduce((n, m) => n + m.usd, 0),
-  quantity: models.reduce((n, m) => n + m.requests, 0),
-  unit: "request"
-})
-
-const liftModels = [
-  { model: "gpt-realtime-2.1-mini", usd: 0.71, requests: 96 },
-  { model: "gpt-6.1-terra", usd: 0.22, requests: 316 }
-]
-const briefModels = [
-  { model: "gpt-4o-mini-tts", usd: 0.19, requests: 31 },
-  { model: "gpt-6-luna", usd: 0.04, requests: 186 }
-]
-const recipeModels = [
-  { model: "gpt-image-2", usd: 2.94, requests: 84 },
-  { model: "text-embedding-3-small", usd: 0.01, requests: 412 }
-]
-const othersModels = [{ model: "gpt-6.1-terra", usd: 5.4, requests: 1840 }]
 
 /** This month so far, per project. */
 const bills: ReadonlyMap<ProjectId, Bill> = new Map<ProjectId, Bill>([
@@ -89,8 +67,7 @@ const bills: ReadonlyMap<ProjectId, Bill> = new Map<ProjectId, Bill>([
     {
       title: Fx.liftLog.title,
       ...(Fx.liftLog.icon ? { icon: Fx.liftLog.icon } : {}),
-      uses: [sandbox(41), mac(38), aiModels(liftModels), storage(0.4)],
-      models: liftModels,
+      uses: [sandbox(41), mac(38), storage(0.4)],
       lastMonth: 34.8
     }
   ],
@@ -99,8 +76,7 @@ const bills: ReadonlyMap<ProjectId, Bill> = new Map<ProjectId, Bill>([
     {
       title: Fx.recipeScaler.title,
       ...(Fx.recipeScaler.icon ? { icon: Fx.recipeScaler.icon } : {}),
-      uses: [sandbox(22), aiModels(recipeModels), storage(1.2)],
-      models: recipeModels,
+      uses: [sandbox(22), storage(1.2)],
       lastMonth: 21.4
     }
   ],
@@ -110,7 +86,6 @@ const bills: ReadonlyMap<ProjectId, Bill> = new Map<ProjectId, Bill>([
       title: Fx.cabin.title,
       ...(Fx.cabin.icon ? { icon: Fx.cabin.icon } : {}),
       uses: [sandbox(14), browser(18)],
-      models: [],
       lastMonth: 0
     }
   ],
@@ -119,21 +94,17 @@ const bills: ReadonlyMap<ProjectId, Bill> = new Map<ProjectId, Bill>([
     {
       title: Fx.morningBrief.title,
       ...(Fx.morningBrief.icon ? { icon: Fx.morningBrief.icon } : {}),
-      uses: [sandbox(9.5), browser(52), aiModels(briefModels), email(31)],
-      models: briefModels,
+      uses: [sandbox(9.5), browser(52), email(31)],
       lastMonth: 8.1
     }
   ],
-  [
-    "prj_gone1" as ProjectId,
-    { title: "Deleted project", archived: true, uses: [sandbox(3.1)], models: [], lastMonth: 6.2 }
-  ]
+  ["prj_gone1" as ProjectId, { title: "Deleted project", archived: true, uses: [sandbox(3.1)], lastMonth: 6.2 }]
 ])
 
 /** This month's bills in a world: in `machine`, each project only ran its computer, 2.5 hours. */
 const billsIn = (mode: CostsMode): ReadonlyMap<ProjectId, Bill> =>
   mode === "machine"
-    ? new Map(Array.from(bills, ([id, bill]) => [id, { ...bill, uses: [sandbox(2.5)], models: [], lastMonth: 0 }]))
+    ? new Map(Array.from(bills, ([id, bill]) => [id, { ...bill, uses: [sandbox(2.5)], lastMonth: 0 }]))
     : bills
 
 /** Their plan's sign-in sandbox, which belongs to no project. */
@@ -144,18 +115,12 @@ const monthStart = (now: DateTime.Utc, back = 0) => {
   return DateTime.makeUnsafe(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1))
 }
 
-const period = (
-  from: DateTime.Utc,
-  to: DateTime.Utc,
-  lines: ReadonlyArray<CostLine>,
-  models: ReadonlyArray<ModelCost>
-) =>
+const period = (from: DateTime.Utc, to: DateTime.Utc, lines: ReadonlyArray<CostLine>) =>
   ({
     from,
     to,
     usd: lines.filter((l) => l.payer === "dream").reduce((n, l) => n + l.usd, 0),
-    lines: [...lines].sort((a, b) => b.usd - a.usd),
-    models: [...models].sort((a, b) => b.usd - a.usd)
+    lines: [...lines].sort((a, b) => b.usd - a.usd)
   }) satisfies CostPeriod
 
 /** Lines for some uses, the same center and payer summed. */
@@ -176,23 +141,12 @@ const linesOf = (uses: ReadonlyArray<Use>): ReadonlyArray<CostLine> => {
   return Array.from(byKey.values())
 }
 
-const modelsOf = (models: ReadonlyArray<Omit<ModelCost, "payer">>): ReadonlyArray<ModelCost> => {
-  const byKey = new Map<string, ModelCost>()
-  for (const m of models) {
-    const payer = "dream" as const
-    const held = byKey.get(m.model)
-    byKey.set(m.model, { ...m, payer, usd: (held?.usd ?? 0) + m.usd, requests: (held?.requests ?? 0) + m.requests })
-  }
-  return Array.from(byKey.values())
-}
-
 /** Last month, one sandbox line for the whole of it (enough for "$7.42 in October"). */
 const lastMonthOf = (now: DateTime.Utc, usd: number) =>
   period(
     monthStart(now, 1),
     monthStart(now),
-    usd > 0 ? [{ center: "sandbox", payer: "dream", usd, quantity: usd / hour, unit: "hour" }] : [],
-    []
+    usd > 0 ? [{ center: "sandbox", payer: "dream", usd, quantity: usd / hour, unit: "hour" }] : []
   )
 
 /**
@@ -212,30 +166,29 @@ const daysOf = (now: DateTime.Utc, month: number, lastMonth: number): ReadonlyAr
   }))
 }
 
-const emptyPeriod = (now: DateTime.Utc) => period(monthStart(now), monthStart(now, -1), [], [])
+const emptyPeriod = (now: DateTime.Utc) => period(monthStart(now), monthStart(now, -1), [])
 
 export const projectCostsOf = (mode: CostsMode, projectId: ProjectId, now: DateTime.Utc): ProjectCosts => {
   const bill = mode === "none" ? undefined : billsIn(mode).get(projectId)
   if (!bill) return { projectId, month: emptyPeriod(now), lastMonth: lastMonthOf(now, 0), days: daysOf(now, 0, 0) }
-  const month = period(monthStart(now), monthStart(now, -1), linesOf(bill.uses), modelsOf(bill.models))
+  const month = period(monthStart(now), monthStart(now, -1), linesOf(bill.uses))
   return { projectId, month, lastMonth: lastMonthOf(now, bill.lastMonth), days: daysOf(now, month.usd, bill.lastMonth) }
 }
 
 /** Others on the same deployment, for the operator's view. */
 const others = [
-  { userId: "usr_maya" as UserId, name: "Maya Okafor", usd: 41.2, projects: 5 },
+  { userId: "usr_maya" as UserId, name: "Maya Okafor", usd: 36.8, projects: 5 },
   { userId: "usr_sam" as UserId, name: "Sam Ortiz", usd: 6.1, projects: 1 }
 ]
 /** Template builds, checks and refresh donors: no one's. */
 const overhead = [sandbox(71), browser(25)]
 
 const everyoneOf = (now: DateTime.Utc, mine: CostPeriod, myLast: number): OperatorCosts => {
-  const othersUses = [sandbox(212), mac(122), browser(215), aiModels(othersModels)]
+  const othersUses = [sandbox(212), mac(122), browser(215)]
   const month = period(
     monthStart(now),
     monthStart(now, -1),
-    linesOf([...Array.from(bills.values()).flatMap((b) => b.uses), ...unattributed, ...othersUses, ...overhead]),
-    modelsOf([...Array.from(bills.values()).flatMap((b) => b.models), ...othersModels])
+    linesOf([...Array.from(bills.values()).flatMap((b) => b.uses), ...unattributed, ...othersUses, ...overhead])
   )
   const lastMonth = myLast + 148 + 19.4 + 40
   return {
@@ -264,12 +217,7 @@ export const accountCostsOf = (
     }
   const entries = Array.from(billsIn(mode).entries())
   const uses = [...entries.flatMap(([, b]) => b.uses), ...unattributed]
-  const month = period(
-    monthStart(now),
-    monthStart(now, -1),
-    linesOf(uses),
-    modelsOf(entries.flatMap(([, b]) => b.models))
-  )
+  const month = period(monthStart(now), monthStart(now, -1), linesOf(uses))
   const lastMonth = entries.reduce((n, [, b]) => n + b.lastMonth, 0)
   const projects: Array<ProjectCost> = entries.map(([projectId, bill]) => {
     const lines = linesOf(bill.uses)

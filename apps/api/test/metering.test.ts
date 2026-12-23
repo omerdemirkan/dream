@@ -15,7 +15,7 @@ import { route } from "../src/http/Router.ts"
 import { fromApi, toMeterEvent } from "../src/metering/E2BEvents.ts"
 import { E2BMetering, e2bSignature } from "../src/metering/E2BMetering.ts"
 import { Meter, type MeterEvent } from "../src/metering/Meter.ts"
-import { macMinutes, modelPrice, openaiUsd, price } from "../src/metering/Prices.ts"
+import { macMinutes, price } from "../src/metering/Prices.ts"
 import { rollUp, SandboxUsage } from "../src/metering/SandboxUsage.ts"
 import { StorageMeter } from "../src/metering/Storage.ts"
 import { SandboxWakes } from "../src/db/SandboxWakes.ts"
@@ -68,55 +68,6 @@ describe("the price book", () => {
     close(mac.usd, 10 * 0.06)
     const big = price(event({ meter: "mac_session", quantities: { ms: 600_000, vcpus: 8, memory_mb: 14336 } }))
     close(big.usd, 10 * 0.12)
-  })
-
-  it("splits OpenAI tokens the way OpenAI nests them", () => {
-    const sol = modelPrice("gpt-6.1-sol")!
-    // 1M input of which 400k cached, 100k output: 0.6 × 2 + 0.4 × 0.1 + 0.1 × 10.
-    close(openaiUsd(sol, { input_tokens: 1_000_000, cached_input_tokens: 400_000, output_tokens: 100_000 }), 2.24)
-    // Flex is half.
-    close(openaiUsd(sol, { input_tokens: 1_000_000 }, "flex"), 1)
-    // Realtime: audio in and out at their own prices, cached audio apart, text the rest.
-    const realtime = modelPrice("gpt-realtime-2.1")!
-    const usd = openaiUsd(realtime, {
-      input_tokens: 1_000_000,
-      input_audio_tokens: 600_000,
-      cached_input_tokens: 300_000,
-      cached_audio_tokens: 200_000,
-      output_tokens: 500_000,
-      output_audio_tokens: 400_000
-    })
-    // text in 1M − 600k audio − 100k cached text = 300k × 4; cached text 100k × 0.4; audio 400k × 32;
-    // cached audio 200k × 0.4; text out 100k × 24; audio out 400k × 64.
-    close(usd, 1.2 + 0.04 + 12.8 + 0.08 + 2.4 + 25.6)
-    close(openaiUsd(modelPrice("tts-1")!, { characters: 1_000_000 }), 15)
-    close(openaiUsd(modelPrice("whisper-1")!, { audio_ms: 120_000 }), 0.012)
-    close(openaiUsd(modelPrice("gpt-live-1")!, { session_ms: 60_000 }), 0.05)
-    close(openaiUsd(sol, { web_search_calls: 3 }), 0.03)
-  })
-
-  it("knows a dated snapshot, and records a model it doesn't know at 0", () => {
-    assert.deepStrictEqual(modelPrice("gpt-6.1-sol-2026-10-01"), modelPrice("gpt-6.1-sol"))
-    const unknown = price(
-      event({ meter: "model_request", quantities: { input_tokens: 1000 }, dimensions: { model: "gpt-9-nova" } })
-    )
-    assert.strictEqual(unknown.usd, 0)
-    assert.strictEqual(unknown.units, 1)
-    assert.strictEqual(unknown.unknownModel, "gpt-9-nova")
-    // A cost the provider reported is the event's cost, known model or not.
-    const reported = price(
-      event({
-        meter: "model_request",
-        quantities: { input_tokens: 1_000_000, cost_usd: 0.4321 },
-        dimensions: { model: "anthropic/some-model" }
-      })
-    )
-    assert.strictEqual(reported.usd, 0.4321)
-    assert.isUndefined(reported.unknownModel)
-    const person = price(
-      event({ meter: "model_request", dimensions: { model: "gpt-6-luna", payer: "person" }, quantities: {} })
-    )
-    assert.strictEqual(person.payer, "person")
   })
 })
 
@@ -415,22 +366,22 @@ describe("the cost report", () => {
   const ledger = (now: DateTime.Utc): ReadonlyArray<MeterEvent> => {
     const lastMonth = DateTime.subtract(DateTime.startOf(now, "month"), { days: 3 })
     return [
-      // This month: an hour of sandbox, a browser, OpenAI on Dream and on their own key, a sign-in sandbox.
+      // This month: an hour of sandbox, a browser, a Mac, a sign-in sandbox.
       event({ id: "a", meter: "sandbox_run", at: now, quantities: { ms: 3_600_000, vcpus: 2, memory_mb: 4096 } }),
       event({ id: "b", meter: "browser_session", at: now, quantities: { ms: 600_000 } }),
       event({
         id: "c",
-        meter: "model_request",
+        meter: "mac_session",
         at: now,
-        quantities: { input_tokens: 1_000_000, output_tokens: 100_000 },
-        dimensions: { project: PROJECT, payer: "dream", model: "gpt-6.1-sol" }
+        quantities: { ms: 3_000_000, vcpus: 4 }
       }),
+      // Paid by them, not Dream: a line of its own, in none of the totals.
       event({
         id: "d",
-        meter: "model_request",
+        meter: "browser_session",
         at: now,
-        quantities: { input_tokens: 1_000_000 },
-        dimensions: { project: PROJECT, payer: "person", model: "gpt-6.1-sol" }
+        quantities: { ms: 60_000 },
+        dimensions: { project: PROJECT, payer: "person" }
       }),
       event({
         id: "e",
@@ -469,7 +420,7 @@ describe("the cost report", () => {
 
   const hour = 3600 * (2 * 0.000014 + 4 * 0.0000045)
 
-  it.live("sums a project's month by center, its models, last month and the last 30 days", () =>
+  it.live("sums a project's month by center, last month and the last 30 days", () =>
     Effect.gen(function* () {
       const cloud = yield* makeCloud()
       seed(cloud)
@@ -477,25 +428,20 @@ describe("the cost report", () => {
       yield* recordAll(cloud, ledger(now))
       yield* signIn(cloud, OWNER, "omer@example.com")
       const costs = yield* cloud.phone.GetProjectCosts({ projectId: PROJECT })
-      // Dream's: an hour of sandbox, 10 browser minutes, the Dream-paid call (2 + 1).
+      // Dream's: an hour of sandbox, 10 browser minutes, 50 Mac minutes.
       close(costs.month.usd, Math.round((hour + 0.02 + 3) * 10_000) / 10_000, 1e-4)
       assert.deepStrictEqual(
         costs.month.lines.map((line) => [line.center, line.payer, line.unit]),
         [
-          ["models", "dream", "request"],
-          ["models", "person", "request"],
+          ["mac", "dream", "minute"],
           ["sandbox", "dream", "hour"],
-          ["browser", "dream", "minute"]
+          ["browser", "dream", "minute"],
+          ["browser", "person", "minute"]
         ]
       )
       assert.strictEqual(costs.month.lines.find((line) => line.center === "browser")?.quantity, 10)
-      assert.deepStrictEqual(
-        costs.month.models.map((model) => [model.model, model.payer, model.usd, model.requests]),
-        [
-          ["gpt-6.1-sol", "dream", 3, 1],
-          ["gpt-6.1-sol", "person", 2, 1]
-        ]
-      )
+      // Apps and dreamds from before December 2026 fail to decode a period without the key.
+      assert.deepStrictEqual(costs.month.models, [])
       close(costs.lastMonth.usd, 0.6)
       assert.strictEqual(costs.days.length, 30)
       assert.strictEqual(costs.days.at(-1)?.day, DateTime.formatIsoDate(now))
@@ -517,10 +463,10 @@ describe("the cost report", () => {
       yield* signIn(cloud, OWNER, "omer@example.com")
       const account = yield* cloud.phone.GetAccountCosts()
       assert.deepStrictEqual(
-        account.projects.map((project) => [project.projectId, project.title, project.icon, project.personUsd]),
+        account.projects.map((project) => [project.projectId, project.title, project.icon]),
         [
-          [PROJECT, "Fare watch", "airplane", 2],
-          [PROJECT_B, "Second", undefined, undefined]
+          [PROJECT, "Fare watch", "airplane"],
+          [PROJECT_B, "Second", undefined]
         ]
       )
       assert.deepStrictEqual(

@@ -1,6 +1,6 @@
 /**
  * Dream usage: what Dream pays to run their projects, in full, from its row in Settings. This month's total and last
- * month's, the 30 days, what it paid for (OpenAI by model), the projects largest first (each opens what
+ * month's, the 30 days, what it paid for, the projects largest first (each opens what
  * Dream paid for it, `costs/[id]`), and for an operator a way into everyone's. Settings' own header, so back
  * (or the edge swipe) returns to it.
  */
@@ -40,7 +40,7 @@ export default function CostsDetail() {
               <DayChart days={view.days} />
               <SectionHeading>What it paid for</SectionHeading>
               {view.rows.map((row) => (
-                <CostRow key={row.key} row={row} nested />
+                <CostRow key={row.key} row={row} />
               ))}
             </>
           )}

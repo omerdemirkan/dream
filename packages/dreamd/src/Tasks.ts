@@ -29,7 +29,7 @@ import { Cause, Context, DateTime, Duration, Effect, Exit, FileSystem, Layer, Op
 import { DreamdConfig } from "./Config.ts"
 import { makeAdapter } from "./harness/Harness.ts"
 import { Models } from "./harness/Models.ts"
-import { sessionEnv } from "./harness/HarnessEnv.ts"
+import { agentEnv } from "./harness/HarnessEnv.ts"
 import { makeLocalSandboxSession, makeSpawned, stopAll } from "./harness/LocalSandbox.ts"
 import * as Skill from "./harness/Skill.ts"
 import { drive, type Part, type TurnHandlers } from "./harness/Turn.ts"
@@ -107,11 +107,11 @@ export class Tasks extends Context.Service<
       const models = yield* Models
       const fs = yield* FileSystem.FileSystem
       const path = yield* Path.Path
-      const skills = Skill.offered(yield* Skill.all, config)
+      const skills = yield* Skill.all
       const provide = <A, E>(effect: Effect.Effect<A, E, FileSystem.FileSystem | Path.Path>) =>
         effect.pipe(Effect.provideService(FileSystem.FileSystem, fs), Effect.provideService(Path.Path, path))
       const name = config.harness
-      const env = sessionEnv(name, process.env, config)
+      const env = agentEnv(process.env, config)
       // Every process a task's session starts stops when dreamd does.
       const spawned = makeSpawned()
       yield* Effect.addFinalizer(() => Effect.promise(() => stopAll(spawned)))

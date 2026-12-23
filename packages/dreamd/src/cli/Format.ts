@@ -411,7 +411,6 @@ const costNames: Record<CostLine["center"], string> = {
   sandbox: "this sandbox",
   browser: "browsers",
   mac: "Macs",
-  models: "AI models",
   storage: "media storage",
   email: "email"
 }
@@ -423,8 +422,6 @@ const amount = (line: CostLine) => {
       return ` (${n} ${n === 1 ? "hour" : "hours"})`
     case "minute":
       return ` (${plural(n, "minute")})`
-    case "request":
-      return ` (${plural(n, "call")})`
     case "message":
       return ` (${plural(n, "email")})`
     case "gbMonth":
@@ -437,7 +434,6 @@ export const costs = (report: ProjectCosts): string => {
   const { month, lastMonth } = report
   const last = lastMonth.usd > 0 ? ` Last month: ${dollars(lastMonth.usd)}.` : ""
   const paid = month.lines.filter((line) => line.payer === "dream")
-  const theirs = month.lines.filter((line) => line.payer === "person")
   const lines = [
     paid.length === 0
       ? `Dream has paid nothing to run this project this month.${last}`
@@ -445,9 +441,6 @@ export const costs = (report: ProjectCosts): string => {
   ]
   if (paid.length > 0) {
     lines.push(`${paid.map((line) => `${costNames[line.center]} ${dollars(line.usd)}${amount(line)}`).join(", ")}.`)
-  }
-  for (const line of theirs) {
-    lines.push(`Their own key paid ${dollars(line.usd)} more for ${costNames[line.center]}${amount(line)}.`)
   }
   return lines.join("\n")
 }

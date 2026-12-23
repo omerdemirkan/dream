@@ -9,7 +9,6 @@ import type {
   CostDay,
   CostLine,
   CostPeriod,
-  ModelCost,
   OperatorCosts,
   ProjectCost,
   ProjectCosts
@@ -29,7 +28,6 @@ export const centerTitle = {
   sandbox: "Machine time",
   browser: "Cloud browsers",
   mac: "Macs",
-  models: "OpenAI",
   storage: "Storage",
   email: "Email"
 } as const
@@ -50,7 +48,7 @@ const timeSpan = (hours: number) => {
 }
 
 /**
- * What a line's dollars bought: "41 hours", "52 minutes", "1,240 requests", "31 emails". Storage says nothing,
+ * What a line's dollars bought: "41 hours", "52 minutes", "31 emails". Storage says nothing,
  * since GB-months so far this month don't read as anything.
  */
 export const quantityLabel = (line: Pick<CostLine, "quantity" | "unit">): string | undefined => {
@@ -60,8 +58,6 @@ export const quantityLabel = (line: Pick<CostLine, "quantity" | "unit">): string
       return timeSpan(line.quantity)
     case "minute":
       return timeSpan(line.quantity / 60)
-    case "request":
-      return count(line.quantity, "request", "requests")
     case "message":
       return count(line.quantity, "email", "emails")
     case "gbMonth":
@@ -73,45 +69,27 @@ export const quantityLabel = (line: Pick<CostLine, "quantity" | "unit">): string
 export const monthName = (period: Pick<CostPeriod, "from">) =>
   new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(DateTime.toDateUtc(period.from))
 
-/** One row: what it paid for, how much of it, and the amount; the models under their line. */
+/** One row: what it paid for, how much of it, and the amount. */
 export interface CostRowView {
   readonly key: string
   readonly title: string
   readonly detail?: string
   readonly amount: string
-  readonly models: ReadonlyArray<CostRowView>
 }
 
-const modelRow = (m: ModelCost): CostRowView => ({
-  key: `${m.payer}:${m.model}`,
-  title: m.model,
-  detail: count(m.requests, "request", "requests"),
-  amount: dollars(m.usd),
-  models: []
-})
-
-/**
- * Dream's lines, largest first as given. The models go under theirs, or into its title when there's only one
- * ("OpenAI · gpt-4o-mini-tts").
- */
-const lineRows = (period: CostPeriod): ReadonlyArray<CostRowView> => {
-  const payer: CostLine["payer"] = "dream"
-  const models = period.models.filter((m) => m.payer === payer)
-  return period.lines
-    .filter((l) => l.payer === payer)
+/** Dream's lines, largest first as given. */
+const lineRows = (period: CostPeriod): ReadonlyArray<CostRowView> =>
+  period.lines
+    .filter((l) => l.payer === "dream")
     .map((l) => {
       const detail = quantityLabel(l)
-      const openai = l.center === "models"
-      const only = openai && models.length === 1 ? models[0] : undefined
       return {
-        key: `${payer}:${l.center}`,
-        title: only ? `${centerTitle[l.center]} · ${only.model}` : centerTitle[l.center],
+        key: `dream:${l.center}`,
+        title: centerTitle[l.center],
         ...(detail ? { detail } : {}),
-        amount: dollars(l.usd),
-        models: openai && models.length > 1 ? models.map(modelRow) : []
+        amount: dollars(l.usd)
       }
     })
-}
 
 /** "$15.10 in October", or nothing when last month cost nothing. */
 const lastMonthLabel = (last: CostPeriod) => (last.usd > 0 ? `${dollars(last.usd)} in ${monthName(last)}` : undefined)
@@ -130,7 +108,7 @@ export interface ProjectCostsPage {
   readonly lastMonth?: string
   /** Under the total: what the figure is. */
   readonly about: string
-  /** Every line Dream paid this month, largest first, with the models under OpenAI's. */
+  /** Every line Dream paid this month, largest first. */
   readonly rows: ReadonlyArray<CostRowView>
 }
 
@@ -326,8 +304,7 @@ export const everyoneView = (everyone: OperatorCosts): EveryoneView => {
         key: l.center,
         title: centerTitle[l.center],
         ...(detail ? { detail } : {}),
-        amount: dollars(l.usd),
-        models: []
+        amount: dollars(l.usd)
       }
     }),
     overheadTotal: dollars(overhead.reduce((n, l) => n + l.usd, 0))

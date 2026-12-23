@@ -39,58 +39,32 @@ export function Total(props: { readonly total: string; readonly aside?: string |
   )
 }
 
-/** What it paid for, how much of it, and the amount; the models under theirs, quieter, when `nested`. */
-export function CostRow(props: { readonly row: CostRowView; readonly nested: boolean }) {
+/** What it paid for, how much of it, and the amount. */
+export function CostRow(props: { readonly row: CostRowView }) {
   const { row } = props
   return (
-    <>
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, paddingVertical: 6 }}>
-        <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, letterSpacing: -0.15, color: color.t1 }}>
-          {row.title}
+    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, paddingVertical: 6 }}>
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, letterSpacing: -0.15, color: color.t1 }}>
+        {row.title}
+      </Text>
+      {row.detail ? (
+        <Text numberOfLines={1} style={{ flexShrink: 2, fontSize: 13.5, color: color.t3 }}>
+          {row.detail}
         </Text>
-        {row.detail ? (
-          <Text numberOfLines={1} style={{ flexShrink: 2, fontSize: 13.5, color: color.t3 }}>
-            {row.detail}
-          </Text>
-        ) : null}
-        <Text
-          style={{
-            marginLeft: "auto",
-            paddingLeft: 12,
-            fontSize: 15,
-            fontWeight: "600",
-            color: color.t1,
-            fontVariant: ["tabular-nums"]
-          }}
-        >
-          {row.amount}
-        </Text>
-      </View>
-      {props.nested
-        ? row.models.map((m) => (
-            <View
-              key={m.key}
-              style={{ flexDirection: "row", alignItems: "baseline", gap: 8, paddingLeft: 14, paddingVertical: 3 }}
-            >
-              <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 13.5, color: color.t2 }}>
-                {m.title}
-              </Text>
-              {m.detail ? <Text style={{ fontSize: 12.5, color: color.t3 }}>{m.detail}</Text> : null}
-              <Text
-                style={{
-                  marginLeft: "auto",
-                  paddingLeft: 12,
-                  fontSize: 13.5,
-                  color: color.t2,
-                  fontVariant: ["tabular-nums"]
-                }}
-              >
-                {m.amount}
-              </Text>
-            </View>
-          ))
-        : null}
-    </>
+      ) : null}
+      <Text
+        style={{
+          marginLeft: "auto",
+          paddingLeft: 12,
+          fontSize: 15,
+          fontWeight: "600",
+          color: color.t1,
+          fontVariant: ["tabular-nums"]
+        }}
+      >
+        {row.amount}
+      </Text>
+    </View>
   )
 }
 
