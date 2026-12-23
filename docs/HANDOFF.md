@@ -245,16 +245,15 @@ The founder's direction through all of it: "I want to simplify and reduce comple
 4. **The daily cost and resource review is scheduled** since Dec 22 (see Recurring duties). The standing finding is
    that The Morning Build's large sandbox is more than it needs. Usual spend is $0.20 to $0.40 a day, nearly all of it
    visits to two published apps (The Morning Build, Arabic Vocab Podcast).
-5. **Namespace's token has expired.** On Dec 22 `ListInstances` answered HTTP 401, "token has expired", with the
-   `NAMESPACE_TOKEN` saved in Niteshift. The Worker's secret was set to the same token and can't be read back, so
-   assume projects can't rent a Mac either; none has since Nov 9. TestFlight builds on a Namespace Mac need it too.
-   A new one comes from the founder (cloud.namespace.so, with every instance action, `ssh` included), saved in
-   Niteshift and as the Worker secret. Still unknown until then: whether the free trial, due to end around Dec 6, has
-   turned into real charges (about $3.60/h for a project's Mac), and whether the command service works again. It was
-   down from Nov 8 (`RunCommandSync` timed out on every new Mac), which makes a forgotten Mac stop 60 minutes after
-   its last SSH instead of 15. Retest with a read-only `uptime` on a Mac that isn't a project agent's, and ask the
-   founder before anything that costs money. The planned fallback is dreamd probing the Mac over the SSH it already
-   has.
+5. **Namespace works again; two things about it are unproven.** The old token had expired and the free trial has
+   ended. The founder made a new token on Dec 22 (Pacific), saved in Niteshift and set as the Worker secret;
+   `ListInstances` answers with it and showed no Macs running. It was to be made with `--expires_in 365d`, so extend
+   it before late December 2027 with `nsc token refresh`, which keeps its value (an expired one can't be refreshed).
+   Not tried yet: whether the account can still start a Mac now that the trial is over, and whether the command
+   service works. It was down from Nov 8 (`RunCommandSync` timed out on every new Mac), which makes a forgotten Mac
+   stop 60 minutes after its last SSH instead of 15. Both need a Mac, about $3.60/h, so ask the founder first; the
+   next TestFlight build would show the first. The planned fallback is dreamd probing the Mac over the SSH it
+   already has.
 6. **The OpenAI gateway is built but switched off.** It waits for the founder to add an `OPENAI_API_KEY` Worker
    secret, ideally with a spend limit. Then set `DREAM_AI_GATEWAY_ENABLED=true` in `.env`, redeploy, and run
    `node packages/sandbox-template/scripts/gateway-live-check.ts`.
