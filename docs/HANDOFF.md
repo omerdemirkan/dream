@@ -135,9 +135,11 @@ Read "Deploying" in `AGENTS.md`. What's different on a fresh machine:
 - **Alchemy state.** It was kept locally in `.alchemy/`, which is gitignored and not in the repo. `infra:deploy`
   already passes `--adopt`, and the D1 database and R2 bucket names are pinned in `apps/api/src/Resources.ts`. So a
   fresh machine adopts the live Worker, DO classes, D1, R2, routes and DNS instead of creating new ones.
-- **Run a plan before the first deploy.** Run `bun run infra:plan` first and read it. Expect "update" and "adopt"
-  lines. If it plans to *create* or *delete* a D1 database, an R2 bucket, the zone or the Worker, stop and find out
-  why before deploying.
+- **Run a plan before the first deploy.** Run `bun run infra:plan` first and read it. From a checkout with no
+  `.alchemy/` state, every plan says `[Api]`, `[GatewayWildcard]` and `[Mail]` "create" and the zone, D1 and R2
+  "adopted". That's expected: the deploy then finds the live `dream-api` and updates it in place (its log says "found
+  dream-api"). If it plans to *create* the D1 database, an R2 bucket or the zone, or to *delete* or *replace*
+  anything, stop and find out why before deploying.
 - **Deploy only from an up-to-date `main`.** Every deploy replaces the whole Worker, so deploying from a stale branch
   rolls back other people's fixes.
 
