@@ -644,4 +644,4 @@ fake-responses.ts, in a clean environment), then in E2B (`packages/sandbox-templ
   submits. The CLI had also printed a sentence after the token, which Dream's reader glued onto it.
 - Sign-in used to install the day's Claude Code, since the template has no `claude` on PATH. It now runs the pinned one.
 - Checked end to end in a sandbox with a fake `platform.claude.com` (hosts file, own CA in `NODE_EXTRA_CA_CERTS`): both
-  versions print the token and Dream's functions read it exactly. A real account's code wasn't used.
+  versions print the token and Dream's functions read it exactly. The founder's real sign-in then worked (04:01 UTC).

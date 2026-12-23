@@ -233,16 +233,12 @@ The founder's direction through all of it: "I want to simplify and reduce comple
    updates. Nobody has reported how the Live Activity looks on the phone yet. Builds expire 90 days after
    upload, so the next one is due by late March 2027. This one took 7 min 28 s on a 6 vCPU Mac: 8 billed minutes at
    $0.09, about $0.72 at list price (not checked against an invoice).
-2. **Which Claude account Dream is using: almost certainly the founder's old one.** They changed account once, from
-   work to personal, and say the work account is long gone. But the token in use was pasted on the connect page on
-   2026-11-05T03:16Z and nothing has replaced it, and it still runs turns. Its week resets Wednesdays 14:00 UTC, while
-   their personal account's resets Tuesdays 11:00 UTC. In November its usage also rose between Dream's turns, so they
-   were using that account themselves; since Dec 4 only Dream moves it. Reconnecting in the app (Settings → Claude →
-   Reconnect, on the personal account) settles it: a new `model_connections` row, then a Tuesday reset after the next
-   turn. If the reset stays on Wednesdays after that, setup tokens are metered apart from the app and the account was
-   right all along. Read-only checks only, and never print the token.
-   Their first try (2026-12-23) failed on a bug in the sign-in, fixed in PR #31. Their second connected at 04:01 UTC
-   (`mcn_RSSPIsHMWHGpRkvCshxjFX`) and replaced the old connection. Still to see: a turn on it, and its weekly reset.
+2. **Settled: Dream runs on the founder's personal Claude account.** It had been on their old work account, whose token
+   was pasted on 2026-11-05. They reconnected in the app on 2026-12-23 at 04:01 UTC, the first real sign-in through the
+   flow PR #31 fixed (`mcn_RSSPIsHMWHGpRkvCshxjFX`). That morning's turns of The Morning Build and Arabic Vocab Podcast
+   ran on it, and its week resets Tuesdays 11:00 UTC, as their personal account's does (the old one: Wednesdays 14:00).
+   The three ChatGPT projects (Anki Voice, Arabic conversation partner, First Word) were archived on Dec 20 (UTC), so
+   nothing active needs a ChatGPT connection, and there is none.
 3. **Nothing from this period was seen on a physical iPhone.** Everything was checked in the Simulator on fixtures.
    Not checked at all: the "Change icon" entry in Home's hold menu (no long-press in the simulator tools), a real
    agent writing its line with `dream note`, and the Live Activity without steps.
