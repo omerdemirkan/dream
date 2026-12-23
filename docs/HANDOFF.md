@@ -228,9 +228,9 @@ The founder's direction through all of it: "I want to simplify and reduce comple
 
 ### Open items, most important first
 
-1. **TestFlight build `30766857` is uploaded and must be installed.** It has PR #18's Swift (no step segments in the
-   Live Activity), so `main`'s runtime version is now `0482e060…`. A phone still on `26858598` gets no more updates;
-   `3cc0be5e` was its last. Check the Live Activity on the phone once it's installed. Builds expire 90 days after
+1. **TestFlight build `30766857` is on the founder's phone** (they said so on Dec 22, Pacific). It has PR #18's Swift
+   (no step segments in the Live Activity), so `main`'s runtime version is now `0482e060…`; `26858598` gets no more
+   updates. Nobody has reported how the Live Activity looks on the phone yet. Builds expire 90 days after
    upload, so the next one is due by late March 2027. This one took 7 min 28 s on a 6 vCPU Mac: 8 billed minutes at
    $0.09, about $0.72 at list price (not checked against an invoice).
 2. **Which Claude account Dream is using: almost certainly the founder's old one.** They changed account once, from
@@ -241,9 +241,8 @@ The founder's direction through all of it: "I want to simplify and reduce comple
    Reconnect, on the personal account) settles it: a new `model_connections` row, then a Tuesday reset after the next
    turn. If the reset stays on Wednesdays after that, setup tokens are metered apart from the app and the account was
    right all along. Read-only checks only, and never print the token.
-   Their first try (2026-12-23) failed with "Claude didn't respond": Dream typed the code and Enter in one write, which
-   Claude Code takes as a paste and never submits, and it would have saved the token with text glued on. Both are fixed;
-   a real account's code hasn't been through the fixed flow yet. The old connection was left as it was.
+   Their first try (2026-12-23) failed on a bug in the sign-in, fixed in PR #31. Their second connected at 04:01 UTC
+   (`mcn_RSSPIsHMWHGpRkvCshxjFX`) and replaced the old connection. Still to see: a turn on it, and its weekly reset.
 3. **Nothing from this period was seen on a physical iPhone.** Everything was checked in the Simulator on fixtures.
    Not checked at all: the "Change icon" entry in Home's hold menu (no long-press in the simulator tools), a real
    agent writing its line with `dream note`, and the Live Activity without steps.
@@ -265,8 +264,9 @@ The founder's direction through all of it: "I want to simplify and reduce comple
      Status card and milestones. The app is the truth where they differ.
    - Settings lists "AnkiWeb" twice because two projects (Arabic conversation partner, Arabic Vocab Podcast) each hold
      an AnkiWeb key file of their own. The rows just don't say which project they belong to.
-7. **On hold or parked:** a Google (Antigravity) plan as a third harness (what was found on Dec 22 is in
-   `docs/research/verified-facts.md`: Google's terms now allow it, Vercel has no adapter yet); follow-up questions on
+7. **On hold or parked:** a Google (Antigravity) plan as a third harness. The founder's decision (2026-12-22, Pacific):
+   wait for Vercel's adapter, check every day, and add it once it exists. The daily review checks (below); what's known
+   is in `docs/research/verified-facts.md`. Also parked: follow-up questions on
    `architecture.html`; `harness:update` currently wants to cross a major version of a CLI, so read
    `harness:update status` before running it.
 8. **Older known gaps:**
@@ -294,6 +294,9 @@ The founder's direction through all of it: "I want to simplify and reduce comple
   The Niteshift automation "Dream: daily cost and resource review" (`aut_wMvWyYOdaCWhx8WWslfQC`) runs this every day
   at 15:10 UTC on Sonnet. It reads this file for what's already known, so keep the open items current. It may open a
   draft pull request with a fix, but never merges or deploys; the maintaining agent does that.
+- **Vercel's Antigravity adapter.** The same automation looks for it on npm (`@ai-sdk/harness-antigravity`, or any
+  `@ai-sdk/harness*` package naming Antigravity, Gemini or Google) and at vercel/ai#25990, and tells the maintaining
+  task when it's there. That task adds it. Once the work starts, say so in open item 7, which stops the daily notice.
 
 ## 6. How the founder works
 
