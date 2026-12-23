@@ -156,13 +156,13 @@ Live identifiers, in case something needs checking:
 - **API:** `https://dream.omer.build`. Published apps are served at `*.omer.build`.
 - **Cloudflare:** Worker `dream-api`. Main D1 is `Dream-Database-prod-kccyzam25lk62vk7` (uuid
   `9bb56e9d-a0b2-47f9-a10c-a18d51c7d86f`). R2 buckets are `dream-media` and `dream-updates`.
-- **E2B templates:** `dream-sandbox` and `dream-sandbox-large`. The current build is `release-75c0e94260f15ba1`.
+- **E2B templates:** `dream-sandbox` and `dream-sandbox-large`. The current build is `release-447ed721665bedc9`.
   Roll back with `bun run template:build promote <release>`.
-- **App:** the iPhone app is TestFlight build `26858598`, runtime version
-  `a1f567dbc9c6183f7d3fbf850f60f325cec74a1d`. The latest OTA on `production` is `ecd3ec30` (commit `0747119`, PR
-  #26); the two before it are `5332d146` and `11384862`. `node apps/mobile/scripts/updates.ts status` shows them.
-- **Everything on `main` up to PR #26 is deployed** (Worker with D1 migration 0024, template, OTA). Later commits
-  change only docs.
+- **App:** the newest TestFlight build is `30766857` (runtime version `0482e0606c430d1e39776f618265c2f36798cd11`); the
+  one before it is `26858598` (`a1f567dbc9c6183f7d3fbf850f60f325cec74a1d`), whose last OTA is `3cc0be5e` (commit
+  `d0d9b18`, PR #30). `node apps/mobile/scripts/updates.ts status` shows what's live for each.
+- **Everything on `main` up to PR #30 is deployed** (Worker with D1 migration 0025, template, OTA), and PR #18 is in
+  the TestFlight build.
 
 ## 5. Where we left off
 
@@ -228,33 +228,32 @@ The founder's direction through all of it: "I want to simplify and reduce comple
 
 ### Open items, most important first
 
-1. **Draft PR #18 must wait for a TestFlight build.** It removes the step segments from the Live Activity's Swift.
-   Swift changes the runtime version, so merging it without a build cuts the installed app off from updates. Merge
-   it together with the next TestFlight build (`apps/mobile/scripts/build-ios.sh`, `docs/setup/testflight.md`), and
-   check the Live Activity on a device then. Until then the lock screen may still draw steps for a project whose
-   agent sends them (none should).
-2. **Which Claude account Dream is using.** The founder says they reconnected Claude to their personal account "a
-   long time ago", after leaving a work plan. Dream's records (checked Dec 22) say the token in use was pasted on the
-   one-time connect page on 2026-11-05T03:16Z, an hour after their Dream account was made, and nothing has been saved
-   since: a reconnect always makes a new row, and there is no newer row, failed attempt or connect link. So Dream runs
-   on whichever account made that token, which the records can't name. The founder can tell from the weekly reset:
-   every Claude turn since Nov 6 reports Wednesdays at 14:00 UTC (6:00 am Pacific), so if their personal account's
-   usage page shows another time, it's the wrong account, and connecting Claude again in Dream replaces it. (Other
-   resets in `turn_usage` are ChatGPT's, Nov 10 to Dec 4.) Read-only checks only, and never print the token.
+1. **TestFlight build `30766857` is uploaded and must be installed.** It has PR #18's Swift (no step segments in the
+   Live Activity), so `main`'s runtime version is now `0482e060…`. A phone still on `26858598` gets no more updates;
+   `3cc0be5e` was its last. Check the Live Activity on the phone once it's installed. Builds expire 90 days after
+   upload, so the next one is due by late March 2027. This one took 7 min 28 s on a 6 vCPU Mac: 8 billed minutes at
+   $0.09, about $0.72 at list price (not checked against an invoice).
+2. **Which Claude account Dream is using: almost certainly the founder's old one.** They changed account once, from
+   work to personal, and say the work account is long gone. But the token in use was pasted on the connect page on
+   2026-11-05T03:16Z and nothing has replaced it, and it still runs turns. Its week resets Wednesdays 14:00 UTC, while
+   their personal account's resets Tuesdays 11:00 UTC. In November its usage also rose between Dream's turns, so they
+   were using that account themselves; since Dec 4 only Dream moves it. Reconnecting in the app (Settings → Claude →
+   Reconnect, on the personal account) settles it: a new `model_connections` row, then a Tuesday reset after the next
+   turn. If the reset stays on Wednesdays after that, setup tokens are metered apart from the app and the account was
+   right all along. Read-only checks only, and never print the token.
 3. **Nothing from this period was seen on a physical iPhone.** Everything was checked in the Simulator on fixtures.
    Not checked at all: the "Change icon" entry in Home's hold menu (no long-press in the simulator tools), a real
    agent writing its line with `dream note`, and the Live Activity without steps.
 4. **The daily cost and resource review is scheduled** since Dec 22 (see Recurring duties). The standing finding is
    that The Morning Build's large sandbox is more than it needs. Usual spend is $0.20 to $0.40 a day, nearly all of it
    visits to two published apps (The Morning Build, Arabic Vocab Podcast).
-5. **Namespace works again; two things about it are unproven.** The old token had expired and the free trial has
-   ended. The founder made a new token on Dec 22 (Pacific), saved in Niteshift and set as the Worker secret;
-   `ListInstances` answers with it and showed no Macs running. It was to be made with `--expires_in 365d`, so extend
-   it before late December 2027 with `nsc token refresh`, which keeps its value (an expired one can't be refreshed).
-   Not tried yet: whether the account can still start a Mac now that the trial is over, and whether the command
-   service works. It was down from Nov 8 (`RunCommandSync` timed out on every new Mac), which makes a forgotten Mac
-   stop 60 minutes after its last SSH instead of 15. Both need a Mac, about $3.60/h, so ask the founder first; the
-   next TestFlight build would show the first. The planned fallback is dreamd probing the Mac over the SSH it
+5. **Namespace works again.** The old token had expired and the free trial has ended. The founder made a new token on
+   Dec 22 (Pacific), saved in Niteshift and set as the Worker secret, and a TestFlight build ran on a Mac with it, so
+   Macs start and are pay-as-you-go now ($0.06 a minute for 4 vCPUs, $0.09 for 6). It was to be made with
+   `--expires_in 365d`, so extend it before late December 2027 with `nsc token refresh`, which keeps its value (an
+   expired one can't be refreshed). Not tried yet: a project renting a Mac through the Worker, and the command
+   service, which was down from Nov 8 (`RunCommandSync` timed out on every new Mac). While it's down a forgotten Mac
+   stops 60 minutes after its last SSH instead of 15. The planned fallback is dreamd probing the Mac over the SSH it
    already has.
 6. **Leftovers of the simplification:**
    - `dream work --help` and `dream work list` still talk about rows on the card.
@@ -263,9 +262,10 @@ The founder's direction through all of it: "I want to simplify and reduce comple
      Status card and milestones. The app is the truth where they differ.
    - Settings lists "AnkiWeb" twice because two projects (Arabic conversation partner, Arabic Vocab Podcast) each hold
      an AnkiWeb key file of their own. The rows just don't say which project they belong to.
-7. **On hold or parked:** a Google (Antigravity) plan as a third harness, since Google ties its subscription to its
-   own harness; follow-up questions on `architecture.html`; `harness:update` currently wants to cross a major
-   version of a CLI, so read `harness:update status` before running it.
+7. **On hold or parked:** a Google (Antigravity) plan as a third harness (what was found on Dec 22 is in
+   `docs/research/verified-facts.md`: Google's terms now allow it, Vercel has no adapter yet); follow-up questions on
+   `architecture.html`; `harness:update` currently wants to cross a major version of a CLI, so read
+   `harness:update status` before running it.
 8. **Older known gaps:**
    - Optional credential hygiene: on Nov 8 a sub-agent's transcript captured Anki Voice's injected credentials from
      E2B's sandbox details. Nothing left the workspace; replacing the OpenAI key is the founder's call.
